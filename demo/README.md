@@ -75,6 +75,7 @@ Each option is `name:stock:originalPrice:discountedPrice`. Prices are integer VN
 - Displayed average star ratings instead of treating the number of ratings as the score.
 - Fixed the admin title-input collision with the native form `title` property by using `form.elements.namedItem(...)`.
 - Fixed blank/malformed product-page navigation, missing static images, inert hero links and hidden panels being displayed by CSS.
+- Fixed mobile product titles being squeezed into a narrow column; reduced the mobile logo size and kept admin table columns readable inside their horizontal scroll area.
 - Validated quantities, stock, options and prices; enforced order transitions; cancellation restores reserved stock once.
 - Product deletion removes matching cart/favorite entries. Historical orders retain product/price snapshots. IDs do not recycle after deletion.
 - Removed external font requests so the included pages and assets do not depend on CDNs.

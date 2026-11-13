@@ -33,6 +33,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 nav ul { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 16px; }
 nav ul li { margin: 0; font-size: 15px; }
 .logo img { width: 200px; max-width: 100%; }
+.header .row > .col-2:first-child { padding-right: 28px; }
 .ct-summary { min-width: 0; }
 .ct-wrap, .pp-wrap { max-width: calc(100% - 32px); }
 .ad-modal { max-width: calc(100% - 24px); }
@@ -48,20 +49,24 @@ nav ul li { margin: 0; font-size: 15px; }
     .demo-bar strong { display: block; margin-bottom: 5px; }
     .demo-bar-actions { width: 100%; }
     .navbar { justify-content: center; }
+    .logo img { width: 96px; }
     .nav-actions { flex-wrap: wrap; margin: 0; width: 100%; justify-content: center; }
     .search-box { flex: 1; min-width: 130px; }
     .search-box input { width: 100%; }
     .row { gap: 20px; }
     .col-2 { flex-basis: 100%; min-width: 0; }
+    .header .row > .col-2:first-child { padding-right: 0; }
     .col-2 h1 { font-size: 36px; line-height: 1.2; }
     .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .section-head, .services-head { flex-wrap: wrap; gap: 14px; }
     .voucher-grid, .deal-grid { grid-template-columns: minmax(0, 1fr); }
     .services-wrap, .services-track { min-width: 0; }
     .svc-panel { min-width: 0; flex: 0 0 100%; }
-    .pp-hero-inner { flex-wrap: wrap; }
+    .pp-hero-inner { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 20px; }
     .pp-hero-text { min-width: 0; }
-    .pp-hero-text h1 { font-size: 27px; overflow-wrap: anywhere; }
+    .pp-hero-text h1 { font-size: 24px; overflow-wrap: break-word; }
+    .pp-rating-line { flex-wrap: wrap; gap: 6px; }
+    .pp-fav { grid-column: 1 / -1; justify-self: start; }
     .pp-variant { min-width: 0; }
     .pp-v-info { min-width: 0; }
     .pp-v-name { overflow-wrap: anywhere; }
@@ -71,6 +76,7 @@ nav ul li { margin: 0; font-size: 15px; }
     .ct-line { grid-column: 2; }
     .ct-form { grid-template-columns: 1fr; }
     .ad-toolbar, .ct-head { flex-wrap: wrap; gap: 14px; }
+    .ad-table { min-width: 760px; }
     .au-card { grid-template-columns: 1fr; max-width: 100%; }
     .au-page { padding: 24px 12px; }
     .au-intro, .au-form-panel { padding: 26px 20px; }
