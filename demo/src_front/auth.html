@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log in | GiftCard</title>
+    <link rel="stylesheet" href="site.css">
+    <link rel="stylesheet" href="auth.css">
+    <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+
+<main class="au-page">
+    <div class="au-card">
+
+        <!-- ================= LEFT: switches between the two modes ================= -->
+        <section class="au-intro">
+            <a href="site.html" class="au-logo"><img src="header_images/logo.png" alt="GiftCards"></a>
+
+            <div id="au-intro-login">
+                <h1>Explore the account screens</h1>
+                <p>All shopping and admin features are already unlocked. These forms only change your sample profile.</p>
+                <button type="button" class="au-switch" data-mode="signup">Sign up</button>
+            </div>
+
+            <div id="au-intro-signup" hidden>
+                <h1>Welcome back</h1>
+                <p>Try the sign-in form or go straight to the store.</p>
+                <button type="button" class="au-switch" data-mode="login">Log in</button>
+            </div>
+        </section>
+
+        <!-- ================= RIGHT: the forms ================= -->
+        <section class="au-form-panel">
+
+            <!-- LOGIN -->
+            <form id="login-form" novalidate>
+                <h2>Log in</h2>
+                <p class="au-sub">Demo sign-in · use the sample details below</p>
+                <div class="au-socials" data-socials></div>
+
+                <div class="au-field">
+                    <input type="email" id="login-email" aria-label="Demo email" placeholder="Email" autocomplete="email" required>
+                </div>
+                <div class="au-field">
+                    <input type="password" id="login-password" aria-label="Demo password" placeholder="Password" autocomplete="current-password" required>
+                    <button type="button" class="au-eye" data-eye="login-password" aria-label="Show password" data-eye-icon></button>
+                    <button type="submit" class="au-go" aria-label="Log in">&#10140;</button>
+                </div>
+                <p class="au-error" id="login-error" role="alert"></p>
+                <a href="site.html" class="au-link">Continue without signing in →</a>
+            </form>
+
+            <!-- SIGN UP -->
+            <form id="signup-form" novalidate hidden>
+                <h2>Sign up</h2>
+                <p class="au-sub">Demo registration · no real account is created</p>
+                <div class="au-socials" data-socials></div>
+
+                <div class="au-names">
+                    <div class="au-field"><input type="text" id="signup-first" aria-label="First name" placeholder="First name" autocomplete="given-name" required></div>
+                    <div class="au-field"><input type="text" id="signup-last" aria-label="Last name" placeholder="Last name" autocomplete="family-name" required></div>
+                </div>
+                <div class="au-field">
+                    <input type="email" id="signup-email" aria-label="Sample email" placeholder="Email" autocomplete="email" required>
+                </div>
+                <div class="au-field">
+                    <input type="password" id="signup-password" aria-label="Sample password" placeholder="Password" autocomplete="new-password" required>
+                    <button type="button" class="au-eye" data-eye="signup-password" aria-label="Show password" data-eye-icon></button>
+                    <button type="submit" class="au-go" aria-label="Create account">&#10140;</button>
+                </div>
+                <p class="au-error" id="signup-error" role="alert"></p>
+            </form>
+
+        </section>
+    </div>
+
+    <a href="site.html" class="au-back">&#10094; Back to store</a>
+</main>
+
+<script src="demo-data.js"></script>
+<script src="api.js"></script>
+<script src="demo-ui.js"></script>
+<script>
+/* ---------- social icons: the same ones as the footer (decorative for now) ---------- */
+document.querySelectorAll('[data-socials]').forEach(box => { box.textContent = 'No external sign-in required. Passwords are never saved or sent.'; });
+
+/* ---------- eye icon: show / hide password ---------- */
+const EYE = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
+document.querySelectorAll("[data-eye-icon]").forEach(btn => {
+    btn.innerHTML = EYE;
+    btn.addEventListener("click", () => {
+        const input = document.getElementById(btn.dataset.eye);
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        btn.style.opacity = show ? "0.6" : "1";
+    });
+});
+
+/* ---------- switch between log in and sign up ---------- */
+function setMode(mode) {
+    const signup = mode === "signup";
+    document.getElementById("login-form").hidden = signup;
+    document.getElementById("signup-form").hidden = !signup;
+    document.getElementById("au-intro-login").hidden = signup;
+    document.getElementById("au-intro-signup").hidden = !signup;
+    document.title = (signup ? "Sign up" : "Log in") + " | GiftCard";
+}
+document.querySelectorAll(".au-switch").forEach(btn =>
+    btn.addEventListener("click", () => setMode(btn.dataset.mode)));
+if (location.hash === "#signup") setMode("signup");
+
+/* ---------- send the form to the backend ---------- */
+function afterAuth() {
+    // go back to where the visitor came from, else the home page
+    const next = new URLSearchParams(location.search).get("next");
+    let target = "site.html";
+    try {
+        const url = new URL(next, location.href);
+        if (next && url.origin === location.origin && url.href.startsWith(ROOT) && !url.pathname.endsWith('/auth.html')) target = url.href;   // never jump to another website
+    } catch {}
+    location.href = target;
+}
+
+async function submitAuth(form, path, payload, errorBox) {
+    const button = form.querySelector(".au-go");
+    errorBox.textContent = "";
+
+    if (Object.values(payload).some(v => !v.trim())) {
+        errorBox.textContent = "Please fill in every field.";
+        return;
+    }
+
+    button.disabled = true;
+    try {
+        const data = await apiFetch(path, { method: "POST", body: payload });
+        if (!data || !data.jwt) throw new Error("The server did not return a login token.");
+        Auth.setToken(data.jwt);
+        afterAuth();
+    } catch (err) {
+        errorBox.textContent = err.message;
+        button.disabled = false;
+    }
+}
+
+document.getElementById("login-form").addEventListener("submit", e => {
+    e.preventDefault();
+    submitAuth(e.target, "/auth/login", {
+        email: document.getElementById("login-email").value,
+        password: document.getElementById("login-password").value,
+    }, document.getElementById("login-error"));
+});
+
+document.getElementById("signup-form").addEventListener("submit", e => {
+    e.preventDefault();
+    submitAuth(e.target, "/auth/signup", {
+        firstName: document.getElementById("signup-first").value,
+        lastName: document.getElementById("signup-last").value,
+        email: document.getElementById("signup-email").value,
+        password: document.getElementById("signup-password").value,
+    }, document.getElementById("signup-error"));
+});
+
+document.getElementById('login-email').value = 'demo@example.com';
+document.getElementById('login-password').value = 'demo-only';
+</script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang = "en">
+    <head>
+        <meta charset="UTF-8">
+        <title>GiftCards | Frontend Demo</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="stylesheet" href = "site.css">
+        <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="header">
+    <div class="container">
+        <div class="navbar">
+            <div class="logo">
+                <a href="site.html"><img src="header_images/logo.png" width="250" alt="GiftCards"></a>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="site.html">Home</a></li>
+                    <li><a href="site.html#featured">Gift Cards</a></li>
+                    <li><a href="site.html#vouchers">Vouchers</a></li>
+                    <li><a href="orders.html">My Orders</a></li>
+                    <li><a href="admin.html">Admin</a></li>
+                </ul>
+            </nav>
+
+<div class="nav-actions">
+    <div class="search-box">
+        <input type="text" placeholder="Search gift cards...">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/>
+            <line x1="16.5" y1="16.5" x2="21" y2="21"/>
+        </svg>
+    </div>
+
+    <!-- cart -->
+    <button class="icon-btn" aria-label="Cart">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="20" r="1.5"/>
+            <circle cx="18" cy="20" r="1.5"/>
+            <path d="M2 3h3l2.5 12h11l2-8H6"/>
+        </svg>
+    </button>
+
+    <!-- cash / balance -->
+    <button class="icon-btn" aria-label="Balance">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1 1.8 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6v2M12 16v2"/>
+        </svg>
+    </button>
+
+    <!-- user profile -->
+    <button class="avatar-btn" aria-label="Profile">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="8" r="4"/>
+            <path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/>
+        </svg>
+    </button>
+</div>
+        </div>
+
+        <div class="row">
+            <div class="col-2">
+                <h1>Giftcards the gift <br> that keeps on giving</h1>
+                <p>Discover game cards, vouchers and services. Try the complete shopping experience with sample data.</p>
+                <a href="#featured" class="btn">Buy Now &#128722;</a>
+            </div>
+            <div class="col-2">
+                <div class ="slider">
+                    <div class ="slide-track">
+                        <img src="header_images/game1_banner.png" alt="Banner 1">
+                        <img src="header_images/game2_banner.png" alt="Banner 2">
+                        <img src="header_images/game3_banner.png" alt="Banner 3">
+                        <img src="header_images/game4_banner.png" alt="Banner 4">
+                        <img src="header_images/game5_banner.png" alt="Banner 5">
+                        <img src="header_images/game6_banner.png" alt="Banner 6">
+                    </div>
+                <button class="slider-btn prev" aria-label="Previous banner">&#10094;</button>
+                <button class="slider-btn next" aria-label="Next banner">&#10095;</button>
+                <div class="dots"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!--Product categories display-->
+<!--Deal of the week-->
+<section class="deals">
+    <div class="small-container">
+        <span class="deal-label">🔥 Deal of the Week</span>
+        <h2 class="deals-title">Demo Offers</h2>
+        <p class="deals-sub">Sample weekly offers · the same prices apply at checkout</p>
+
+        <div class="countdown">
+            <div><span id="cd-days">00</span><small>Days</small></div>
+            <div><span id="cd-hours">00</span><small>Hours</small></div>
+            <div><span id="cd-mins">00</span><small>Mins</small></div>
+            <div><span id="cd-secs">00</span><small>Secs</small></div>
+        </div>
+
+        <div class="deal-grid"></div>
+    </div>
+</section>
+
+<!--The actual product-->
+<section class="products" id="featured">
+    <div class="small-container">
+        <div class="section-head">
+            <h2 class="section-title">Browse the catalog</h2>
+            <select class="sort-select" id="sort-select" aria-label="Sort products">
+                <option value="suggested">Default Sorting</option>
+                <option value="under">Dưới 500.000₫</option>
+                <option value="above">Trên 500.000₫</option>
+                <option value="top">Top rated</option>
+                <option value="low">Price: low to high</option>
+                <option value="high">Price: high to low</option>
+            </select>
+        </div>
+        <div class="demo-filters">
+            <label>Category <select id="demo-category"><option value="">All categories</option></select></label>
+            <label><input type="checkbox" id="demo-favorites"> Favorites only</label>
+            <span id="demo-results" role="status"></span>
+        </div>
+        <div class="product-grid"></div>
+        <nav id="demo-pagination" class="demo-pagination" aria-label="Catalog pages"></nav>
+    </div>
+</section>
+
+<section class="other services">
+    <div class="small-container">
+        <div class="services-head">
+            <h2>Other Services</h2>
+            <a href="site.html#featured" class="view-all">View all &#10095;</a>
+        </div>
+
+        <div class="services-wrap">
+            <button class="svc-btn svc-prev" aria-label="Previous">&#10094;</button>
+            <div class="services-track"></div>
+            <button class="svc-btn svc-next" aria-label="Next">&#10095;</button>
+        </div>
+    </div>
+</section>
+
+<!--Voucher-->
+<section class="voucher-section" id="vouchers">
+    <div class="section-head">
+        <h2>Voucher</h2>
+        <a href="site.html#featured" class="view-all">View all &#10095;</a>
+    </div>
+
+    <div class="voucher-grid"></div>
+</section>
+
+<!--footer-->
+<footer class="footer">
+    <div class="container">
+        <div class="footer-grid">
+            <div class="footer-col">
+                <h3>GiftCards</h3>
+                <p>A little credit. A lot of possibilities.</p>
+            </div>
+
+            <div class="footer-col">
+                <h3>Contact</h3>
+                <ul>
+                    <li>📞 Hotline: <a href="tel:6767676767">6767676767</a></li>
+                    <li>✉️ Email: <a href="mailto:giftcards@prat.com">giftcards@prat.com</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h3>Follow us</h3>
+                <div class="socials">
+                    <a href="#" aria-label="Facebook">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
+                        </svg>
+                    </a>
+                    <a href="#" aria-label="Instagram">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="2" width="20" height="20" rx="5"/>
+                            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+                            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+                        </svg>
+                    </a>
+                    <a href="#" aria-label="YouTube">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/>
+                            <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/>
+                        </svg>
+                    </a>
+                    <a href="#" aria-label="Twitter">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-twitter-x" viewBox="0 0 16 16">
+                            <path d="M12.6.75h2.454l-5.36 6.142L16 15.25h-4.937l-3.867-5.07-4.425 5.07H.316l5.733-6.57L0 .75h5.063l3.495 4.633L12.601.75Zm-.86 13.028h1.36L4.323 2.145H2.865z"/>
+                        </svg>
+                    </a>
+                    <a href="#" aria-label="Zalo">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3c-5 0-9 3.4-9 7.8 0 2.4 1.2 4.5 3.1 6L5.5 21l4-2.2c.8.2 1.6.3 2.5.3 5 0 9-3.4 9-7.8S17 3 12 3z"/>
+                            <path d="M8.5 8.5h7l-7 5.5h7"/>
+                        </svg>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="footer-bottom">
+            <p>&copy; 2026 GiftCards. All rights reserved.</p>
+        </div>
+    </div>
+</footer>
+<script src="demo-data.js"></script>
+<script src="api.js"></script>
+<script src="demo-ui.js"></script>
+<script src="site.js"></script>
+</body>
+</html>
