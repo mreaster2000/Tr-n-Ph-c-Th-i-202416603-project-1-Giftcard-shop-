@@ -114,4 +114,4 @@ npm run test:browser
 
 `DEMO_URL` can override the default `http://127.0.0.1:8080/demo/src_front/`. `CHROMIUM_PATH` can select an existing Chromium executable. `SCREENSHOT_DIR` enables screenshot output.
 
-The API and DOM checks were run during implementation. Full Chromium/visual verification could not run in the editing environment because local browser execution was blocked by its permission policy; the browser script is supplied for local verification.
+Verification completed on 13 November 2026: all 18 API/DOM tests and the Chromium customer/admin journeys passed in [GitHub Actions](https://github.com/mreaster2000/Tr-n-Ph-c-Th-i-202416603-project-1-Giftcard-shop-/actions/runs/43460338154). The browser run also checked mobile overflow, broken images, JavaScript errors and unexpected network requests. No application backend or external requests were needed. Local Chromium execution was blocked by the editing environment's permission policy, so browser verification ran on GitHub's runner.

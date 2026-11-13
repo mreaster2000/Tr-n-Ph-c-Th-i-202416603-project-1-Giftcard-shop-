@@ -38,11 +38,11 @@ jobs:
           done
           npm --prefix demo run test:browser
         env:
-          SCREENSHOT_DIR: demo/test-results/screenshots
+          SCREENSHOT_DIR: ${{ github.workspace }}/demo/test-results/screenshots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: demo-screenshots
           path: demo/test-results/screenshots
-          if-no-files-found: ignore
+          if-no-files-found: error
           retention-days: 7
