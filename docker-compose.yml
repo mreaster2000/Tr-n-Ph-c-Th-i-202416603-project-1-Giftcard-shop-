@@ -1,0 +1,36 @@
+# Full stack with MySQL:   docker compose up --build
+# Shop: http://localhost:5432/site.html
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: giftcard_shop
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-giftcard-root}
+    ports:
+      - "3307:3306"   # 3307 on the host so it doesn't clash with a locally installed MySQL
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_PASSWORD:-giftcard-root}"]
+      interval: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DATABASE_URL: jdbc:mysql://mysql:3306/giftcard_shop?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC&characterEncoding=UTF-8
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-giftcard-root}
+      JWT_SECRET: ${JWT_SECRET:-docker-dev-secret-change-me-0123456789abcdef}
+      FRONTEND_DIR: /app/frontend
+    volumes:
+      - ./frontend:/app/frontend:ro
+    ports:
+      - "5432:5432"
+
+volumes:
+  mysql-data:

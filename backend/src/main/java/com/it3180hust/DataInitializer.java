@@ -23,7 +23,7 @@ import com.it3180hust.model.Size;
 import com.it3180hust.model.Sku;
 import com.it3180hust.model.User;
 import com.it3180hust.repository.CartRepository;
-import com.it3180hust.repository.CategoryRepostiory;
+import com.it3180hust.repository.CategoryRepository;
 import com.it3180hust.repository.OrderRepository;
 import com.it3180hust.repository.ProductRepository;
 import com.it3180hust.repository.UserRepository;
@@ -33,14 +33,14 @@ public class DataInitializer implements CommandLineRunner {
 
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
-    private final CategoryRepostiory categoryRepository;
+    private final CategoryRepository categoryRepository;
     private final OrderRepository orderRepository;
     private final CartRepository cartRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DataInitializer(UserRepository userRepository,
                           ProductRepository productRepository,
-                          CategoryRepostiory categoryRepository,
+                          CategoryRepository categoryRepository,
                           OrderRepository orderRepository,
                           CartRepository cartRepository,
                           PasswordEncoder passwordEncoder) {
@@ -93,7 +93,7 @@ public class DataInitializer implements CommandLineRunner {
                 180000,
                 150000,
                 "PUBG",
-                "https://images.unsplash.com/photo-1542751371-adc38448a05e",
+                "product_images/Pubg.jpg",
                 200
         );
 
@@ -104,7 +104,7 @@ public class DataInitializer implements CommandLineRunner {
                 760000,
                 650000,
                 "PUBG",
-                "https://images.unsplash.com/photo-1511512578047-dfb367046420",
+                "product_images/Pubg.jpg",
                 180
         );
 
@@ -115,7 +115,7 @@ public class DataInitializer implements CommandLineRunner {
                 180000,
                 160000,
                 "Genshin Impact",
-                "https://images.unsplash.com/photo-1542751371-adc38448a05e",
+                "product_images/Genshin Impact.webp",
                 220
         );
 
@@ -126,7 +126,7 @@ public class DataInitializer implements CommandLineRunner {
                 520000,
                 470000,
                 "Genshin Impact",
-                "https://images.unsplash.com/photo-1511512578047-dfb367046420",
+                "product_images/Genshin Impact.webp",
                 170
         );
 
@@ -137,7 +137,7 @@ public class DataInitializer implements CommandLineRunner {
                 390000,
                 349000,
                 "Minecraft",
-                "https://images.unsplash.com/photo-1511512578047-dfb367046420",
+                "product_images/Minecraft.png",
                 150
         );
 
@@ -148,7 +148,7 @@ public class DataInitializer implements CommandLineRunner {
                 280000,
                 249000,
                 "Minecraft",
-                "https://images.unsplash.com/photo-1511512578047-dfb367046420",
+                "product_images/Minecraft.png",
                 120
         );
 
@@ -159,7 +159,7 @@ public class DataInitializer implements CommandLineRunner {
                 540000,
                 499000,
                 "Steam",
-                "https://images.unsplash.com/photo-1511512578047-dfb367046420",
+                "product_images/Steam.webp",
                 200
         );
 
@@ -170,7 +170,7 @@ public class DataInitializer implements CommandLineRunner {
                 150000,
                 135000,
                 "Valorant",
-                "https://images.unsplash.com/photo-1542751371-adc38448a05e",
+                "product_images/Valorant.webp",
                 180
         );
 
@@ -181,7 +181,7 @@ public class DataInitializer implements CommandLineRunner {
                 450000,
                 410000,
                 "Valorant",
-                "https://images.unsplash.com/photo-1511512578047-dfb367046420",
+                "product_images/Valorant.webp",
                 130
         );
 
@@ -192,7 +192,7 @@ public class DataInitializer implements CommandLineRunner {
                 190000,
                 170000,
                 "Roblox",
-                "https://images.unsplash.com/photo-1521572267360-ee0c2909d518",
+                "product_images/Roblox.webp",
                 100
         );
 
@@ -203,7 +203,7 @@ public class DataInitializer implements CommandLineRunner {
                 680000,
                 620000,
                 "PlayStation",
-                "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77",
+                "product_images/PlayStation.webp",
                 95
         );
 
@@ -214,7 +214,7 @@ public class DataInitializer implements CommandLineRunner {
                 420000,
                 390000,
                 "Xbox",
-                "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77",
+                "product_images/Xbox.webp",
                 90
         );
 
@@ -225,7 +225,7 @@ public class DataInitializer implements CommandLineRunner {
                 520000,
                 490000,
                 "Nintendo",
-                "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77",
+                "product_images/Nitendo.webp",
                 80
         );
 
@@ -236,7 +236,7 @@ public class DataInitializer implements CommandLineRunner {
                 220000,
                 190000,
                 "Free Fire",
-                "https://images.unsplash.com/photo-1521572267360-ee0c2909d518",
+                "product_images/Free Fire.webp",
                 150
         );
 
@@ -247,7 +247,7 @@ public class DataInitializer implements CommandLineRunner {
                 120000,
                 99000,
                 "Mobile Legends",
-                "https://images.unsplash.com/photo-1542291026-7eec264c27ff",
+                "product_images/Mobile Legend.webp",
                 180
         );
 
@@ -292,23 +292,23 @@ public class DataInitializer implements CommandLineRunner {
 
         Category vouchers = createCategory("Vouchers", digitalServices, 2);
         createProductIfNotExists("Starbucks Voucher", "Starbucks Vietnam gift voucher.",
-                vouchers, 500000, 450000, "Starbucks", "product_images/voucher/voucher images.png", 500);
+                vouchers, 500000, 450000, "Starbucks", "product_images/voucher/starbucks.svg", 500);
         createProductIfNotExists("KFC Voucher", "KFC gift voucher.",
-                vouchers, 300000, 270000, "KFC", "product_images/voucher/voucher images.png", 500);
+                vouchers, 300000, 270000, "KFC", "product_images/voucher/kfc.svg", 500);
         createProductIfNotExists("Highlands Coffee Voucher", "Highlands Coffee gift voucher.",
-                vouchers, 200000, 180000, "Highlands", "product_images/voucher/voucher images.png", 500);
+                vouchers, 200000, 180000, "Highlands", "product_images/voucher/highlands.svg", 500);
         createProductIfNotExists("Grab Voucher", "Grab ride and food gift voucher.",
-                vouchers, 500000, 450000, "Grab", "product_images/voucher/voucher images.png", 500);
+                vouchers, 500000, 450000, "Grab", "product_images/voucher/grab.svg", 500);
         createProductIfNotExists("Agoda Voucher", "Agoda hotel booking gift voucher.",
-                vouchers, 2000000, 1800000, "Agoda", "product_images/voucher/voucher images.png", 500);
+                vouchers, 2000000, 1800000, "Agoda", "product_images/voucher/agoda.svg", 500);
         createProductIfNotExists("Traveloka Voucher", "Traveloka travel gift voucher.",
-                vouchers, 1000000, 900000, "Traveloka", "product_images/voucher/voucher images.png", 500);
+                vouchers, 1000000, 900000, "Traveloka", "product_images/voucher/traveloka.svg", 500);
         createProductIfNotExists("CGV Cinema Voucher", "CGV cinema gift voucher.",
-                vouchers, 400000, 360000, "CGV", "product_images/voucher/voucher images.png", 500);
+                vouchers, 400000, 360000, "CGV", "product_images/voucher/cgv.svg", 500);
         createProductIfNotExists("Lotte Cinema Voucher", "Lotte Cinema gift voucher.",
-                vouchers, 400000, 360000, "Lotte", "product_images/voucher/voucher images.png", 500);
+                vouchers, 400000, 360000, "Lotte", "product_images/voucher/lotte.svg", 500);
         createProductIfNotExists("Karaoke Voucher", "Karaoke entertainment gift voucher.",
-                vouchers, 600000, 540000, "Karaoke", "product_images/voucher/voucher images.png", 500);
+                vouchers, 600000, 540000, "Karaoke", "product_images/voucher/karaoke.svg", 500);
     }
 
     private Category createCategory(String name, Category parent, int level) {

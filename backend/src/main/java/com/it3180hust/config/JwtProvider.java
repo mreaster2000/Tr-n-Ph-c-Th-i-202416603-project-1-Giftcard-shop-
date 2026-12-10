@@ -5,6 +5,7 @@ import java.util.stream.Collectors;
 
 import javax.crypto.SecretKey;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
@@ -18,8 +19,26 @@ import io.jsonwebtoken.security.Keys;
  */
 @Service 
 public class JwtProvider{
-    /** key lấy được bằng thuật toán HMAC-SHA đổi từ SCECRET_KEY sang dạng Byte */
-    SecretKey key = Keys.hmacShaKeyFor(JwtConstant.SECRET_KEY.getBytes());
+    /** key lấy được bằng thuật toán HMAC-SHA đổi từ secret (app.jwt.secret) sang dạng Byte */
+    private final SecretKey key;
+
+    /** Thời gian sống của token (ms), cấu hình qua app.jwt.expiration-ms */
+    private final long expirationMs;
+
+    public JwtProvider(@Value("${app.jwt.secret}") String secret,
+                       @Value("${app.jwt.expiration-ms:86400000}") long expirationMs) {
+        if (secret == null || secret.getBytes().length < 32) {
+            throw new IllegalStateException(
+                "app.jwt.secret (env JWT_SECRET) must be at least 32 bytes long for HMAC-SHA256.");
+        }
+        this.key = Keys.hmacShaKeyFor(secret.getBytes());
+        this.expirationMs = expirationMs;
+    }
+
+    /** Khóa ký dùng chung cho JwtValidator */
+    public SecretKey getKey() {
+        return key;
+    }
 
     /** Tạo token khi người dùng đăng nhập thành công */
     public String generateToken(Authentication auth){
@@ -36,8 +55,8 @@ public class JwtProvider{
         String jwt = Jwts.builder()
                     // lưu thời điểm tạo token (ngày giờ hiện tại)
                     .setIssuedAt(new Date())
-                    // cho thời điểm hết hạn token + thêm 846,000,000 mili giây ~ 9.8 ngày
-                    .setExpiration(new Date(new Date().getTime() + 846000000))
+                    // thời điểm hết hạn token = hiện tại + app.jwt.expiration-ms (mặc định 24h)
+                    .setExpiration(new Date(new Date().getTime() + expirationMs))
                     // nhúng thông tin 'email' vào phần thân (payload) của token
                     .claim("email", auth.getName())
                     // nhúng chuỗi các quyền (roles) vào Payload

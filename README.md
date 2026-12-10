@@ -1,5 +1,112 @@
-Trần Phúc Thái 202416603 project 1 demostrations 
-## Frontend demonstration (just frontend)
-- Download using code, save as zip
-- extract zip
-- open index.html then test
+# Gift Card Shop: Project 1 (Trần Phúc Thái, 202416603)
+
+A gift card / game top-up e-commerce shop. It has:
+
+| Folder | What it is |
+|---|---|
+| [`backend/`](backend) | Spring Boot 4 REST API (JWT auth, cart, orders, VNPay/mock payment, admin analytics). Improved version of the team backend from [Cuongverse/ecommerce-and-order-management-web (develop)](https://github.com/Cuongverse/ecommerce-and-order-management-web/tree/develop), snapshot `c44ec9a` |
+| [`frontend/`](frontend) | Storefront + admin portal (HTML/CSS/JS) that talks to the backend |
+| [`demo/`](demo) | Frontend-only demo (no backend, data in localStorage) |
+| [`database/`](database) | MySQL Workbench ERD (`SQL.mwb`) |
+| [`postman/`](postman) | Postman collection [`GiftcardShop.postman_collection.json`](postman/GiftcardShop.postman_collection.json) |
+| [`scripts/smoke-test.sh`](scripts/smoke-test.sh) | End-to-end API check (curl + jq) |
+
+---
+
+## Quick start: backend demo (no MySQL needed)
+
+The **demo profile** runs the real backend on an in-memory H2 database. The data is pre-seeded and payment is mocked. The backend also serves the frontend, so everything is on one address.
+
+**Windows:** double-click `run-demo.bat`
+**macOS/Linux:** `./run-demo.sh`
+**IntelliJ:** open `backend/pom.xml` → run configuration **Backend (demo)**
+
+Then open:
+
+| URL | What |
+|---|---|
+| http://localhost:5432/site.html | Shop |
+| http://localhost:5432/Admin.html | Admin portal |
+| http://localhost:5432/swagger-ui.html | API docs (try requests in the browser) |
+| http://localhost:5432/h2-console | Demo database (JDBC `jdbc:h2:mem:giftcard`, user `sa`, no password) |
+
+Demo accounts:
+
+| Role | Email | Password |
+|---|---|---|
+| Customer | `user@giftcard.com` | `user123` |
+| Admin | `admin@giftcard.com` | `admin123` |
+
+Demo data resets every time the app restarts. In demo mode, checkout with **VNPay** goes through a mock payment page and returns to `payment-result.html` with status success.
+
+---
+
+## Full setup (real MySQL): what you need on your computer
+
+| # | Tool | Notes |
+|---|---|---|
+| 1 | **JDK 17+** | The project targets Java 17. JDK 17 or 21 (LTS) is recommended. Newer JDKs also work, but then IntelliJ must be up to date. In IntelliJ: *File → Project Structure → SDK*. |
+| 2 | **Git** | To clone this repo |
+| 3 | **Maven** | *Nothing to install.* Use the included wrapper `mvnw` / `mvnw.cmd` |
+| 4 | **MySQL 8** + MySQL Workbench | The service must be running on port 3306 |
+| 5 | **IntelliJ IDEA** | Open `backend/pom.xml` as a project |
+| 6 | **Postman** | Import `postman/GiftcardShop.postman_collection.json` |
+| 7 | Docker Desktop *(optional)* | `docker compose up --build` runs MySQL + backend |
+| 8 | Node.js 20+ *(optional)* | Only needed to run the `demo/` tests |
+
+### Steps
+
+1. **Create the database** (MySQL Workbench or the `mysql` CLI):
+   ```sql
+   CREATE DATABASE giftcard_shop CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+   Tables are created automatically on first run (`ddl-auto=update`).
+2. **Add your password locally (never commit it):**
+   copy `backend/src/main/resources/application-local.properties.example` → `application-local.properties` in the same folder and fill in `spring.datasource.password`.
+   The file is git-ignored. Alternatively, set env vars `MYSQL_USER` / `MYSQL_PASSWORD`.
+3. **Run:** `run-dev.bat` (Windows), `PROFILE=dev ./run-demo.sh`, or the IntelliJ config **Backend (dev - MySQL)**.
+4. Open http://localhost:5432/site.html. The demo accounts above are seeded into MySQL too.
+
+### Configuration reference (env var → property)
+
+| Env var | Default | Purpose |
+|---|---|---|
+| `SPRING_PROFILES_ACTIVE` | `dev` | `dev` = MySQL, `demo` = H2 + mock payment |
+| `PORT` | `5432` | HTTP port |
+| `DATABASE_URL`, `MYSQL_USER`, `MYSQL_PASSWORD` | local `giftcard_shop`, `root`, *(empty)* | MySQL connection |
+| `JWT_SECRET` | dev-only value | JWT signing key (≥ 32 chars). **Set this outside local dev.** |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:*,http://127.0.0.1:*,null` | Frontend origins allowed to call the API |
+| `FRONTEND_DIR` | `../frontend` | Static frontend served by the backend |
+| `PAYMENT_MODE` | `mock` | `mock` or `vnpay` |
+| `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` | *(empty)* | VNPay sandbox credentials (from sandbox.vnpayment.vn) |
+
+---
+
+## Testing
+
+```bash
+cd backend && ./mvnw test           # unit/integration tests (H2)
+scripts/smoke-test.sh               # end-to-end API flow against a running backend
+npx newman run postman/GiftcardShop.postman_collection.json   # or use Postman's Collection Runner
+```
+
+---
+
+## What was improved over the original backend
+
+The backend in [`backend/`](backend) started as a copy of the team repo (the original repo is not modified). Changes:
+
+- **No secrets in code:** the DB password, JWT secret and VNPay keys moved to env vars / git-ignored `application-local.properties`.
+- **Profiles:** `dev` (MySQL) and `demo` (H2 in-memory, seeded, mock payment, H2 console).
+- **Mock payment mode:** the checkout → payment → result flow works without VNPay credentials. Links are HMAC-signed, so they can't be forged.
+- **VNPay:** signature verification moved into the service. The return URL and frontend URL are configurable (no more hardcoded `127.0.0.1:5500/src_front`).
+- **Security:** CORS uses an explicit origin list instead of `*` with credentials. Invalid/expired tokens return **401** (they used to cause a 500). Unauthenticated → 401 JSON, forbidden → 403 JSON.
+- **Swagger UI works:** springdoc upgraded 2.5 → 3.x (2.x doesn't support Spring Boot 4).
+- **The backend serves the frontend:** one URL, no Live Server and no CORS issues.
+- **Seed data uses the real product images** from `frontend/product_images`.
+- Launchers for Windows/macOS/Linux, IntelliJ run configs, Dockerfile + `docker-compose.yml`, a Postman collection covering the whole flow, and an API smoke test.
+- Small fixes: `CategoryRepostiory` → `CategoryRepository`, SQL logging off by default, explicit OSIV setting.
+
+## Frontend-only demonstration
+
+See [`demo/README.md`](demo/README.md): download, extract, open `demo/index.html`.

@@ -3,12 +3,8 @@ package com.it3180hust.controller;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.Map;
-import java.util.TreeMap;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -35,13 +31,16 @@ public class PaymentController {
     private final PaymentService paymentService;
     private final OrderService orderService;
     private final UserService userService;
+    private final VNPayConfig vnPayConfig;
 
     public PaymentController(PaymentService paymentService,
                              OrderService orderService,
-                             UserService userService) {
+                             UserService userService,
+                             VNPayConfig vnPayConfig) {
         this.paymentService = paymentService;
         this.orderService = orderService;
         this.userService = userService;
+        this.vnPayConfig = vnPayConfig;
     }
 
     @GetMapping("/create-payment-url")
@@ -70,59 +69,8 @@ public class PaymentController {
     public ResponseEntity<Void> vnpayCallback(@RequestParam Map<String, String> params)
             throws Exception {
 
-        String secureHash = params.get("vnp_SecureHash");
-
-        if (secureHash == null) {
+        if (!paymentService.isValidVnpaySignature(params)) {
             return redirectToResult("failed", null, "Invalid payment signature");
-        }
-
-        Map<String, String> fields = new TreeMap<>(params);
-
-        fields.remove("vnp_SecureHash");
-        fields.remove("vnp_SecureHashType");
-
-        StringBuilder hashData = new StringBuilder();
-
-        for (Map.Entry<String, String> entry : fields.entrySet()) {
-
-            if (hashData.length() > 0) {
-                hashData.append("&");
-            }
-
-            hashData.append(URLEncoder.encode(
-                    entry.getKey(), StandardCharsets.UTF_8));
-
-            hashData.append("=");
-
-            hashData.append(URLEncoder.encode(
-                    entry.getValue(), StandardCharsets.UTF_8));
-        }
-
-        Mac hmac = Mac.getInstance("HmacSHA512");
-
-        SecretKeySpec secretKey = new SecretKeySpec(
-                VNPayConfig.VNPAY_HASH_SECRET.getBytes(StandardCharsets.UTF_8),
-                "HmacSHA512"
-        );
-
-        hmac.init(secretKey);
-
-        byte[] hash = hmac.doFinal(
-                hashData.toString().getBytes(StandardCharsets.UTF_8));
-
-        StringBuilder calculatedHash = new StringBuilder();
-
-        for (byte b : hash) {
-            calculatedHash.append(String.format("%02x", b));
-        }
-
-        boolean validSignature = MessageDigest.isEqual(
-                calculatedHash.toString().getBytes(StandardCharsets.UTF_8),
-                secureHash.toLowerCase().getBytes(StandardCharsets.UTF_8)
-        );
-
-         if (!validSignature || !VNPayConfig.VNPAY_TMN_CODE.equals(params.get("vnp_TmnCode"))) {
-            return redirectToResult("failed", null, "Invalid signature");
         }
         if (!"00".equals(params.get("vnp_ResponseCode"))
                 || !"00".equals(params.get("vnp_TransactionStatus"))) {
@@ -142,8 +90,29 @@ public class PaymentController {
         return redirectToResult("success", String.valueOf(orderId), "Payment successful");
     }
 
+    /**
+     * Demo-only payment: enabled when app.payment.mode=mock. The link is created by
+     * {@code /create-payment-url} and signed with a per-run secret, so it cannot be forged.
+     */
+    @GetMapping("/mock-callback")
+    public ResponseEntity<Void> mockCallback(@RequestParam Long orderId,
+                                             @RequestParam String signature) throws Exception {
+        if (!vnPayConfig.isMockMode()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!paymentService.isValidMockSignature(orderId, signature)) {
+            return redirectToResult("failed", String.valueOf(orderId), "Invalid payment signature");
+        }
+        Order order = orderService.findOrderById(orderId);
+        if (!"PENDING".equalsIgnoreCase(order.getOrderStatus())) {
+            return redirectToResult("failed", String.valueOf(orderId), "Order is not pending");
+        }
+        orderService.completeVnpayPayment(orderId, "MOCK-" + System.currentTimeMillis());
+        return redirectToResult("success", String.valueOf(orderId), "Payment successful (demo)");
+    }
+
     private ResponseEntity<Void> redirectToResult(String status, String orderId, String message) {
-        String target = "http://127.0.0.1:5500/src_front/payment-result.html?status="
+        String target = vnPayConfig.getFrontendUrl() + "/payment-result.html?status="
                 + URLEncoder.encode(status, StandardCharsets.UTF_8)
                 + (orderId != null ? "&orderId=" + URLEncoder.encode(orderId, StandardCharsets.UTF_8) : "")
                 + "&message=" + URLEncoder.encode(message, StandardCharsets.UTF_8);

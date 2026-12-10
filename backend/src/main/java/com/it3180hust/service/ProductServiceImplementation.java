@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import com.it3180hust.exception.ProductException;
 import com.it3180hust.model.Category;
 import com.it3180hust.model.Product;
-import com.it3180hust.repository.CategoryRepostiory;
+import com.it3180hust.repository.CategoryRepository;
 import com.it3180hust.repository.ProductRepository;
 import com.it3180hust.request.CreateProductRequest;
 
@@ -23,10 +23,10 @@ import com.it3180hust.request.CreateProductRequest;
 public class ProductServiceImplementation implements ProductService{
 
     private ProductRepository productRepository;
-    private CategoryRepostiory categoryRepository;
+    private CategoryRepository categoryRepository;
 
     public ProductServiceImplementation(ProductRepository productRepository, UserService userService,
-    CategoryRepostiory categoryRepostiory){
+    CategoryRepository categoryRepostiory){
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepostiory;
     }

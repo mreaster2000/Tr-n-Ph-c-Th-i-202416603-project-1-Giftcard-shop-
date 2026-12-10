@@ -11,8 +11,8 @@
 	<groupId>com.it3180hust</groupId>
 	<artifactId>ecommerce</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
+	<name>giftcard-shop-backend</name>
+	<description>Gift card shop backend (Spring Boot). Based on Cuongverse/ecommerce-and-order-management-web (develop).</description>
 	<url/>
 	<licenses>
 		<license/>
@@ -51,16 +51,22 @@
 			<artifactId>mysql-connector-j</artifactId>
 			<scope>runtime</scope>
 		</dependency>
+		<!-- H2 in-memory DB: used by tests AND by the "demo" profile (no MySQL needed) -->
 		<dependency>
 			<groupId>com.h2database</groupId>
 			<artifactId>h2</artifactId>
-			<scope>test</scope>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-h2console</artifactId>
 		</dependency>
 		
 		<dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-			<version>2.5.0</version> <!-- hoặc phiên bản phù hợp -->
+			<!-- springdoc 3.x is required for Spring Boot 4 (2.x only supports Boot 3) -->
+			<version>3.2.1</version>
 		</dependency>
 		
 		<dependency>

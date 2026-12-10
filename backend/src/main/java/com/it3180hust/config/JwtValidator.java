@@ -6,7 +6,6 @@ import java.util.List;
 
 import javax.crypto.SecretKey;
 
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -16,7 +15,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,6 +22,12 @@ import jakarta.servlet.http.HttpServletResponse;
 
 // đảm bảo bộ lọc thực hiện duy nhất một lần cho mỗi request gưi tới server
 public class JwtValidator extends OncePerRequestFilter{
+
+    private final SecretKey key;
+
+    public JwtValidator(SecretKey key) {
+        this.key = key;
+    }
 
     // request: chứa dữ liệu gửi lên từ client
     // response: dữ liệu trả về client
@@ -37,9 +41,7 @@ public class JwtValidator extends OncePerRequestFilter{
             // cắt bỏ tiền tố "Bearer " để lấy chuỗi mã JWT thuần
             jwt = jwt.substring(7);  // 
             try{
-                // tạo khóa bí mật thuật toán HMAC-SHA
-                SecretKey key = Keys.hmacShaKeyFor(JwtConstant.SECRET_KEY.getBytes());
-                
+                // khóa bí mật HMAC-SHA được truyền vào từ JwtProvider (app.jwt.secret)
                 // dùng thư viện JJWT để xác minh SigningKey bằng "key"
                 // kiểm tra tính toàn vẹn và hạn sử dụng của token
                 // lấy đối tượng Claims (chứa thông tin/payload lưu trong token)
@@ -61,7 +63,13 @@ public class JwtValidator extends OncePerRequestFilter{
                 SecurityContextHolder.getContext().setAuthentication(authentication);
 
             } catch (Exception e){
-                throw new BadCredentialsException("invalid token... from jwt validator");
+                // Token sai/hết hạn: trả 401 rõ ràng thay vì ném exception (trước đây gây lỗi 500).
+                // Frontend (api.js) sẽ tự xóa token khi nhận 401.
+                SecurityContextHolder.clearContext();
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.setContentType("application/json;charset=UTF-8");
+                response.getWriter().write("{\"error\":\"Unauthorized\",\"message\":\"Invalid or expired token\"}");
+                return;
             }
         }
 
