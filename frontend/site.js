@@ -303,7 +303,7 @@ document.querySelectorAll('.deal-card').forEach(card => {
 
 /* ---------- voucher images ----------
    Order tried: the product's own imageUrl (unless it is the shared placeholder),
-   then product_images/voucher/<brand>.png, then a generic icon, then testing.png. */
+   then product_images/voucher/<brand>.svg, then a generic icon, then testing.png. */
 const VOUCHER_ICON = { starbucks: 'coffee', highlands: 'coffee', kfc: 'food', grab: 'ride', agoda: 'hotel',
                        traveloka: 'flight', cgv: 'cinema', lotte: 'cinema', karaoke: 'karaoke' };
 function voucherImages(product) {
