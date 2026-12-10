@@ -1,0 +1,17 @@
+# Build output
+target/
+node_modules/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Local secrets (never commit)
+**/application-local.properties
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+*.mwb.bak
