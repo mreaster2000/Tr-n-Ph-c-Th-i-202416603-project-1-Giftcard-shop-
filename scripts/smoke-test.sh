@@ -29,7 +29,11 @@ ADMIN_JWT=$(curl -s -X POST "$BASE/auth/login" -H 'Content-Type: application/jso
 code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $USER_JWT" "$BASE/api/admin/products/all")
 [ "$code" = 403 ] && pass "user blocked from admin API -> 403" || fail "expected 403, got $code"
 
-SIZE=$(curl -s "$BASE/api/products/id/$PID" | jq -r '(.skus[0].tierName // .sizes[0].name // "200.000 VND")')
+PROD_JSON=$(curl -s "$BASE/api/products/id/$PID")
+SIZE=$(echo "$PROD_JSON" | jq -r '(.skus[0].tierName // .sizes[0].name // "200.000 VND")')
+PLATFORM=$(echo "$PROD_JSON" | jq -r '.platform // ""')
+REGION=$(echo "$PROD_JSON" | jq -r '.region // ""')
+[ -n "$PLATFORM" ] && [ -n "$REGION" ] && pass "gift card metadata present ($PLATFORM / $REGION)" || fail "missing platform/region on product $PID"
 code=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "$BASE/api/cart/add" -H "Authorization: Bearer $USER_JWT" \
   -H 'Content-Type: application/json' -d "{\"productId\":$PID,\"size\":\"$SIZE\",\"quantity\":1}")
 [[ "$code" == 2?? ]] && pass "add to cart ($SIZE)" || fail "add to cart -> $code"
@@ -38,13 +42,18 @@ ORDER=$(curl -s -X POST "$BASE/api/orders" -H "Authorization: Bearer $USER_JWT" 
   -d '{"firstName":"Demo","lastName":"User","streetAddress":"1 Dai Co Viet","city":"Ha Noi","state":"Ha Noi","zipCode":"100000","mobile":"0912345678"}')
 OID=$(echo "$ORDER" | jq -r '.id')
 [ "$OID" != null ] && pass "create order #$OID ($(echo "$ORDER" | jq -r '.orderStatus'))" || fail "create order: $ORDER"
+PENDING_CODES=$(echo "$ORDER" | jq -r '[.orderItems[].redemptionCodes[]] | length')
+[ "$PENDING_CODES" = 0 ] && pass "pending order has no gift card codes yet" || fail "pending order leaked $PENDING_CODES codes"
 
 PAY_URL=$(curl -s "$BASE/api/payment/create-payment-url?orderId=$OID" -H "Authorization: Bearer $USER_JWT")
 [[ "$PAY_URL" == http* ]] && pass "payment url: ${PAY_URL:0:60}..." || fail "payment url: $PAY_URL"
 LOC=$(curl -s -o /dev/null -w '%{redirect_url}' "$PAY_URL")
 [[ "$LOC" == *status=success* ]] && pass "mock payment redirects to payment-result (success)" || fail "payment redirect: $LOC"
-STATUS=$(curl -s "$BASE/api/orders/$OID" -H "Authorization: Bearer $USER_JWT" | jq -r '.orderStatus')
+PAID_ORDER=$(curl -s "$BASE/api/orders/$OID" -H "Authorization: Bearer $USER_JWT")
+STATUS=$(echo "$PAID_ORDER" | jq -r '.orderStatus')
 [ "$STATUS" = CONFIRMED ] && pass "order is CONFIRMED after payment" || fail "order status $STATUS"
+FIRST_CODE=$(echo "$PAID_ORDER" | jq -r '.orderItems[0].redemptionCodes[0] // ""')
+[ -n "$FIRST_CODE" ] && pass "gift card code delivered ($FIRST_CODE)" || fail "no gift card code after payment"
 
 code=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "$BASE/api/admin/orders/$OID/ship" -H "Authorization: Bearer $ADMIN_JWT")
 [[ "$code" == 2?? ]] && pass "admin ships order" || fail "ship -> $code"

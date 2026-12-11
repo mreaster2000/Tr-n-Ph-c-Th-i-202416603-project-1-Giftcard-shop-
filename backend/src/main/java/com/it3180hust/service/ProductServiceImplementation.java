@@ -26,9 +26,9 @@ public class ProductServiceImplementation implements ProductService{
     private CategoryRepository categoryRepository;
 
     public ProductServiceImplementation(ProductRepository productRepository, UserService userService,
-    CategoryRepository categoryRepostiory){
+    CategoryRepository categoryRepository){
         this.productRepository = productRepository;
-        this.categoryRepository = categoryRepostiory;
+        this.categoryRepository = categoryRepository;
     }
     
     @Override
@@ -69,6 +69,8 @@ public class ProductServiceImplementation implements ProductService{
         product.setDiscountedPrice(req.getDiscountedPrice());
         product.setImageUrl(req.getImageUrl());
         product.setBrand(req.getBrand());
+        product.setPlatform(req.getPlatform());
+        product.setRegion(req.getRegion());
         product.setSizes(req.getSize());
         product.setQuantity(req.getQuantity());
         product.setPhysicalQuantity(req.getQuantity());

@@ -98,3 +98,57 @@
 .od-line small{ display: block; margin-top: 2px; color: #8f8bb8; }
 .od-line span{ color: #ffc107; white-space: nowrap; }
 .od-hint{ color: #8f8bb8; font-size: 14px; }
+
+/* ---------- delivered gift card codes ---------- */
+.od-item-block{ margin-bottom: 12px; }
+.od-item-block .od-line{ margin-bottom: 6px; }
+.od-codes{
+    margin: 6px 0 4px 60px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(45, 212, 167, 0.08);
+    border: 1px solid rgba(45, 212, 167, 0.25);
+}
+.od-codes-label{
+    display: block;
+    margin-bottom: 6px;
+    color: #2dd4a7;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+}
+.od-code-row{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 4px;
+}
+.od-code-val{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    color: #fff;
+    letter-spacing: 0.6px;
+    word-break: break-all;
+}
+.od-copy-btn{
+    padding: 3px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.06);
+    color: #c9c6ee;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.od-copy-btn:hover{ background: rgba(59, 108, 255, 0.25); color: #fff; border-color: #3b6cff; }
+.od-copy-btn.copied{ background: rgba(45, 212, 167, 0.22); color: #2dd4a7; border-color: #2dd4a7; }
+.od-code-pending{
+    margin: 2px 0 6px 60px;
+    color: #8f8bb8;
+    font-size: 12px;
+    font-style: italic;
+}

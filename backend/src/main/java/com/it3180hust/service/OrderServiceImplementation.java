@@ -177,6 +177,7 @@ public class OrderServiceImplementation implements OrderService {
     public Order confirmedOrder(Long orderId) throws OrderException {
         Order order = findOrderById(orderId);
         order.setOrderStatus("CONFIRMED");
+        issueGiftCardCodes(order);
         return orderRepository.save(order);
     }
 
@@ -224,6 +225,7 @@ public class OrderServiceImplementation implements OrderService {
         }
         order.setOrderStatus("DELIVERED");
         order.setDeliveryDate(LocalDateTime.now());
+        issueGiftCardCodes(order);
         return orderRepository.save(order);
     }
 
@@ -317,6 +319,28 @@ public class OrderServiceImplementation implements OrderService {
         order.getPaymentDetails().setStatus("COMPLETED");
         order.getPaymentDetails().setPaymentId(transactionNo);
         order.setOrderStatus("CONFIRMED");
+        issueGiftCardCodes(order);
         return orderRepository.save(order);
+    }
+
+    private void issueGiftCardCodes(Order order) {
+        if (order.getOrderItems() == null) {
+            return;
+        }
+        LocalDateTime now = LocalDateTime.now();
+        for (OrderItem item : order.getOrderItems()) {
+            if (item.getQuantity() <= 0) {
+                continue;
+            }
+            if (item.getDeliveredCodes() != null && !item.getDeliveredCodes().isBlank()) {
+                continue;
+            }
+            List<String> codes = GiftCardCodeGenerator.generateCodes(item.getProduct(), item.getQuantity());
+            item.setDeliveredCodes(String.join(", ", codes));
+            if (item.getDeliveryDate() == null) {
+                item.setDeliveryDate(now);
+            }
+            orderItemRepository.save(item);
+        }
     }
 }

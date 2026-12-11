@@ -389,6 +389,8 @@ public class DataInitializer implements CommandLineRunner {
         product.setPrice(price);
         product.setDiscountedPrice(discountedPrice);
         product.setBrand(brand);
+        product.setPlatform(defaultPlatformFor(brand, category));
+        product.setRegion(defaultRegionFor(brand, category));
         product.setImageUrl(imageUrl);
         product.setQuantity(quantity);
         product.setPhysicalQuantity(quantity);
@@ -400,6 +402,39 @@ public class DataInitializer implements CommandLineRunner {
         product.setNumRatings(0);
 
         return productRepository.save(product);
+    }
+
+    private String defaultPlatformFor(String brand, Category category) {
+        String key = brand == null ? "" : brand.trim().toLowerCase();
+        return switch (key) {
+            case "steam" -> "PC / Steam";
+            case "valorant" -> "PC / Riot";
+            case "minecraft" -> "PC / Java";
+            case "playstation" -> "PlayStation";
+            case "xbox" -> "Xbox / PC";
+            case "nintendo" -> "Nintendo Switch";
+            case "roblox" -> "Cross-platform";
+            case "genshin impact" -> "PC / Mobile / PlayStation";
+            case "pubg", "free fire", "mobile legends" -> "Mobile";
+            case "netflix", "spotify", "disney+" -> "Streaming";
+            case "amazon", "google", "apple" -> "Digital Store";
+            case "discord", "telegram", "twitch" -> "Web / App";
+            case "microsoft", "adobe", "nordvpn" -> "Desktop / Cloud";
+            default -> (category != null && "Vouchers".equalsIgnoreCase(category.getName()))
+                    ? "E-Voucher"
+                    : "Digital";
+        };
+    }
+
+    private String defaultRegionFor(String brand, Category category) {
+        if (category != null && "Vouchers".equalsIgnoreCase(category.getName())) {
+            return "Vietnam";
+        }
+        String key = brand == null ? "" : brand.trim().toLowerCase();
+        return switch (key) {
+            case "steam", "valorant", "playstation", "xbox", "free fire" -> "Vietnam";
+            default -> "Global";
+        };
     }
 
     private Set<Size> buildSizes(int totalQuantity) {
@@ -441,6 +476,14 @@ public class DataInitializer implements CommandLineRunner {
 
         for (Product product : products) {
             boolean changed = false;
+            if (product.getPlatform() == null || product.getPlatform().isBlank()) {
+                product.setPlatform(defaultPlatformFor(product.getBrand(), product.getCategory()));
+                changed = true;
+            }
+            if (product.getRegion() == null || product.getRegion().isBlank()) {
+                product.setRegion(defaultRegionFor(product.getBrand(), product.getCategory()));
+                changed = true;
+            }
             if (product.getPhysicalQuantity() == 0 && product.getReservedQuantity() == 0) {
                 int reservedQuantity = legacyReservations.getOrDefault(product, 0);
                 product.setReservedQuantity(reservedQuantity);

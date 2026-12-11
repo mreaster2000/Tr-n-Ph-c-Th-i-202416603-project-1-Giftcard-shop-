@@ -63,6 +63,12 @@ public class Product {
     @Column(name="brand")
     private String brand;
 
+    @Column(name="platform", length = 60)
+    private String platform;
+
+    @Column(name="region", length = 40)
+    private String region;
+
     @Embedded 
     @ElementCollection 
     @Column(name="sizes")
@@ -215,6 +221,22 @@ public class Product {
 
     public void setBrand(String brand) {
         this.brand = brand;
+    }
+
+    public String getPlatform() {
+        return platform;
+    }
+
+    public void setPlatform(String platform) {
+        this.platform = platform;
+    }
+
+    public String getRegion() {
+        return region;
+    }
+
+    public void setRegion(String region) {
+        this.region = region;
     }
 
     public Set<Size> getSizes() {

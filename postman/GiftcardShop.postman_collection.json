@@ -235,7 +235,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                  "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test('has platform and region', () => { const d = pm.response.json(); pm.expect(d.platform).to.be.a('string').and.not.empty; pm.expect(d.region).to.be.a('string').and.not.empty; });"
                 ]
               }
             }
@@ -878,7 +879,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                  "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test('redemption codes delivered', () => { const items = pm.response.json().orderItems || []; pm.expect(items[0].redemptionCodes).to.be.an('array').that.is.not.empty; });"
                 ]
               }
             }

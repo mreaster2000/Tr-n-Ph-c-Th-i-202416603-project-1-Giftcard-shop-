@@ -1,14 +1,20 @@
 package com.it3180hust.model;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Transient;
 
 @Entity 
 public class OrderItem {
@@ -34,6 +40,9 @@ public class OrderItem {
     private Long userId;
 
     private LocalDateTime deliveryDate;
+
+    @Column(name = "delivered_codes", length = 2000)
+    private String deliveredCodes;
 
     public OrderItem(){
 
@@ -124,5 +133,23 @@ public class OrderItem {
         this.deliveryDate = deliveryDate;
     }
 
-    
+    public String getDeliveredCodes() {
+        return deliveredCodes;
+    }
+
+    public void setDeliveredCodes(String deliveredCodes) {
+        this.deliveredCodes = deliveredCodes;
+    }
+
+    @Transient
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public List<String> getRedemptionCodes() {
+        if (deliveredCodes == null || deliveredCodes.isBlank()) {
+            return Collections.emptyList();
+        }
+        return Arrays.stream(deliveredCodes.split(","))
+                .map(String::trim)
+                .filter(code -> !code.isEmpty())
+                .toList();
+    }
 }

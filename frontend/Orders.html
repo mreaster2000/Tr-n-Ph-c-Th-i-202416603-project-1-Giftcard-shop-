@@ -203,11 +203,29 @@ async function selectOrder(id) {
                 ${(o.orderItems || []).map(i => {
                     const p = i.product || {};
                     const line = i.discountedPrice > 0 ? i.discountedPrice : (i.price || 0);
+                    const codes = Array.isArray(i.redemptionCodes) && i.redemptionCodes.length
+                        ? i.redemptionCodes
+                        : (i.deliveredCodes ? String(i.deliveredCodes).split(',').map(s => s.trim()).filter(Boolean) : []);
+                    const codesHtml = codes.length
+                        ? `<div class="od-codes">
+                               <span class="od-codes-label">Gift card ${codes.length === 1 ? 'code' : 'codes'}</span>
+                               ${codes.map(code => `
+                                   <div class="od-code-row">
+                                       <code class="od-code-val">${esc(code)}</code>
+                                       <button type="button" class="od-copy-btn" data-copy="${esc(code)}">Copy</button>
+                                   </div>`).join('')}
+                           </div>`
+                        : (norm(o.orderStatus) === 'PENDING'
+                            ? `<p class="od-code-pending">Redemption code(s) will appear here once payment is confirmed.</p>`
+                            : '');
                     return `
-                    <div class="od-line">
-                        <img src="${esc(imageFor(p.imageUrl))}" alt="" onerror="this.onerror=null;this.src='product_images/testing.png'">
-                        <div>${esc(p.title || 'Product')}<small>${i.size ? esc(i.size) + ' · ' : ''}Qty ${i.quantity}</small></div>
-                        <span>${money(line)}</span>
+                    <div class="od-item-block">
+                        <div class="od-line">
+                            <img src="${esc(imageFor(p.imageUrl))}" alt="" onerror="this.onerror=null;this.src='product_images/testing.png'">
+                            <div>${esc(p.title || 'Product')}<small>${i.size ? esc(i.size) + ' · ' : ''}Qty ${i.quantity}</small></div>
+                            <span>${money(line)}</span>
+                        </div>
+                        ${codesHtml}
                     </div>`;
                 }).join('') || '<p class="od-hint">No items.</p>'}
             </div>
@@ -237,6 +255,26 @@ async function selectOrder(id) {
 $('#od-list').addEventListener('click', e => {
     const card = e.target.closest('.od-card');
     if (card) selectOrder(Number(card.dataset.id));
+});
+
+$('#od-detail').addEventListener('click', async e => {
+    const btn = e.target.closest('.od-copy-btn');
+    if (!btn) return;
+    const code = btn.dataset.copy || '';
+    if (!code) return;
+    try {
+        await navigator.clipboard.writeText(code);
+    } catch {
+        const tmp = document.createElement('textarea');
+        tmp.value = code;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        tmp.remove();
+    }
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1600);
 });
 
 /* ---------- start: GET /api/orders/user ---------- */

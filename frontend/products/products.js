@@ -96,6 +96,8 @@ function toProduct(product) {
         productId: product.id,
         name: product.title || 'Untitled product',
         category: (product.category && product.category.name) || 'Other',
+        platform: product.platform || '',
+        region: product.region || '',
         rating: feedback.rating,
         reviewCount: feedback.reviewCount,
         img: product.imageUrl || undefined,
@@ -194,6 +196,17 @@ function initPage(product) {
     cover.alt = product.name;
     cover.dataset.fallback = product.name;
     $('#pp-title').textContent = product.name;
+    const tagsEl = $('#pp-tags');
+    if (tagsEl) {
+        const tags = [
+            product.platform ? `Platform: ${product.platform}` : '',
+            product.region ? `Region: ${product.region}` : ''
+        ].filter(Boolean);
+        if (tags.length) {
+            tagsEl.innerHTML = tags.map(tag => `<span class="pp-tag">${esc(tag)}</span>`).join('');
+            tagsEl.hidden = false;
+        }
+    }
     $('#pp-stars').style.setProperty('--rating', product.rating);
     $('#pp-rating-text').textContent = product.reviewCount
         ? `${product.rating.toFixed(1)} / 5 · ${product.reviewCount.toLocaleString('en-US')} ratings`

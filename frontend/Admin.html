@@ -130,13 +130,14 @@
         <label class="full">Title <input name="title" required></label>
         <label class="full">Description <textarea name="description"></textarea></label>
         <label class="full">Image (file name in product_images/, or a full link) <input name="imageUrl" placeholder="testing.png" required></label>
-        <label>Brand <input name="brand"></label>
-        <label>Color <input name="color"></label>
+        <label>Brand <input name="brand" placeholder="Steam, Valorant, Starbucks..."></label>
+        <label>Platform <input name="platform" placeholder="PC / Steam, Mobile, E-Voucher..."></label>
+        <label>Region <input name="region" placeholder="Vietnam, Global..."></label>
         <label>Price <input name="price" type="number" min="0" step="1" required></label>
         <label>Price after discount <input name="discountedPrice" type="number" min="0" step="1"></label>
         <label>Discount % <input name="discountedPercent" type="number" min="0" max="100" step="1"></label>
         <label>Stock quantity <input name="quantity" type="number" min="0" step="1"></label>
-        <label class="full">Options / sizes <input name="sizes" placeholder="S:30, M:40, L:30">
+        <label class="full">Denominations / options <input name="sizes" placeholder="200.000 VND:50, 500.000 VND:50">
             <span class="ad-hint">Format name:stock, separated by commas. Leave empty if the product has no options.</span></label>
         <label data-create-only>Category (top level) <input name="topLevelCategory" placeholder="Gaming"></label>
         <label data-create-only>Category (second level) <input name="secondLevelCategory" placeholder="Steam"></label>
@@ -407,10 +408,12 @@ function stockBadge(q) {
 }
 
 function renderProducts() {
-    $('#ad-products').innerHTML = products.length ? products.map(p => `
+    $('#ad-products').innerHTML = products.length ? products.map(p => {
+        const meta = [p.brand, p.platform, p.region].filter(Boolean).join(' · ');
+        return `
         <tr>
             <td><img class="ad-thumb" src="${esc(imageFor(p.imageUrl))}" alt="" onerror="this.onerror=null;this.src='product_images/testing.png'"></td>
-            <td><b>${esc(p.title)}</b><small>${esc(p.brand || '')}</small></td>
+            <td><b>${esc(p.title)}</b><small>${esc(meta)}</small></td>
             <td>${esc((p.category && p.category.name) || '—')}</td>
             <td class="ad-price">${money(p.discountedPrice > 0 ? p.discountedPrice : p.price)}</td>
             <td>${p.quantity}${stockBadge(p.quantity)}</td>
@@ -418,7 +421,8 @@ function renderProducts() {
                 <button type="button" class="ad-btn ok" data-act="edit" data-id="${p.id}">Edit</button>
                 <button type="button" class="ad-btn danger" data-act="del" data-id="${p.id}">Delete</button>
             </div></td>
-        </tr>`).join('') : `<tr><td colspan="6" class="ad-hint">No products yet.</td></tr>`;
+        </tr>`;
+    }).join('') : `<tr><td colspan="6" class="ad-hint">No products yet.</td></tr>`;
 }
 
 const form = $('#ad-form');
@@ -436,7 +440,8 @@ function openDialog(product) {
         form.elements.namedItem('description').value = product.description || '';
         form.elements.namedItem('imageUrl').value = product.imageUrl || '';
         form.elements.namedItem('brand').value = product.brand || '';
-        form.elements.namedItem('color').value = product.color || '';
+        form.elements.namedItem('platform').value = product.platform || '';
+        form.elements.namedItem('region').value = product.region || '';
         form.elements.namedItem('price').value = product.price ?? '';
         form.elements.namedItem('discountedPrice').value = Number(product.discountedPrice) > 0 ? product.discountedPrice : '';
         form.elements.namedItem('discountedPercent').value = product.discountedPercent ?? '';
@@ -510,7 +515,8 @@ form.addEventListener('submit', async e => {
         description: String(f.description || '').trim(),
         imageUrl,
         brand: String(f.brand || '').trim(),
-        color: String(f.color || '').trim(),
+        platform: String(f.platform || '').trim(),
+        region: String(f.region || '').trim(),
         price,
         discountedPrice: discountedPrice > 0 ? discountedPrice : price,
         discountedPercent: discountedPrice > 0 ? discountedPercent : 0,

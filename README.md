@@ -7,7 +7,7 @@ A gift card / game top-up e-commerce shop. It has:
 | [`backend/`](backend) | Spring Boot 4 REST API (JWT auth, cart, orders, VNPay/mock payment, admin analytics). Improved version of the team backend from [Cuongverse/ecommerce-and-order-management-web (develop)](https://github.com/Cuongverse/ecommerce-and-order-management-web/tree/develop), snapshot `c44ec9a` |
 | [`frontend/`](frontend) | Storefront + admin portal (HTML/CSS/JS) that talks to the backend |
 | [`demo/`](demo) | Frontend-only demo (no backend, data in localStorage) |
-| [`database/`](database) | MySQL Workbench ERD (`SQL.mwb`) |
+| [`database/`](database) | MySQL Workbench ERD (`SQL.mwb`) and executable MySQL 8 DDL ([`schema.sql`](database/schema.sql)) |
 | [`postman/`](postman) | Postman collection [`GiftcardShop.postman_collection.json`](postman/GiftcardShop.postman_collection.json) |
 | [`scripts/smoke-test.sh`](scripts/smoke-test.sh) | End-to-end API check (curl + jq) |
 
@@ -57,10 +57,10 @@ Demo data resets every time the app restarts. In demo mode, checkout with **VNPa
 ### Steps
 
 1. **Create the database** (MySQL Workbench or the `mysql` CLI):
-   ```sql
-   CREATE DATABASE giftcard_shop CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```bash
+   mysql -u root -p < database/schema.sql
    ```
-   Tables are created automatically on first run (`ddl-auto=update`).
+   *(Or run `CREATE DATABASE giftcard_shop CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;` — Hibernate also creates/updates tables automatically via `ddl-auto=update`.)*
 2. **Add your password locally (never commit it):**
    copy `backend/src/main/resources/application-local.properties.example` → `application-local.properties` in the same folder and fill in `spring.datasource.password`.
    The file is git-ignored. Alternatively, set env vars `MYSQL_USER` / `MYSQL_PASSWORD`.
@@ -98,6 +98,8 @@ The backend in [`backend/`](backend) started as a copy of the team repo (the ori
 
 - **No secrets in code:** the DB password, JWT secret and VNPay keys moved to env vars / git-ignored `application-local.properties`.
 - **Profiles:** `dev` (MySQL) and `demo` (H2 in-memory, seeded, mock payment, H2 console).
+- **Gift card domain fields & code delivery:** added `platform` and `region` metadata to products (and Admin/product detail pages) and automatic, idempotent redemption code delivery (`OrderItem.deliveredCodes` / `redemptionCodes`) when an order is paid or confirmed — rendered with a copy button on `Orders.html`.
+- **Executable MySQL schema:** generated [`database/schema.sql`](database/schema.sql) matching the JPA entities alongside [`database/SQL.mwb`](database/SQL.mwb).
 - **Mock payment mode:** the checkout → payment → result flow works without VNPay credentials. Links are HMAC-signed, so they can't be forged.
 - **VNPay:** signature verification moved into the service. The return URL and frontend URL are configurable (no more hardcoded `127.0.0.1:5500/src_front`).
 - **Security:** CORS uses an explicit origin list instead of `*` with credentials. Invalid/expired tokens return **401** (they used to cause a 500). Unauthenticated → 401 JSON, forbidden → 403 JSON.

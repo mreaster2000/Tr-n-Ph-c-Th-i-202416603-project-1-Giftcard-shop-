@@ -25,6 +25,8 @@ public class CreateProductRequest {
     private String imageUrl;
 
     private String brand;
+    private String platform;
+    private String region;
 
     @PositiveOrZero(message = "Price must be greater than or equal to 0!")
     private int price;
@@ -80,6 +82,18 @@ public class CreateProductRequest {
     }
     public void setBrand(String brand) {
         this.brand = brand;
+    }
+    public String getPlatform() {
+        return platform;
+    }
+    public void setPlatform(String platform) {
+        this.platform = platform;
+    }
+    public String getRegion() {
+        return region;
+    }
+    public void setRegion(String region) {
+        this.region = region;
     }
     public Set<Size> getSize() {
         return size;
