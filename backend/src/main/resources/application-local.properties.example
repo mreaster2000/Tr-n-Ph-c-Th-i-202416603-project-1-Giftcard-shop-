@@ -1,0 +1,14 @@
+# Copy this file to application-local.properties (same folder) and fill in your values.
+# application-local.properties is git-ignored, so your passwords never get committed.
+
+# --- MySQL (dev profile) ---
+spring.datasource.username=root
+spring.datasource.password=YOUR_MYSQL_PASSWORD
+
+# --- JWT (any random string, at least 32 characters) ---
+# app.jwt.secret=put-a-long-random-string-here-at-least-32-chars
+
+# --- VNPay sandbox (only if you want real sandbox payments) ---
+# app.payment.mode=vnpay
+# app.vnpay.tmn-code=YOUR_TMN_CODE
+# app.vnpay.hash-secret=YOUR_HASH_SECRET
