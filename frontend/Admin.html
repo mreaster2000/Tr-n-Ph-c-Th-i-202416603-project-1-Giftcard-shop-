@@ -78,6 +78,7 @@
             <button type="button" class="ad-tab active" data-tab="dashboard">Dashboard</button>
             <button type="button" class="ad-tab" data-tab="orders">Orders</button>
             <button type="button" class="ad-tab" data-tab="products">Products</button>
+            <button type="button" class="ad-tab" data-tab="coupons">Coupons</button>
         </div>
         <p class="ct-error" id="ad-msg" role="alert"></p>
 
@@ -101,7 +102,7 @@
             <div class="ad-toolbar"><div class="ad-chips" id="ad-chips"></div></div>
             <div class="ad-table-wrap">
                 <table class="ad-table">
-                    <thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Actions</th></tr></thead>
+                    <thead><tr><th>Order</th><th>Customer / Delivery</th><th>Date</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Actions</th></tr></thead>
                     <tbody id="ad-orders"></tbody>
                 </table>
             </div>
@@ -117,6 +118,20 @@
                 <table class="ad-table">
                     <thead><tr><th></th><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead>
                     <tbody id="ad-products"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ===== coupons tab ===== -->
+        <section class="ct-card ad-panel" id="panel-coupons" hidden>
+            <div class="ad-toolbar">
+                <span class="ad-hint">Manage storewide promo &amp; discount codes</span>
+                <button type="button" class="ad-btn big" id="ad-new-coupon">+ New coupon</button>
+            </div>
+            <div class="ad-table-wrap">
+                <table class="ad-table">
+                    <thead><tr><th>Code</th><th>Type / Value</th><th>Min Order</th><th>Usage</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody id="ad-coupons"></tbody>
                 </table>
             </div>
         </section>
@@ -147,6 +162,30 @@
     <div class="ad-actions">
         <button type="button" class="ad-btn" id="ad-cancel">Cancel</button>
         <button type="submit" form="ad-form" class="ad-btn big" id="ad-save">Save</button>
+    </div>
+</dialog>
+
+<!-- ===== coupon dialog (create) ===== -->
+<dialog class="ad-modal" id="ad-coupon-dialog">
+    <h3>New Promo Code</h3>
+    <form class="ct-form" id="ad-coupon-form" novalidate>
+        <label>Code <input name="code" placeholder="SUMMER20" required></label>
+        <label>Discount type
+            <select name="discountType" style="height:46px;padding:0 16px;border-radius:30px;background:#1e1b4b;color:#fff;border:1px solid rgba(255,255,255,.18);font-family:inherit;">
+                <option value="PERCENT">Percent (%)</option>
+                <option value="FIXED">Fixed Amount (VND)</option>
+            </select>
+        </label>
+        <label>Discount value <input name="discountValue" type="number" min="1" placeholder="10 or 50000" required></label>
+        <label>Min order (VND) <input name="minOrderAmount" type="number" min="0" value="100000"></label>
+        <label>Max discount cap (VND, optional) <input name="maxDiscount" type="number" min="0" placeholder="200000"></label>
+        <label>Usage limit (optional) <input name="usageLimit" type="number" min="1" placeholder="Leave blank for unlimited"></label>
+        <label class="full">Description <input name="description" placeholder="e.g. 20% off summer gaming sale"></label>
+    </form>
+    <p class="ct-error" id="ad-coupon-msg" role="alert"></p>
+    <div class="ad-actions">
+        <button type="button" class="ad-btn" id="ad-coupon-cancel">Cancel</button>
+        <button type="submit" form="ad-coupon-form" class="ad-btn big" id="ad-coupon-save">Create Coupon</button>
     </div>
 </dialog>
 
@@ -340,19 +379,22 @@ function renderOrders() {
     $('#ad-orders').innerHTML = list.length ? list.map(o => {
         const s = norm(o.orderStatus);
         const u = o.user || {};
+        const recipient = o.recipientName || (((u.firstName || '') + ' ' + (u.lastName || '')).trim()) || '—';
+        const deliveryEmail = o.recipientEmail || u.email || '';
+        const couponTag = o.couponCode ? `<small style="color:#2dd4a7;">Promo: ${esc(o.couponCode)} (-${money(o.couponDiscount || 0)})</small>` : '';
         const btn = (act, text, cls) =>
             `<button type="button" class="ad-btn ${cls || ''}" data-act="${act}" data-id="${o.id}" ${CAN[act](s) ? '' : 'disabled'}>${text}</button>`;
         return `
         <tr>
             <td><b>#${o.id}</b></td>
-            <td>${esc(((u.firstName || '') + ' ' + (u.lastName || '')).trim() || '—')}<small>${esc(u.email || '')}</small></td>
+            <td>${esc(recipient)}<small>${esc(deliveryEmail)}</small>${couponTag}</td>
             <td>${esc(fmt(o.orderDate || o.createdAt))}</td>
             <td>${o.totalItem || (o.orderItems || []).length}</td>
             <td class="ad-price">${money(orderTotal(o))}</td>
             <td>${payBadge(o)}</td>
             <td>${badge(o.orderStatus)}</td>
             <td><div class="ad-actions">
-                ${btn('confirm', 'Confirm', 'ok')}${btn('ship', 'Ship', 'ok')}${btn('deliver', 'Delivered', 'ok')}
+                ${btn('confirm', 'Issue Codes', 'ok')}${btn('ship', 'Fulfill', 'ok')}${btn('deliver', 'Complete', 'ok')}
                 ${btn('cancel', 'Cancel', 'danger')}${btn('delete', 'Delete', 'danger')}
             </div></td>
         </tr>`;
@@ -577,18 +619,122 @@ $('#ad-products').addEventListener('click', async e => {
     }
 });
 
+/* =====================================================
+   COUPONS TAB
+   GET    /api/admin/coupons
+   POST   /api/admin/coupons
+   PUT    /api/admin/coupons/{id}/toggle
+   DELETE /api/admin/coupons/{id}
+   ===================================================== */
+let coupons = [];
+let couponsLoaded = false;
+const couponDialog = $('#ad-coupon-dialog');
+const couponForm = $('#ad-coupon-form');
+
+async function loadCoupons() {
+    coupons = await apiFetch('/api/admin/coupons');
+    couponsLoaded = true;
+    renderCoupons();
+}
+
+function renderCoupons() {
+    $('#ad-coupons').innerHTML = coupons.length ? coupons.map(c => {
+        const valueText = c.discountType === 'FIXED'
+            ? money(c.discountValue) + ' off'
+            : c.discountValue + '% off' + (c.maxDiscount ? ' (max ' + money(c.maxDiscount) + ')' : '');
+        const usageText = (c.usedCount || 0) + (c.usageLimit ? ' / ' + c.usageLimit : ' / ∞');
+        const statusBadge = c.active
+            ? '<span class="ad-pay paid">Active</span>'
+            : '<span class="ad-pay failed">Paused</span>';
+        return `
+        <tr>
+            <td><b>${esc(c.code)}</b><small>${esc(c.description || '')}</small></td>
+            <td class="ad-price">${esc(valueText)}</td>
+            <td>${money(c.minOrderAmount || 0)}</td>
+            <td>${esc(usageText)}</td>
+            <td>${statusBadge}</td>
+            <td><div class="ad-actions">
+                <button type="button" class="ad-btn ok" data-cact="toggle" data-id="${c.id}">${c.active ? 'Pause' : 'Activate'}</button>
+                <button type="button" class="ad-btn danger" data-cact="del" data-id="${c.id}">Delete</button>
+            </div></td>
+        </tr>`;
+    }).join('') : `<tr><td colspan="6" class="ad-hint">No coupons yet.</td></tr>`;
+}
+
+$('#ad-new-coupon').addEventListener('click', () => {
+    couponForm.reset();
+    $('#ad-coupon-msg').textContent = '';
+    couponDialog.showModal();
+});
+$('#ad-coupon-cancel').addEventListener('click', () => couponDialog.close());
+
+couponForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(couponForm));
+    const msg = $('#ad-coupon-msg');
+    msg.textContent = '';
+    const code = String(f.code || '').trim().toUpperCase();
+    const discountValue = Number(f.discountValue);
+    if (!code || !Number.isInteger(discountValue) || discountValue <= 0) {
+        msg.textContent = 'Enter a valid promo code and positive discount value.';
+        return;
+    }
+    const payload = {
+        code,
+        discountType: f.discountType || 'PERCENT',
+        discountValue,
+        minOrderAmount: f.minOrderAmount ? Number(f.minOrderAmount) : 0,
+        maxDiscount: f.maxDiscount ? Number(f.maxDiscount) : null,
+        usageLimit: f.usageLimit ? Number(f.usageLimit) : null,
+        description: String(f.description || '').trim(),
+        active: true
+    };
+    $('#ad-coupon-save').disabled = true;
+    try {
+        await apiFetch('/api/admin/coupons', { method: 'POST', body: payload });
+        couponDialog.close();
+        await loadCoupons();
+    } catch (err) {
+        msg.textContent = err.message;
+    }
+    $('#ad-coupon-save').disabled = false;
+});
+
+$('#ad-coupons').addEventListener('click', async e => {
+    const btn = e.target.closest('button[data-cact]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const act = btn.dataset.cact;
+    if (act === 'del' && !confirm('Delete this coupon?')) return;
+    say('');
+    try {
+        if (act === 'toggle') {
+            await apiFetch(`/api/admin/coupons/${id}/toggle`, { method: 'PUT' });
+        } else {
+            await apiFetch(`/api/admin/coupons/${id}`, { method: 'DELETE' });
+        }
+        await loadCoupons();
+    } catch (err) {
+        handleError(err);
+    }
+});
+
 /* ---------- tabs ---------- */
 document.querySelectorAll('.ad-tab').forEach(tab => tab.addEventListener('click', async () => {
     document.querySelectorAll('.ad-tab').forEach(t => t.classList.toggle('active', t === tab));
     $('#panel-dashboard').hidden = tab.dataset.tab !== 'dashboard';
     $('#panel-orders').hidden = tab.dataset.tab !== 'orders';
     $('#panel-products').hidden = tab.dataset.tab !== 'products';
+    $('#panel-coupons').hidden = tab.dataset.tab !== 'coupons';
     say('');
     if (tab.dataset.tab === 'dashboard' && !dashboardLoaded) {
         try { await loadDashboard(); } catch (err) { handleError(err); }
     }
     if (tab.dataset.tab === 'products' && !productsLoaded) {
         try { await loadProducts(); } catch (err) { handleError(err); }
+    }
+    if (tab.dataset.tab === 'coupons' && !couponsLoaded) {
+        try { await loadCoupons(); } catch (err) { handleError(err); }
     }
 }));
 

@@ -22,6 +22,10 @@ public interface ProductService {
     public Page<Product> getAllProducts(String category, List<String> sizes, Integer minPrice, Integer maxPrice, Integer minDiscount,
         String sort, String stock, Integer pageNumber, Integer pageSize);
 
+    public Page<Product> searchAndFilterProducts(String q, String category, String platform, String region,
+        String brand, Integer minPrice, Integer maxPrice, Integer minDiscount, Boolean discountedOnly,
+        String sort, String stock, Integer pageNumber, Integer pageSize);
+
     public List<Product> findAllProducts();
 
     public List<Product> findProductByKeyword(String keyword);

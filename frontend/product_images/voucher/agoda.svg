@@ -1,7 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240">
-<rect width="400" height="240" rx="22" fill="#3156a6"/>
-<path d="M0 190h400v50H0z" fill="#000" opacity=".10"/>
-<text x="200" y="132" text-anchor="middle" dominant-baseline="middle"
- font-family="Arial, Helvetica, sans-serif" font-size="58"
- font-weight="700" letter-spacing="1.5" fill="#ffffff">AGODA</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#191645"/><stop offset="42%" stop-color="#a83279"/><stop offset="72%" stop-color="#ff7e5f"/><stop offset="100%" stop-color="#feb47b"/></linearGradient>
+    <radialGradient id="sun" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff8d6"/><stop offset="60%" stop-color="#ffd166"/><stop offset="100%" stop-color="#ff7e5f" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0f6b8a"/><stop offset="100%" stop-color="#07223a"/></linearGradient>
+  </defs>
+  <rect width="360" height="480" fill="url(#sky)"/>
+  <!-- Sun & glow -->
+  <circle cx="180" cy="215" r="105" fill="url(#sun)"/>
+  <circle cx="180" cy="215" r="50" fill="#fff3c4"/>
+  <!-- Stars in upper sky -->
+  <g fill="#fff" opacity=".75"><circle cx="52" cy="54" r="2"/><circle cx="122" cy="40" r="2.5"/><circle cx="268" cy="52" r="2"/><circle cx="312" cy="88" r="2.5"/><circle cx="88" cy="96" r="1.5"/></g>
+  <!-- Distant islands -->
+  <path d="M0 278 Q90 238 175 274 Q260 242 360 278 L360 302 L0 302 Z" fill="#2c1c4d" opacity=".65"/>
+  <!-- Ocean & infinity pool -->
+  <rect x="0" y="294" width="360" height="186" fill="url(#sea)"/>
+  <!-- Sun reflection on water -->
+  <g fill="#ffd88a" opacity=".55">
+    <rect x="142" y="304" width="76" height="6" rx="3"/><rect x="154" y="318" width="52" height="5" rx="2.5"/>
+    <rect x="162" y="331" width="36" height="4" rx="2"/><rect x="168" y="343" width="24" height="4" rx="2"/>
+  </g>
+  <!-- Luxury resort villa silhouette with warm glowing windows -->
+  <path d="M74 360 L180 302 L286 360 L270 360 L270 432 L90 432 L90 360 Z" fill="#151b38"/>
+  <rect x="114" y="372" width="44" height="46" rx="5" fill="#ffd166"/>
+  <rect x="202" y="372" width="44" height="46" rx="5" fill="#ffd166"/>
+  <rect x="166" y="384" width="28" height="48" rx="4" fill="#ff9f43"/>
+  <!-- Palm fronds framing sides -->
+  <path d="M0 155 Q72 135 112 184 Q56 172 0 185 Z" fill="#11102e"/>
+  <path d="M0 185 Q64 176 96 226 Q48 205 0 218 Z" fill="#11102e"/>
+  <path d="M360 145 Q288 128 248 178 Q304 166 360 176 Z" fill="#11102e"/>
+  <path d="M360 178 Q294 172 264 222 Q314 198 360 212 Z" fill="#11102e"/>
+  <!-- Floating 5 golden resort stars -->
+  <g fill="#ffd166" transform="translate(110, 76)">
+    <polygon points="10,0 13,7 20,7 14,12 16,19 10,15 4,19 6,12 0,7 7,7"/>
+    <polygon transform="translate(30,0)" points="10,0 13,7 20,7 14,12 16,19 10,15 4,19 6,12 0,7 7,7"/>
+    <polygon transform="translate(60,0)" points="10,0 13,7 20,7 14,12 16,19 10,15 4,19 6,12 0,7 7,7"/>
+    <polygon transform="translate(90,0)" points="10,0 13,7 20,7 14,12 16,19 10,15 4,19 6,12 0,7 7,7"/>
+    <polygon transform="translate(120,0)" points="10,0 13,7 20,7 14,12 16,19 10,15 4,19 6,12 0,7 7,7"/>
+  </g>
 </svg>

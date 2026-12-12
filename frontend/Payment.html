@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Payment | GiftCard</title>
+    <link rel="stylesheet" href="site.css">
+    <link rel="stylesheet" href="Cart.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+    <style>
+        .qr-layout{
+            display: grid;
+            grid-template-columns: 380px minmax(0, 1fr);
+            gap: 24px;
+            align-items: start;
+            padding-bottom: 60px;
+        }
+        .qr-channel-tabs{
+            display: flex;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .qr-ch-btn{
+            flex: 1;
+            padding: 10px 14px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: #1e1b4b;
+            color: #c9c6ee;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .qr-ch-btn:hover{ background: #2c2870; color: #fff; }
+        .qr-ch-btn.active{
+            border-color: #2dd4a7;
+            background: rgba(45, 212, 167, 0.16);
+            color: #fff;
+        }
+        .qr-ch-btn.momo.active{
+            border-color: #d82d8b;
+            background: rgba(216, 45, 139, 0.2);
+            color: #fff;
+        }
+        .qr-box-card{ text-align: center; }
+        .qr-brand-strip{
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 14px;
+            background: rgba(45, 212, 167, 0.16);
+            color: #2dd4a7;
+        }
+        .qr-brand-strip.momo{
+            background: rgba(216, 45, 139, 0.22);
+            color: #ff85c8;
+        }
+        .qr-frame{
+            display: inline-flex;
+            padding: 14px;
+            border-radius: 20px;
+            background: #ffffff;
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38);
+            margin-bottom: 14px;
+        }
+        .qr-frame svg{ display: block; width: 236px; height: 236px; }
+        .qr-timer{
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: rgba(255, 193, 7, 0.14);
+            border: 1px solid rgba(255, 193, 7, 0.35);
+            color: #ffd54f;
+            font-size: 14px;
+            font-weight: 700;
+            margin: 6px 0 12px;
+        }
+        .qr-timer.expired{
+            background: rgba(255, 82, 59, 0.18);
+            border-color: rgba(255, 82, 59, 0.45);
+            color: #ff7a6b;
+        }
+        .qr-scan-tip{
+            color: #a9a5d6;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .qr-info-list{
+            display: grid;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .qr-info-row{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 14px;
+            background: #1e1b4b;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .qr-info-row .lbl{ color: #8f8bb8; font-size: 12px; }
+        .qr-info-row .val{ color: #fff; font-size: 15px; font-weight: 600; margin-top: 2px; word-break: break-all; }
+        .qr-info-row .val.gold{ color: #ffc107; font-size: 20px; font-weight: 700; }
+        .qr-info-row .val.memo{
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            color: #2dd4a7;
+            letter-spacing: 0.5px;
+        }
+        .qr-copy{
+            padding: 6px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.08);
+            color: #e6e4ff;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: all 0.15s;
+        }
+        .qr-copy:hover{ background: #3b6cff; border-color: #3b6cff; color: #fff; }
+        .qr-copy.copied{ background: #2dd4a7; border-color: #2dd4a7; color: #0f0c29; }
+        .qr-demo-note{
+            padding: 12px 16px;
+            border-radius: 14px;
+            background: rgba(59, 108, 255, 0.14);
+            border: 1px solid rgba(59, 108, 255, 0.35);
+            color: #c9d8ff;
+            font-size: 13px;
+            line-height: 1.55;
+            margin-bottom: 18px;
+        }
+        .qr-actions{
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .qr-actions .ct-btn{ flex: 1; min-width: 210px; margin-top: 0; }
+        .qr-confirm-btn{
+            background: linear-gradient(135deg, #2dd4a7, #16a37c) !important;
+            color: #0b1620 !important;
+            font-weight: 700 !important;
+        }
+        .qr-confirm-btn:hover{ filter: brightness(1.08); transform: translateY(-2px); }
+        .qr-cancel-btn{
+            background: rgba(255, 82, 59, 0.18) !important;
+            color: #ff8e80 !important;
+            border: 1px solid rgba(255, 82, 59, 0.4) !important;
+        }
+        .qr-cancel-btn:hover{ background: #ff523b !important; color: #fff !important; }
+        @media (max-width: 900px){
+            .qr-layout{ grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="container">
+        <div class="navbar">
+            <div class="logo">
+                <a href="site.html"><img src="header_images/logo.png" alt="GiftCards"></a>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="site.html">Home</a></li>
+                    <li><a href="site.html#featured">Gift Cards</a></li>
+                    <li><a href="site.html#vouchers">Vouchers</a></li>
+                    <li><a href="Orders.html">My Orders</a></li>
+                    <li><a href="Admin.html">Admin</a></li>
+                </ul>
+            </nav>
+            <div class="nav-actions">
+                <div class="search-box">
+                    <input type="text" placeholder="Search gift cards...">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <circle cx="11" cy="11" r="7"/>
+                        <line x1="16.5" y1="16.5" x2="21" y2="21"/>
+                    </svg>
+                </div>
+                <button class="icon-btn" aria-label="Cart">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="9" cy="20" r="1.5"/>
+                        <circle cx="18" cy="20" r="1.5"/>
+                        <path d="M2 3h3l2.5 12h11l2-8H6"/>
+                    </svg>
+                </button>
+                <button class="icon-btn" aria-label="Balance">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1 1.8 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6v2M12 16v2"/>
+                    </svg>
+                </button>
+                <button class="avatar-btn" aria-label="Profile">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <circle cx="12" cy="8" r="4"/>
+                        <path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<main class="ct-wrap">
+    <div class="ct-head">
+        <h1 id="qr-title">Scan QR to Complete Payment</h1>
+        <a href="Orders.html" class="view-all">&#10094; My Orders</a>
+    </div>
+
+    <div class="ct-state" id="qr-state"><p>Preparing your QR payment session...</p></div>
+
+    <div class="qr-layout" id="qr-layout" hidden>
+        <section class="ct-card qr-box-card">
+            <div class="qr-channel-tabs">
+                <button type="button" class="qr-ch-btn" data-ch="VIETQR">VietQR Bank</button>
+                <button type="button" class="qr-ch-btn momo" data-ch="MOMO">MoMo QR</button>
+            </div>
+
+            <div class="qr-brand-strip" id="qr-brand-strip">VietQR &middot; Napas 24/7</div>
+            <div class="qr-frame" id="qr-svg-holder"></div>
+
+            <div>
+                <span class="qr-timer" id="qr-timer">&#9201; Expires in 15:00</span>
+            </div>
+            <p class="qr-scan-tip">
+                Open your banking app (MB, VCB, Techcombank, BIDV, ACB) or MoMo and scan the QR code above. Keep the exact transfer memo so our system matches your order automatically.
+            </p>
+        </section>
+
+        <section class="ct-card">
+            <h3>Transfer &amp; Order Details</h3>
+
+            <div class="qr-info-list">
+                <div class="qr-info-row">
+                    <div>
+                        <div class="lbl">Bank / Channel</div>
+                        <div class="val" id="qr-bank">—</div>
+                    </div>
+                </div>
+                <div class="qr-info-row">
+                    <div>
+                        <div class="lbl">Account Holder</div>
+                        <div class="val" id="qr-acct-name">—</div>
+                    </div>
+                </div>
+                <div class="qr-info-row">
+                    <div>
+                        <div class="lbl">Account / Wallet Number</div>
+                        <div class="val" id="qr-acct-num">—</div>
+                    </div>
+                    <button type="button" class="qr-copy" data-copy-target="qr-acct-num">Copy</button>
+                </div>
+                <div class="qr-info-row">
+                    <div>
+                        <div class="lbl">Amount to Pay</div>
+                        <div class="val gold" id="qr-amount">0₫</div>
+                    </div>
+                    <button type="button" class="qr-copy" id="qr-copy-amount">Copy</button>
+                </div>
+                <div class="qr-info-row">
+                    <div>
+                        <div class="lbl">Transfer Memo (Required)</div>
+                        <div class="val memo" id="qr-memo">GIFTCARD-ORDER-0</div>
+                    </div>
+                    <button type="button" class="qr-copy" data-copy-target="qr-memo">Copy</button>
+                </div>
+            </div>
+
+            <div class="qr-demo-note">
+                <strong>Classroom Demo Mode:</strong> This QR encodes a real EMVCo/VietQR payload with CRC-16 checksum (works offline). Click <b>"I've Paid — Confirm &amp; Deliver Codes"</b> below to trigger the backend's HMAC-SHA512 signed callback, confirm the order, and generate your gift card code(s) immediately.
+            </div>
+
+            <div class="qr-actions">
+                <button type="button" class="ct-btn qr-confirm-btn" id="qr-confirm">&#10003; I've Paid — Confirm &amp; Deliver Codes</button>
+                <button type="button" class="ct-btn qr-cancel-btn" id="qr-cancel">Cancel Order</button>
+            </div>
+            <p class="ct-error" id="qr-err" role="alert"></p>
+        </section>
+    </div>
+</main>
+
+<footer class="footer ct-footer">
+    <div class="container">
+        <div class="footer-bottom">
+            <p>&copy; 2026 GiftCards Digital Storefront. Instant Keys &amp; E-Vouchers.</p>
+        </div>
+    </div>
+</footer>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="qr.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const money = n => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(n) || 0);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+));
+
+const params = new URLSearchParams(window.location.search);
+const orderId = params.get('orderId');
+let currentChannel = (params.get('channel') || 'VIETQR').toUpperCase();
+if (!['VIETQR', 'MOMO'].includes(currentChannel)) currentChannel = 'VIETQR';
+
+let session = null;
+let countdownTimer = null;
+let remaining = 900;
+
+function showState(html) {
+    $('#qr-state').innerHTML = html;
+    $('#qr-state').hidden = false;
+    $('#qr-layout').hidden = true;
+}
+
+function renderCountdown() {
+    const el = $('#qr-timer');
+    if (remaining <= 0) {
+        el.classList.add('expired');
+        el.textContent = '⏱ Session expired — order auto-cancels shortly';
+        $('#qr-confirm').disabled = true;
+        clearInterval(countdownTimer);
+        return;
+    }
+    const mins = String(Math.floor(remaining / 60)).padStart(2, '0');
+    const secs = String(remaining % 60).padStart(2, '0');
+    el.classList.remove('expired');
+    el.textContent = `⏱ Expires in ${mins}:${secs}`;
+    remaining--;
+}
+
+async function loadSession(channel) {
+    currentChannel = channel;
+    document.querySelectorAll('.qr-ch-btn').forEach(b => b.classList.toggle('active', b.dataset.ch === channel));
+
+    try {
+        session = await apiFetch(`/api/payment/qr-session?orderId=${encodeURIComponent(orderId)}&channel=${encodeURIComponent(channel)}`);
+        if (!session) throw new Error('Could not initialize QR session.');
+
+        if (String(session.orderStatus || '').toUpperCase() !== 'PENDING') {
+            showState(`<p>Order #${esc(orderId)} is already <b>${esc(session.orderStatus)}</b>.</p>
+                       <a class="ct-btn primary" href="Orders.html">View My Orders &amp; Codes</a>`);
+            return;
+        }
+
+        $('#qr-title').textContent = `QR Payment — Order #${session.orderId}`;
+        const isMomo = session.channel === 'MOMO';
+        const strip = $('#qr-brand-strip');
+        strip.classList.toggle('momo', isMomo);
+        strip.textContent = isMomo ? 'MoMo E-Wallet · Instant QR' : 'VietQR · Napas 24/7 Instant Transfer';
+
+        // Render offline scannable QR code SVG
+        $('#qr-svg-holder').innerHTML = window.QRCodeSVG(session.qrPayload, {
+            size: 236,
+            fg: isMomo ? '#880e4f' : '#121036',
+            bg: '#ffffff'
+        });
+
+        $('#qr-bank').textContent = session.bankName || 'MB Bank';
+        $('#qr-acct-name').textContent = session.accountName || 'GIFTCARD SHOP DIGITAL VN';
+        $('#qr-acct-num').textContent = session.accountNumber || '';
+        $('#qr-amount').textContent = money(session.amount);
+        $('#qr-memo').textContent = session.transferMemo || ('GIFTCARD-ORDER-' + session.orderId);
+        $('#qr-copy-amount').dataset.rawValue = String(session.amount || 0);
+
+        remaining = Number(session.remainingSeconds) > 0 ? Number(session.remainingSeconds) : 900;
+        clearInterval(countdownTimer);
+        renderCountdown();
+        countdownTimer = setInterval(renderCountdown, 1000);
+
+        $('#qr-state').hidden = true;
+        $('#qr-layout').hidden = false;
+    } catch (err) {
+        showState(`<p class="ct-error">${esc(err.message)}</p><a class="ct-btn primary" href="Orders.html">Back to My Orders</a>`);
+    }
+}
+
+document.querySelectorAll('.qr-ch-btn').forEach(btn => {
+    btn.addEventListener('click', () => loadSession(btn.dataset.ch));
+});
+
+async function copyText(val, btn) {
+    try {
+        await navigator.clipboard.writeText(val);
+    } catch {
+        const tmp = document.createElement('textarea');
+        tmp.value = val;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        tmp.remove();
+    }
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
+}
+
+document.querySelectorAll('.qr-copy').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const val = btn.dataset.rawValue != null
+            ? btn.dataset.rawValue
+            : ($('#' + btn.dataset.copyTarget)?.textContent || '').trim();
+        if (val) copyText(val, btn);
+    });
+});
+
+$('#qr-confirm').addEventListener('click', () => {
+    if (!session || !session.confirmUrl) {
+        $('#qr-err').textContent = 'Payment callback URL unavailable.';
+        return;
+    }
+    $('#qr-confirm').disabled = true;
+    $('#qr-confirm').textContent = 'Verifying payment & issuing gift card codes...';
+    window.location.href = session.confirmUrl;
+});
+
+$('#qr-cancel').addEventListener('click', async () => {
+    if (!confirm(`Cancel pending Order #${orderId}? Reserved stock will be returned.`)) return;
+    $('#qr-cancel').disabled = true;
+    try {
+        await apiFetch('/api/orders/' + encodeURIComponent(orderId) + '/cancel', { method: 'PUT' });
+        window.location.href = 'Orders.html';
+    } catch (err) {
+        $('#qr-err').textContent = err.message;
+        $('#qr-cancel').disabled = false;
+    }
+});
+
+(function init() {
+    if (!Auth.isLoggedIn()) {
+        location.href = 'Auth.html?next=' + encodeURIComponent(location.href);
+        return;
+    }
+    if (!orderId || !/^\d+$/.test(orderId)) {
+        showState(`<p>No pending order was specified.</p><a class="ct-btn primary" href="Orders.html">Go to My Orders</a>`);
+        return;
+    }
+    loadSession(currentChannel);
+})();
+</script>
+</body>
+</html>

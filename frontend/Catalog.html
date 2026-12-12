@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catalog | GiftCard Digital Storefront</title>
+    <link rel="stylesheet" href="site.css">
+    <link rel="stylesheet" href="Cart.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+    <style>
+        .cat-shell{
+            display: grid;
+            grid-template-columns: 270px minmax(0, 1fr);
+            gap: 24px;
+            align-items: start;
+            padding-bottom: 60px;
+        }
+        .cat-sidebar{
+            background: #27235f;
+            border-radius: 24px;
+            padding: 22px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: sticky;
+            top: 20px;
+        }
+        .cat-group{ margin-bottom: 20px; }
+        .cat-group:last-child{ margin-bottom: 0; }
+        .cat-group h4{
+            color: #fff;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            margin-bottom: 10px;
+        }
+        .cat-pills{ display: flex; flex-wrap: wrap; gap: 6px; }
+        .cat-pill{
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: #1e1b4b;
+            color: #c9c6ee;
+            font-family: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.18s;
+        }
+        .cat-pill:hover{ border-color: #ff523b; color: #fff; }
+        .cat-pill.active{ background: #ff523b; border-color: #ff523b; color: #fff; font-weight: 600; }
+        .cat-price-inputs{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .cat-price-inputs input{
+            width: 100%;
+            height: 38px;
+            padding: 0 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: #1e1b4b;
+            color: #fff;
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
+        }
+        .cat-check{
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #e6e4ff;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .cat-check input{ width: 16px; height: 16px; accent-color: #ff523b; }
+        .cat-topbar{
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 18px;
+            padding: 16px 20px;
+            border-radius: 20px;
+            background: #27235f;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .cat-search-inline{
+            display: flex;
+            flex: 1;
+            min-width: 220px;
+            gap: 8px;
+        }
+        .cat-search-inline input{
+            flex: 1;
+            height: 42px;
+            padding: 0 16px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: #1e1b4b;
+            color: #fff;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+        }
+        .cat-search-inline input:focus{ border-color: #ff523b; }
+        .cat-grid{
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+        .cat-card{
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: #1e1b4b;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            overflow: hidden;
+            transition: transform 0.22s, border-color 0.22s, box-shadow 0.22s;
+        }
+        .cat-card:hover{
+            transform: translateY(-6px);
+            border-color: #ff523b;
+            box-shadow: 0 16px 32px rgba(0, 0, 0, 0.36);
+        }
+        .cat-thumb{
+            width: 100%;
+            aspect-ratio: 3 / 4;
+            object-fit: cover;
+            display: block;
+            background: #131036;
+        }
+        .cat-body{
+            padding: 14px 16px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+        }
+        .cat-body h4{
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            line-height: 1.35;
+        }
+        .cat-foot{
+            margin-top: auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .cat-pager{
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 28px;
+        }
+        .cat-pager button{
+            padding: 8px 18px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: #27235f;
+            color: #fff;
+            font-family: inherit;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .cat-pager button:hover:not(:disabled){ background: #ff523b; border-color: #ff523b; }
+        .cat-pager button:disabled{ opacity: 0.4; cursor: not-allowed; }
+        .cat-reset{
+            width: 100%;
+            padding: 9px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: transparent;
+            color: #c9c6ee;
+            font-family: inherit;
+            font-size: 13px;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        .cat-reset:hover{ background: rgba(255, 82, 59, 0.2); border-color: #ff523b; color: #fff; }
+        @media (max-width: 1100px){
+            .cat-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 820px){
+            .cat-shell{ grid-template-columns: 1fr; }
+            .cat-sidebar{ position: static; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="container">
+        <div class="navbar">
+            <div class="logo">
+                <a href="site.html"><img src="header_images/logo.png" alt="GiftCards"></a>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="site.html">Home</a></li>
+                    <li><a href="site.html#featured">Gift Cards</a></li>
+                    <li><a href="site.html#vouchers">Vouchers</a></li>
+                    <li><a href="Orders.html">My Orders</a></li>
+                    <li><a href="Admin.html">Admin</a></li>
+                </ul>
+            </nav>
+            <div class="nav-actions">
+                <div class="search-box">
+                    <input type="text" id="nav-search" placeholder="Search gift cards...">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <circle cx="11" cy="11" r="7"/>
+                        <line x1="16.5" y1="16.5" x2="21" y2="21"/>
+                    </svg>
+                </div>
+                <button class="icon-btn" aria-label="Cart">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="9" cy="20" r="1.5"/>
+                        <circle cx="18" cy="20" r="1.5"/>
+                        <path d="M2 3h3l2.5 12h11l2-8H6"/>
+                    </svg>
+                </button>
+                <button class="icon-btn" aria-label="Balance">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1 1.8 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6v2M12 16v2"/>
+                    </svg>
+                </button>
+                <button class="avatar-btn" aria-label="Profile">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <circle cx="12" cy="8" r="4"/>
+                        <path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<main class="ct-wrap">
+    <div class="ct-head">
+        <h1>Digital Catalog</h1>
+        <span id="cat-count">Loading catalog...</span>
+    </div>
+
+    <div class="cat-shell">
+        <aside class="cat-sidebar">
+            <div class="cat-group">
+                <h4>Category</h4>
+                <div class="cat-pills" id="f-cat">
+                    <button type="button" class="cat-pill active" data-val="">All</button>
+                    <button type="button" class="cat-pill" data-val="Gaming">All Gaming</button>
+                    <button type="button" class="cat-pill" data-val="Gift Cards">Game Gift Cards</button>
+                    <button type="button" class="cat-pill" data-val="Top Up">Game Top-Up</button>
+                    <button type="button" class="cat-pill" data-val="Digital Services">All Services</button>
+                    <button type="button" class="cat-pill" data-val="Streaming">Streaming</button>
+                    <button type="button" class="cat-pill" data-val="Shopping">Shopping</button>
+                    <button type="button" class="cat-pill" data-val="Chat & Social">Chat &amp; Social</button>
+                    <button type="button" class="cat-pill" data-val="Software">Software</button>
+                    <button type="button" class="cat-pill" data-val="Vouchers">Vietnam Vouchers</button>
+                </div>
+            </div>
+
+            <div class="cat-group">
+                <h4>Platform</h4>
+                <div class="cat-pills" id="f-plat">
+                    <button type="button" class="cat-pill active" data-val="">Any</button>
+                    <button type="button" class="cat-pill" data-val="PC">PC / Steam</button>
+                    <button type="button" class="cat-pill" data-val="Mobile">Mobile</button>
+                    <button type="button" class="cat-pill" data-val="Console">Console</button>
+                    <button type="button" class="cat-pill" data-val="Digital">Digital / Web</button>
+                    <button type="button" class="cat-pill" data-val="E-Voucher">E-Voucher</button>
+                </div>
+            </div>
+
+            <div class="cat-group">
+                <h4>Region</h4>
+                <div class="cat-pills" id="f-region">
+                    <button type="button" class="cat-pill active" data-val="">All Regions</button>
+                    <button type="button" class="cat-pill" data-val="Vietnam">Vietnam</button>
+                    <button type="button" class="cat-pill" data-val="Global">Global</button>
+                </div>
+            </div>
+
+            <div class="cat-group">
+                <h4>Price Range (VND)</h4>
+                <div class="cat-price-inputs">
+                    <input type="number" id="f-min" placeholder="Min" min="0" step="10000">
+                    <input type="number" id="f-max" placeholder="Max" min="0" step="10000">
+                </div>
+            </div>
+
+            <div class="cat-group">
+                <label class="cat-check">
+                    <input type="checkbox" id="f-disc">
+                    <span>Discounted / Flash Deals only</span>
+                </label>
+            </div>
+
+            <button type="button" class="cat-reset" id="f-reset">Reset all filters</button>
+        </aside>
+
+        <section>
+            <div class="cat-topbar">
+                <div class="cat-search-inline">
+                    <input type="text" id="f-q" placeholder="Search Steam, Valorant, Netflix, Starbucks...">
+                </div>
+                <select class="sort-select" id="f-sort" aria-label="Sort catalog">
+                    <option value="">Featured</option>
+                    <option value="discount">Biggest Discount</option>
+                    <option value="rating">Highest Rated</option>
+                    <option value="price_low">Price: Low to High</option>
+                    <option value="price_high">Price: High to Low</option>
+                    <option value="newest">Newest Added</option>
+                </select>
+            </div>
+
+            <div class="cat-grid" id="cat-grid">
+                <p class="no-results">Loading catalog...</p>
+            </div>
+
+            <div class="cat-pager" id="cat-pager" hidden>
+                <button type="button" id="pg-prev">&#10094; Previous</button>
+                <span id="pg-info" style="color:#c9c6ee;font-size:13px;">Page 1 of 1</span>
+                <button type="button" id="pg-next">Next &#10095;</button>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer class="footer ct-footer">
+    <div class="container">
+        <div class="footer-bottom">
+            <p>&copy; 2026 GiftCards Digital Storefront. Instant Keys &amp; E-Vouchers.</p>
+        </div>
+    </div>
+</footer>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const money = n => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(n) || 0);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+));
+const imgFor = url => {
+    if (!url) return 'product_images/testing.png';
+    if (/^(https?:|data:|\/)/i.test(url)) return url;
+    return url.startsWith('product_images/') ? url : 'product_images/' + url;
+};
+const avgRating = p => {
+    const r = Array.isArray(p.ratings) ? p.ratings : [];
+    return r.length ? r.reduce((s, x) => s + (Number(x.rating) || 0), 0) / r.length : 4.8;
+};
+
+const qs = new URLSearchParams(window.location.search);
+const state = {
+    q: qs.get('q') || '',
+    category: qs.get('category') || '',
+    platform: qs.get('platform') || '',
+    region: qs.get('region') || '',
+    minPrice: qs.get('minPrice') || '',
+    maxPrice: qs.get('maxPrice') || '',
+    discountedOnly: qs.get('discountedOnly') === 'true',
+    sort: qs.get('sort') || '',
+    pageNumber: 0,
+    pageSize: 12
+};
+
+function syncControlsFromState() {
+    $('#f-q').value = state.q;
+    $('#nav-search').value = state.q;
+    $('#f-min').value = state.minPrice;
+    $('#f-max').value = state.maxPrice;
+    $('#f-disc').checked = state.discountedOnly;
+    $('#f-sort').value = state.sort;
+
+    const mark = (sel, val) => {
+        document.querySelectorAll(sel + ' .cat-pill').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.val.toLowerCase() === String(val || '').toLowerCase());
+        });
+    };
+    mark('#f-cat', state.category);
+    mark('#f-plat', state.platform);
+    mark('#f-region', state.region);
+}
+
+async function fetchCatalog() {
+    const grid = $('#cat-grid');
+    grid.innerHTML = '<p class="no-results" style="grid-column:1/-1;">Searching catalog...</p>';
+
+    const params = new URLSearchParams({
+        pageNumber: String(state.pageNumber),
+        pageSize: String(state.pageSize)
+    });
+    if (state.q.trim()) params.set('q', state.q.trim());
+    if (state.category) params.set('category', state.category);
+    if (state.platform) params.set('platform', state.platform);
+    if (state.region) params.set('region', state.region);
+    if (state.minPrice) params.set('minPrice', state.minPrice);
+    if (state.maxPrice) params.set('maxPrice', state.maxPrice);
+    if (state.discountedOnly) params.set('discountedOnly', 'true');
+    if (state.sort) params.set('sort', state.sort);
+
+    try {
+        const page = await apiFetch('/api/products?' + params.toString());
+        const items = (page && Array.isArray(page.content)) ? page.content : [];
+        const totalElements = Number(page && page.totalElements) || items.length;
+        const totalPages = Math.max(1, Number(page && page.totalPages) || 1);
+
+        $('#cat-count').textContent = `${totalElements} digital product${totalElements === 1 ? '' : 's'} found`;
+
+        if (!items.length) {
+            grid.innerHTML = '<p class="no-results" style="grid-column:1/-1;">No digital gift cards or vouchers match these filters. Try clearing one.</p>';
+            $('#cat-pager').hidden = true;
+            return;
+        }
+
+        grid.innerHTML = items.map(p => {
+            const orig = Number(p.price) || 0;
+            const sale = Number(p.discountedPrice) > 0 ? Number(p.discountedPrice) : orig;
+            const disc = orig > sale ? Math.round((1 - sale / orig) * 100) : (Number(p.discountedPercent) || 0);
+            const rating = avgRating(p);
+            return `
+                <a href="products/products.html?id=${encodeURIComponent(p.id)}&name=${encodeURIComponent(p.title)}" class="cat-card">
+                    ${disc > 0 ? `<span class="card-disc-badge">-${disc}%</span>` : ''}
+                    <img class="cat-thumb" src="${esc(imgFor(p.imageUrl))}" alt="${esc(p.title)}" onerror="this.onerror=null;this.src='product_images/testing.png'">
+                    <div class="cat-body">
+                        <div class="card-meta-row">
+                            ${p.platform ? `<span class="card-tag">${esc(p.platform)}</span>` : ''}
+                            ${p.region ? `<span class="card-tag">${esc(p.region)}</span>` : ''}
+                        </div>
+                        <h4>${esc(p.title)}</h4>
+                        <div class="cat-foot">
+                            <div class="price-row">
+                                <span class="price">${money(sale)}</span>
+                                ${orig > sale ? `<span class="price-old">${money(orig)}</span>` : ''}
+                            </div>
+                            <div class="stars" style="--rating:${rating};font-size:15px;">★★★★★</div>
+                        </div>
+                    </div>
+                </a>`;
+        }).join('');
+
+        $('#cat-pager').hidden = totalPages <= 1;
+        $('#pg-info').textContent = `Page ${state.pageNumber + 1} of ${totalPages}`;
+        $('#pg-prev').disabled = state.pageNumber <= 0;
+        $('#pg-next').disabled = state.pageNumber >= totalPages - 1;
+    } catch (err) {
+        grid.innerHTML = `<p class="ct-error" style="grid-column:1/-1;text-align:center;">${esc(err.message)}</p>`;
+    }
+}
+
+function wirePills(sel, field) {
+    $(sel).addEventListener('click', e => {
+        const btn = e.target.closest('.cat-pill');
+        if (!btn) return;
+        state[field] = btn.dataset.val;
+        state.pageNumber = 0;
+        syncControlsFromState();
+        fetchCatalog();
+    });
+}
+wirePills('#f-cat', 'category');
+wirePills('#f-plat', 'platform');
+wirePills('#f-region', 'region');
+
+let debounce = null;
+function scheduleFetch() {
+    state.pageNumber = 0;
+    clearTimeout(debounce);
+    debounce = setTimeout(fetchCatalog, 220);
+}
+
+$('#f-q').addEventListener('input', e => { state.q = e.target.value; $('#nav-search').value = state.q; scheduleFetch(); });
+$('#nav-search').addEventListener('input', e => { state.q = e.target.value; $('#f-q').value = state.q; scheduleFetch(); });
+$('#f-min').addEventListener('input', e => { state.minPrice = e.target.value; scheduleFetch(); });
+$('#f-max').addEventListener('input', e => { state.maxPrice = e.target.value; scheduleFetch(); });
+$('#f-disc').addEventListener('change', e => { state.discountedOnly = e.target.checked; state.pageNumber = 0; fetchCatalog(); });
+$('#f-sort').addEventListener('change', e => { state.sort = e.target.value; state.pageNumber = 0; fetchCatalog(); });
+$('#f-reset').addEventListener('click', () => {
+    Object.assign(state, { q: '', category: '', platform: '', region: '', minPrice: '', maxPrice: '', discountedOnly: false, sort: '', pageNumber: 0 });
+    syncControlsFromState();
+    fetchCatalog();
+});
+$('#pg-prev').addEventListener('click', () => { if (state.pageNumber > 0) { state.pageNumber--; fetchCatalog(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+$('#pg-next').addEventListener('click', () => { state.pageNumber++; fetchCatalog(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+syncControlsFromState();
+fetchCatalog();
+</script>
+</body>
+</html>

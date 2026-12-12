@@ -65,6 +65,64 @@ function toast(message) {
    This branch stores product-level prices and size/stock choices;
    it does not use SKU records.
    ========================================================= */
+function defaultInstructionsFor(product) {
+    const key = (String(product.platform || '') + ' ' + String(product.name || '') + ' ' + String(product.category || '')).toLowerCase();
+    if (key.includes('steam')) {
+        return [
+            'Complete payment via VietQR, MoMo QR, or Store Wallet — your Steam key unlocks instantly in My Orders & Key Vault.',
+            'Open the Steam client or visit store.steampowered.com/account/redeemwalletcode and sign in.',
+            'Paste your 15-character Steam Wallet code and click Continue to credit your wallet immediately.'
+        ];
+    }
+    if (key.includes('valorant')) {
+        return [
+            'Copy your delivered Riot PIN code from My Orders or your Key Vault.',
+            'Launch Valorant, click the VP icon in the top-right corner, and choose Prepaid Cards & Codes.',
+            'Enter the code and click Submit — your Valorant Points (VP) appear immediately.'
+        ];
+    }
+    if (key.includes('playstation') || key.includes('psn')) {
+        return [
+            'Copy the 12-character PSN code from your Key Vault.',
+            'Open PlayStation Store on PS5/PS4 or store.playstation.com and select Redeem Codes.',
+            'Enter the code and confirm to add funds to your PlayStation Wallet.'
+        ];
+    }
+    if (key.includes('xbox')) {
+        return [
+            'Copy the 25-character Xbox code from My Orders or Key Vault.',
+            'Go to redeem.microsoft.com or open the Microsoft Store on your Xbox console.',
+            'Paste the code and click Next to credit your Xbox account.'
+        ];
+    }
+    if (key.includes('nintendo')) {
+        return [
+            'Open Nintendo eShop on your Nintendo Switch and select your profile.',
+            'Choose Enter Code from the left sidebar menu.',
+            'Enter your 16-character eShop code and press OK to top up your balance.'
+        ];
+    }
+    if (key.includes('roblox')) {
+        return [
+            'Visit roblox.com/redeem and sign into your Roblox account.',
+            'Paste your delivered Roblox Gift Card PIN into the redemption box and click Redeem.',
+            'Convert the added credit into Robux right from your account settings.'
+        ];
+    }
+    if (key.includes('voucher') || key.includes('starbucks') || key.includes('kfc') || key.includes('highlands') || key.includes('grab') || key.includes('cgv') || key.includes('lotte') || key.includes('agoda') || key.includes('traveloka') || key.includes('karaoke')) {
+        return [
+            'After QR or Wallet payment, open My Orders or Profile → Key Vault to view your digital e-voucher code.',
+            'Present the voucher code at checkout in-store or paste it into the Promo/Voucher field in the partner app.',
+            'Check the validity region (Vietnam) and enjoy your instant discount!'
+        ];
+    }
+    return [
+        'Complete checkout using VietQR, MoMo QR, or Store Wallet — zero shipping required.',
+        'Copy your verified digital code immediately from My Orders or your Profile Key Vault.',
+        'Redeem the code on the official platform website or app. Need help? See our full Redemption Guide.'
+    ];
+}
+
 function toProduct(product) {
     if (!product || product.id == null) throw new Error('The backend returned an invalid product record.');
 
@@ -91,7 +149,7 @@ function toProduct(product) {
             stock: Number(product.quantity) > 0
         }];
 
-    return {
+    const mapped = {
         id: String(product.id),
         productId: product.id,
         name: product.title || 'Untitled product',
@@ -105,6 +163,8 @@ function toProduct(product) {
         variants,
         reviews: feedback.reviews
     };
+    mapped.instructions = defaultInstructionsFor(mapped);
+    return mapped;
 }
 
 /* =========================================================
@@ -117,16 +177,11 @@ const wantedId = params.get('id') || '';
 async function loadProduct() {
     if (!wantedId) throw new Error('No product was selected. Return to the store and choose a product.');
 
-    // Numeric IDs always mean database records. Do not silently replace a failed
-    // backend request with a sample card, because that makes a broken connection
-    // look like a successful product load.
     if (/^\d+$/.test(wantedId)) {
         const response = await apiFetch('/api/products/id/' + encodeURIComponent(wantedId));
         return toProduct(response);
     }
 
-    // Non-numeric IDs are allowed only when they exist in data.js.
-    // Unknown slugs must not become fictional, purchasable-looking products.
     if (!Object.prototype.hasOwnProperty.call(staticProducts, wantedId)) {
         throw new Error('This product is not in the catalog. Return to the store and choose an available item.');
     }
@@ -213,10 +268,39 @@ function initPage(product) {
         : 'No ratings yet';
 
     const favorite = $('#pp-fav');
-    favorite.addEventListener('click', () => {
-        const active = favorite.classList.toggle('on');
+    function setFavUI(active) {
+        favorite.classList.toggle('on', active);
         favorite.setAttribute('aria-pressed', String(active));
         favorite.textContent = active ? '♥ Favorited' : '♡ Favorite';
+    }
+    if (product.productId && Auth.isLoggedIn()) {
+        apiFetch('/api/wishlist').then(list => {
+            if (Array.isArray(list) && list.some(item => String(item.id) === String(product.productId))) {
+                setFavUI(true);
+            }
+        }).catch(() => {});
+    }
+    favorite.addEventListener('click', async () => {
+        if (!product.productId) {
+            setFavUI(!favorite.classList.contains('on'));
+            return;
+        }
+        if (!Auth.isLoggedIn()) {
+            window.location.href = ROOT + 'Auth.html?next=' + encodeURIComponent(window.location.href);
+            return;
+        }
+        const currentlyOn = favorite.classList.contains('on');
+        favorite.disabled = true;
+        try {
+            await apiFetch('/api/wishlist/' + encodeURIComponent(product.productId), {
+                method: currentlyOn ? 'DELETE' : 'POST'
+            });
+            setFavUI(!currentlyOn);
+            toast(!currentlyOn ? 'Saved to your Wishlist ♥' : 'Removed from Wishlist');
+        } catch (err) {
+            toast(err.message);
+        }
+        favorite.disabled = false;
     });
 
     if (product.isDemo) {

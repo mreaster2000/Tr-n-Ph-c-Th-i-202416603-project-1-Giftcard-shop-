@@ -26,10 +26,12 @@ public class PropertyUtils {
             }
         }
 
-        // Never overwrite sensitive fields during an update
+        // Never overwrite sensitive or Hibernate-managed orphanRemoval fields during an update
         emptyNames.add("id");
+        emptyNames.add("version");
         emptyNames.add("reviews");
         emptyNames.add("ratings");
+        emptyNames.add("skus");
         emptyNames.add("createdAt");
 
         // String[0] because it allocate an array of the exact required size 

@@ -208,8 +208,108 @@
 .ct-pay-opt:hover{ background: #2c2870; }
 .ct-pay-opt:has(input:checked){ border-color: #ff523b; background: rgba(255, 82, 59, 0.1); }
 .ct-pay-opt input{ width: 18px; height: 18px; accent-color: #ff523b; flex-shrink: 0; }
-.ct-pay-body b{ display: block; color: #fff; font-size: 15px; font-weight: 500; }
-.ct-pay-body small{ display: block; margin-top: 3px; color: #8f8bb8; font-size: 13px; }
+.ct-pay-body{ flex: 1; min-width: 0; }
+.ct-pay-body b{ display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #fff; font-size: 15px; font-weight: 600; }
+.ct-pay-body small{ display: block; margin-top: 3px; color: #9c98c8; font-size: 13px; }
+.ct-pay-tag{
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(45, 212, 167, 0.18);
+    color: #2dd4a7;
+}
+.ct-pay-tag.momo{ background: rgba(216, 45, 139, 0.22); color: #ff85c8; }
+.ct-pay-tag.wallet{ background: rgba(255, 193, 7, 0.18); color: #ffd54f; }
+.ct-pay-opt.disabled-opt{ opacity: 0.58; }
+
+.ct-digital-banner{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    margin-bottom: 18px;
+    border-radius: 14px;
+    background: rgba(45, 212, 167, 0.1);
+    border: 1px solid rgba(45, 212, 167, 0.3);
+    color: #c8f7ea;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.ct-digital-banner strong{ color: #2dd4a7; }
+.ct-form textarea{
+    padding: 12px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    resize: vertical;
+    min-height: 70px;
+}
+.ct-form textarea:focus{ border-color: #3b6cff; box-shadow: 0 0 0 3px rgba(59, 108, 255, 0.25); }
+
+/* ---------- promo code section ---------- */
+.ct-promo-row{
+    display: flex;
+    gap: 8px;
+    margin: 14px 0 10px;
+}
+.ct-promo-row input{
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+    padding: 0 14px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    outline: none;
+}
+.ct-promo-row input:focus{ border-color: #ffc107; }
+.ct-promo-btn{
+    padding: 0 18px;
+    height: 42px;
+    border: none;
+    border-radius: 999px;
+    background: #3b6cff;
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.ct-promo-btn:hover{ background: #5a82ff; }
+.ct-promo-btn.clear{ background: rgba(255, 82, 59, 0.22); color: #ff8e80; }
+.ct-promo-chips{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+.ct-coupon-chip{
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px dashed rgba(255, 193, 7, 0.5);
+    background: rgba(255, 193, 7, 0.08);
+    color: #ffd54f;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.ct-coupon-chip:hover{ background: rgba(255, 193, 7, 0.22); }
+.ct-promo-msg{ font-size: 12px; min-height: 16px; margin-bottom: 8px; }
+.ct-promo-msg.ok{ color: #2dd4a7; }
+.ct-promo-msg.err{ color: #ff7a6b; }
+.ct-row.coupon-row{ color: #2dd4a7; }
 
 /* ---------- payment result page ---------- */
 .pr-card{

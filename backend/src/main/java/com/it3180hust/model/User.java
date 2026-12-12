@@ -38,7 +38,8 @@ public class User{
     private String role;
     private String mobile;
 
-    
+    @Column(name = "balance")
+    private Long balance = 0L;
 
     // one user can have many addresses
     @OneToMany(mappedBy = "user", cascade=CascadeType.ALL)
@@ -174,5 +175,13 @@ public class User{
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public long getBalance() {
+        return balance != null ? balance : 0L;
+    }
+
+    public void setBalance(Long balance) {
+        this.balance = balance != null ? balance : 0L;
     }
 }
