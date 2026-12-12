@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.it3180hust.exception.OrderException;
@@ -25,6 +26,7 @@ import com.it3180hust.repository.OrderItemRepository;
 import com.it3180hust.repository.OrderRepository;
 import com.it3180hust.repository.ProductRepository;
 import com.it3180hust.repository.UserRepository;
+import com.it3180hust.request.CheckoutRequest;
 
 import jakarta.transaction.Transactional;
 
@@ -39,6 +41,7 @@ public class OrderServiceImplementation implements OrderService {
     private UserRepository userRepository;
     private OrderItemRepository orderItemRepository;
     private ProductRepository productRepository;
+    private CouponService couponService;
 
     public OrderServiceImplementation(OrderRepository orderRepository,
             CartService cartService,
@@ -47,6 +50,19 @@ public class OrderServiceImplementation implements OrderService {
             UserRepository userRepository,
             OrderItemRepository orderItemRepository,
             ProductRepository productRepository) {
+        this(orderRepository, cartService, cartRepository, addressRepository,
+                userRepository, orderItemRepository, productRepository, null);
+    }
+
+    @Autowired
+    public OrderServiceImplementation(OrderRepository orderRepository,
+            CartService cartService,
+            CartRepository cartRepository,
+            AddressRepository addressRepository,
+            UserRepository userRepository,
+            OrderItemRepository orderItemRepository,
+            ProductRepository productRepository,
+            CouponService couponService) {
         this.orderRepository = orderRepository;
         this.cartService = cartService;
         this.cartRepository = cartRepository;
@@ -54,14 +70,39 @@ public class OrderServiceImplementation implements OrderService {
         this.userRepository = userRepository;
         this.orderItemRepository = orderItemRepository;
         this.productRepository = productRepository;
+        this.couponService = couponService;
     }
 
     @Override
     public Order createOrder(User user, Address shippingAddress) throws OrderException {
-        shippingAddress.setUser(user);
-        Address address = addressRepository.save(shippingAddress);
-        user.getAddress().add(address);
-        userRepository.save(user);
+        CheckoutRequest req = new CheckoutRequest();
+        if (shippingAddress != null) {
+            req.setFirstName(shippingAddress.getFirstName());
+            req.setLastName(shippingAddress.getLastName());
+            req.setStreetAddress(shippingAddress.getStreetAddress());
+            req.setCity(shippingAddress.getCity());
+            req.setProvince(shippingAddress.getProvince());
+            req.setZipCode(shippingAddress.getZipCode());
+            req.setMobile(shippingAddress.getMobile());
+        }
+        return buildOrder(user, shippingAddress, req);
+    }
+
+    @Override
+    public Order createDigitalOrder(User user, CheckoutRequest req) throws OrderException {
+        CheckoutRequest safeReq = req != null ? req : new CheckoutRequest();
+        Address address = safeReq.toAddressOrNull();
+        return buildOrder(user, address, safeReq);
+    }
+
+    private Order buildOrder(User user, Address shippingAddress, CheckoutRequest req) throws OrderException {
+        Address savedAddress = null;
+        if (shippingAddress != null) {
+            shippingAddress.setUser(user);
+            savedAddress = addressRepository.save(shippingAddress);
+            user.getAddress().add(savedAddress);
+            userRepository.save(user);
+        }
 
         Cart cart = cartService.findUserCart(user.getId());
         if (cart == null || cart.getCartItems() == null || cart.getCartItems().isEmpty()){
@@ -113,15 +154,38 @@ public class OrderServiceImplementation implements OrderService {
             orderItems.add(createdOrderItem);
         }
 
+        int subtotal = cart.getTotalDiscountedPrice() > 0
+                ? cart.getTotalDiscountedPrice()
+                : (int) Math.round(cart.getTotalPrice());
+        int couponDiscount = 0;
+        String appliedCouponCode = null;
+        if (req != null && req.getCouponCode() != null && !req.getCouponCode().isBlank() && couponService != null) {
+            couponDiscount = couponService.consumeCoupon(req.getCouponCode(), subtotal);
+            appliedCouponCode = req.getCouponCode().trim().toUpperCase();
+        }
+        int finalPayable = Math.max(0, subtotal - couponDiscount);
+
         Order createdOrder = new Order();
         createdOrder.setUser(user);
         createdOrder.setOrderItems(orderItems);
         createdOrder.setTotalPrice(cart.getTotalPrice());
-        createdOrder.setTotalDiscountedPrice(cart.getTotalDiscountedPrice());
-        createdOrder.setDiscount(cart.getDiscount());
+        createdOrder.setTotalDiscountedPrice(finalPayable);
+        createdOrder.setDiscount(cart.getDiscount() + couponDiscount);
+        createdOrder.setCouponCode(appliedCouponCode);
+        createdOrder.setCouponDiscount(couponDiscount);
         createdOrder.setTotalItem((int) cart.getTotalItem());
 
-        createdOrder.setShippingAddress(address);
+        String fallbackName = ((user.getFirstName() != null ? user.getFirstName() : "") + " "
+                + (user.getLastName() != null ? user.getLastName() : "")).trim();
+        createdOrder.setRecipientName(req != null ? req.resolvedRecipientName(fallbackName) : fallbackName);
+        createdOrder.setRecipientEmail(req != null && req.getRecipientEmail() != null && !req.getRecipientEmail().isBlank()
+                ? req.getRecipientEmail().trim() : user.getEmail());
+        createdOrder.setRecipientPhone(req != null ? req.resolvedRecipientPhone(user.getMobile()) : user.getMobile());
+        createdOrder.setGiftNote(req != null && req.getGiftNote() != null && !req.getGiftNote().isBlank()
+                ? req.getGiftNote().trim() : null);
+        createdOrder.setDeliveryType("INSTANT_DIGITAL");
+
+        createdOrder.setShippingAddress(savedAddress);
         createdOrder.setOrderDate(LocalDateTime.now());
         createdOrder.setOrderStatus("PENDING");
         if (createdOrder.getPaymentDetails() == null) {
@@ -308,6 +372,11 @@ public class OrderServiceImplementation implements OrderService {
 
     @Override 
     public Order completeVnpayPayment(Long orderId, String transactionNo) throws OrderException {
+        return completePayment(orderId, "VNPAY", transactionNo);
+    }
+
+    @Override
+    public Order completePayment(Long orderId, String paymentMethod, String transactionNo) throws OrderException {
         Order order = findOrderById(orderId);
         if (!"PENDING".equalsIgnoreCase(order.getOrderStatus())) {
             throw new OrderException("Order is not pending.");
@@ -315,7 +384,10 @@ public class OrderServiceImplementation implements OrderService {
         if (order.getPaymentDetails() == null) {
             order.setPaymentDetails(new PaymentDetails());
         }
-        order.getPaymentDetails().setPaymentMethod("VNPAY");
+        String normalizedMethod = (paymentMethod == null || paymentMethod.isBlank())
+                ? "VIETQR"
+                : paymentMethod.trim().toUpperCase();
+        order.getPaymentDetails().setPaymentMethod(normalizedMethod);
         order.getPaymentDetails().setStatus("COMPLETED");
         order.getPaymentDetails().setPaymentId(transactionNo);
         order.setOrderStatus("CONFIRMED");

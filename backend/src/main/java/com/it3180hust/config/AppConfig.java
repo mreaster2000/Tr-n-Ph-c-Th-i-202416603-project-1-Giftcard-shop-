@@ -77,11 +77,14 @@ public class AppConfig{
                 .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/reviews/product/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/ratings/product/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/coupons/active").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/coupons/validate").permitAll()
 
                 // Logged in Users endpoints
                 .requestMatchers("/api/cart/**", "/api/cart_items/**").authenticated()
                 .requestMatchers("/api/orders/**").authenticated()
                 .requestMatchers("/api/users/**").authenticated()
+                .requestMatchers("/api/wallet/**", "/api/wishlist/**").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/ratings/**", "/api/reviews/**").authenticated()
                 // Payment (callbacks are verified by signature, not by JWT)
                 .requestMatchers(HttpMethod.GET, "/api/payment/vnpay-callback", "/api/payment/mock-callback").permitAll()

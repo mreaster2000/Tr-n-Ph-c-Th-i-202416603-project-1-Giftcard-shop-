@@ -64,7 +64,7 @@
 <!-- ================= checkout ================= -->
 <main class="ct-wrap">
     <div class="ct-head">
-        <h1>Checkout</h1>
+        <h1>Digital Checkout</h1>
         <a href="Cart.html" class="view-all">&#10094; Back to cart</a>
     </div>
 
@@ -74,33 +74,42 @@
 
         <div class="ct-left">
         <section class="ct-card">
-            <h3>Shipping address</h3>
+            <h3>Digital Delivery Details</h3>
+            <div class="ct-digital-banner">
+                <span>&#9889;</span>
+                <div><strong>Instant Electronic Delivery:</strong> No physical shipping required. Gift card codes unlock immediately inside <b>My Orders</b> &amp; your <b>Key Vault</b> right after payment.</div>
+            </div>
             <form class="ct-form" id="ct-form" novalidate>
-                <label>First name <input name="firstName" autocomplete="given-name" required></label>
-                <label>Last name <input name="lastName" autocomplete="family-name" required></label>
-                <label class="full">Street address <input name="streetAddress" autocomplete="street-address" required></label>
-                <label>City <input name="city" autocomplete="address-level2" required></label>
-                <label>Province / State <input name="province" autocomplete="address-level1" required></label>
-                <label>Zip code <input name="zipCode" autocomplete="postal-code" required></label>
-                <label>Mobile <input name="mobile" type="tel" autocomplete="tel" required></label>
+                <label>Recipient name <input name="recipientName" autocomplete="name" placeholder="e.g. Tran Phuc Thai" required></label>
+                <label>Delivery email <input name="recipientEmail" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+                <label>Phone / Zalo <input name="recipientPhone" type="tel" autocomplete="tel" placeholder="0912345678" required></label>
+                <label>Delivery mode <input value="Instant Digital Code (0₫ fee)" disabled></label>
+                <label class="full">Gift note (optional) <textarea name="giftNote" maxlength="250" placeholder="Add a short message if gifting this code to a friend..."></textarea></label>
             </form>
         </section>
 
         <section class="ct-card">
-            <h3>Payment method</h3>
+            <h3>Payment Method</h3>
             <div class="ct-pay" id="ct-pay" role="radiogroup" aria-label="Payment method">
                 <label class="ct-pay-opt">
-                    <input type="radio" name="paymentMethod" value="VNPAY" checked>
+                    <input type="radio" name="paymentMethod" value="VIETQR" checked>
                     <span class="ct-pay-body">
-                        <b>VNPay</b>
-                        <small>Pay online now with ATM card, QR code or bank app</small>
+                        <b><span>VietQR Bank Transfer</span><span class="ct-pay-tag">Recommended</span></b>
+                        <small>Scan instant VietQR Napas 24/7 with MB, Vietcombank, Techcombank, BIDV, ACB...</small>
                     </span>
                 </label>
                 <label class="ct-pay-opt">
-                    <input type="radio" name="paymentMethod" value="COD">
+                    <input type="radio" name="paymentMethod" value="MOMO">
                     <span class="ct-pay-body">
-                        <b>Cash on delivery (COD)</b>
-                        <small>Pay when your order arrives</small>
+                        <b><span>MoMo E-Wallet QR</span><span class="ct-pay-tag momo">MoMo QR</span></b>
+                        <small>Transition to the MoMo QR screen and confirm payment in seconds</small>
+                    </span>
+                </label>
+                <label class="ct-pay-opt" id="ct-wallet-opt">
+                    <input type="radio" name="paymentMethod" value="WALLET" id="ct-wallet-radio">
+                    <span class="ct-pay-body">
+                        <b><span>Store Wallet Balance</span><span class="ct-pay-tag wallet" id="ct-wallet-bal">Checking...</span></b>
+                        <small id="ct-wallet-hint">1-click instant checkout with your store balance — codes delivered immediately</small>
                     </span>
                 </label>
             </div>
@@ -108,13 +117,23 @@
         </div>
 
         <aside class="ct-card ct-summary">
-            <h3>Your order</h3>
+            <h3>Order Summary</h3>
             <div id="ct-mini"></div>
+
+            <div class="ct-promo-row">
+                <input type="text" id="ct-promo-input" placeholder="Promo code (e.g. WELCOME10)" autocomplete="off">
+                <button type="button" class="ct-promo-btn" id="ct-promo-apply">Apply</button>
+            </div>
+            <div class="ct-promo-chips" id="ct-promo-chips"></div>
+            <p class="ct-promo-msg" id="ct-promo-msg"></p>
+
             <div class="ct-row"><span>Original price</span><span id="ct-orig"></span></div>
-            <div class="ct-row"><span>Discount</span><span id="ct-save"></span></div>
-            <div class="ct-row ct-total"><span>Total</span><span id="ct-total"></span></div>
+            <div class="ct-row"><span>Store discount</span><span id="ct-save"></span></div>
+            <div class="ct-row coupon-row" id="ct-coupon-row" hidden><span id="ct-coupon-label">Promo code</span><span id="ct-coupon-val"></span></div>
+            <div class="ct-row"><span>Digital delivery fee</span><span style="color:#2dd4a7;">Free</span></div>
+            <div class="ct-row ct-total"><span>Total due</span><span id="ct-total"></span></div>
             <p class="ct-error" id="ct-msg" role="alert"></p>
-            <button type="submit" form="ct-form" class="ct-btn primary" id="ct-place">Place order</button>
+            <button type="submit" form="ct-form" class="ct-btn primary" id="ct-place">Continue to QR Payment</button>
         </aside>
     </div>
 </main>
@@ -122,7 +141,7 @@
 <footer class="footer ct-footer">
     <div class="container">
         <div class="footer-bottom">
-            <p>&copy; 2026 GiftCards. All rights reserved.</p>
+            <p>&copy; 2026 GiftCards Digital Storefront. All rights reserved.</p>
         </div>
     </div>
 </footer>
@@ -131,13 +150,67 @@
 <script src="api.js"></script>
 <script>
 const $ = sel => document.querySelector(sel);
-const money = n => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(n);
-const esc = s => String(s).replace(/[&<>"']/g, c => (
+const money = n => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(n) || 0);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
 ));
 
 const lineOriginal = i => i.price || 0;
 const lineTotal = i => i.discountedPrice > 0 ? i.discountedPrice : lineOriginal(i);
+
+let baseOriginal = 0;
+let baseSubtotal = 0;
+let appliedCoupon = null;   // { code, discountAmount, finalTotal }
+let walletBalance = 0;
+
+function currentTotalDue() {
+    return appliedCoupon ? Math.max(0, baseSubtotal - appliedCoupon.discountAmount) : baseSubtotal;
+}
+
+function updateSummaryUI() {
+    const due = currentTotalDue();
+    $('#ct-orig').textContent = money(baseOriginal);
+    $('#ct-save').textContent = '-' + money(Math.max(0, baseOriginal - baseSubtotal));
+    if (appliedCoupon && appliedCoupon.discountAmount > 0) {
+        $('#ct-coupon-label').textContent = 'Promo (' + appliedCoupon.code + ')';
+        $('#ct-coupon-val').textContent = '-' + money(appliedCoupon.discountAmount);
+        $('#ct-coupon-row').hidden = false;
+    } else {
+        $('#ct-coupon-row').hidden = true;
+    }
+    $('#ct-total').textContent = money(due);
+    updateWalletAvailability();
+    updateSubmitLabel();
+}
+
+function updateWalletAvailability() {
+    const due = currentTotalDue();
+    const radio = $('#ct-wallet-radio');
+    const opt = $('#ct-wallet-opt');
+    const hint = $('#ct-wallet-hint');
+    $('#ct-wallet-bal').textContent = money(walletBalance);
+    if (walletBalance < due) {
+        radio.disabled = true;
+        opt.classList.add('disabled-opt');
+        hint.innerHTML = `Insufficient balance (need ${money(due)}). <a href="Wallet.html" style="color:#ffd54f;text-decoration:underline;">Top up wallet &rarr;</a>`;
+        if (radio.checked) {
+            const first = document.querySelector('input[name="paymentMethod"][value="VIETQR"]');
+            if (first) first.checked = true;
+        }
+    } else {
+        radio.disabled = false;
+        opt.classList.remove('disabled-opt');
+        hint.textContent = '1-click instant checkout with your store balance — codes delivered immediately';
+    }
+}
+
+function updateSubmitLabel() {
+    const method = (document.querySelector('input[name="paymentMethod"]:checked') || {}).value || 'VIETQR';
+    const btn = $('#ct-place');
+    if (method === 'WALLET') btn.textContent = 'Pay Instantly with Wallet (' + money(currentTotalDue()) + ')';
+    else if (method === 'MOMO') btn.textContent = 'Continue to MoMo QR Payment';
+    else btn.textContent = 'Continue to VietQR Payment';
+}
 
 function showState(html) {
     $('#ct-state').innerHTML = html;
@@ -145,30 +218,111 @@ function showState(html) {
     $('#ct-layout').hidden = true;
 }
 
+async function applyCoupon(codeOverride) {
+    const input = $('#ct-promo-input');
+    const msg = $('#ct-promo-msg');
+    const code = String(codeOverride != null ? codeOverride : input.value).trim().toUpperCase();
+    input.value = code;
+    msg.className = 'ct-promo-msg';
+    msg.textContent = '';
+
+    if (!code) {
+        appliedCoupon = null;
+        $('#ct-promo-apply').textContent = 'Apply';
+        $('#ct-promo-apply').classList.remove('clear');
+        updateSummaryUI();
+        return;
+    }
+    try {
+        const res = await apiFetch('/api/coupons/validate', {
+            method: 'POST',
+            body: { code, subtotal: baseSubtotal }
+        });
+        appliedCoupon = {
+            code: res.code,
+            discountAmount: Number(res.discountAmount) || 0,
+            finalTotal: Number(res.finalTotal) || baseSubtotal
+        };
+        msg.className = 'ct-promo-msg ok';
+        msg.textContent = `Applied ${res.code} — you save ${money(appliedCoupon.discountAmount)}!`;
+        $('#ct-promo-apply').textContent = 'Remove';
+        $('#ct-promo-apply').classList.add('clear');
+        updateSummaryUI();
+    } catch (err) {
+        appliedCoupon = null;
+        msg.className = 'ct-promo-msg err';
+        msg.textContent = err.message;
+        $('#ct-promo-apply').textContent = 'Apply';
+        $('#ct-promo-apply').classList.remove('clear');
+        updateSummaryUI();
+    }
+}
+
+$('#ct-promo-apply').addEventListener('click', () => {
+    if (appliedCoupon && $('#ct-promo-apply').classList.contains('clear')) {
+        $('#ct-promo-input').value = '';
+        applyCoupon('');
+    } else {
+        applyCoupon();
+    }
+});
+
+$('#ct-pay').addEventListener('change', updateSubmitLabel);
+
 async function init() {
     if (!Auth.isLoggedIn()) {
         location.href = 'Auth.html?next=' + encodeURIComponent(location.href);
         return;
     }
     try {
-        const cart = await apiFetch('/api/cart');
+        const [cart, profile, wallet, activeCoupons] = await Promise.all([
+            apiFetch('/api/cart'),
+            apiFetch('/api/users/profile').catch(() => null),
+            apiFetch('/api/wallet').catch(() => ({ balance: 0 })),
+            apiFetch('/api/coupons/active').catch(() => [])
+        ]);
+
         const items = Array.from(cart.cartItems || []).sort((a, b) => a.id - b.id);
         if (!items.length) {
-            showState(`<p>Your cart is empty.</p><a class="ct-btn primary" href="site.html">Browse gift cards</a>`);
+            showState(`<p>Your cart is empty.</p><a class="ct-btn primary" href="Catalog.html">Browse gift cards</a>`);
             return;
+        }
+
+        // Pre-fill digital delivery form from logged-in profile
+        if (profile) {
+            const fullName = ((profile.firstName || '') + ' ' + (profile.lastName || '')).trim();
+            const f = $('#ct-form').elements;
+            if (fullName && !f.recipientName.value) f.recipientName.value = fullName;
+            if (profile.email && !f.recipientEmail.value) f.recipientEmail.value = profile.email;
+            if (profile.mobile && !f.recipientPhone.value) f.recipientPhone.value = profile.mobile;
+        }
+
+        walletBalance = Number(wallet && wallet.balance) || 0;
+
+        // Render clickable active coupon chips
+        const chipsEl = $('#ct-promo-chips');
+        if (Array.isArray(activeCoupons) && activeCoupons.length) {
+            chipsEl.innerHTML = activeCoupons.map(c => {
+                const tag = c.discountType === 'FIXED'
+                    ? '-' + Math.round(c.discountValue / 1000) + 'k₫'
+                    : '-' + c.discountValue + '%';
+                return `<button type="button" class="ct-coupon-chip" data-code="${esc(c.code)}" title="${esc(c.description || '')}">${esc(c.code)} (${tag})</button>`;
+            }).join('');
+            chipsEl.addEventListener('click', e => {
+                const chip = e.target.closest('.ct-coupon-chip');
+                if (chip) applyCoupon(chip.dataset.code);
+            });
         }
 
         $('#ct-mini').innerHTML = items.map(i => `
             <div class="ct-mini">
-                <span><b>${esc((i.product && i.product.title) || 'Product')}</b>${i.size ? ' (' + esc(i.size) + ')' : ''} × ${i.quantity}</span>
+                <span><b>${esc((i.product && i.product.title) || 'Product')}</b>${i.size ? ' (' + esc(i.size) + ')' : ''} &times; ${i.quantity}</span>
                 <span>${money(lineTotal(i))}</span>
             </div>`).join('');
 
-        const original = items.reduce((s, i) => s + lineOriginal(i), 0);
-        const total = items.reduce((s, i) => s + lineTotal(i), 0);
-        $('#ct-orig').textContent = money(original);
-        $('#ct-save').textContent = money(original - total);
-        $('#ct-total').textContent = money(total);
+        baseOriginal = items.reduce((s, i) => s + lineOriginal(i), 0);
+        baseSubtotal = items.reduce((s, i) => s + lineTotal(i), 0);
+        updateSummaryUI();
 
         $('#ct-state').hidden = true;
         $('#ct-layout').hidden = false;
@@ -183,46 +337,56 @@ $('#ct-form').addEventListener('submit', async e => {
     const button = $('#ct-place');
     msg.textContent = '';
 
-    // field names match the backend Address: firstName, lastName, streetAddress, city, province, zipCode, mobile
-    const address = Object.fromEntries(new FormData(e.target));
-    for (const k in address) address[k] = address[k].trim();
+    const data = Object.fromEntries(new FormData(e.target));
+    const recipientName = String(data.recipientName || '').trim();
+    const recipientEmail = String(data.recipientEmail || '').trim();
+    const recipientPhone = String(data.recipientPhone || '').trim();
+    const giftNote = String(data.giftNote || '').trim();
 
-    if (Object.values(address).some(v => !v)) {
-        msg.textContent = 'Please fill in every field.';
+    if (!recipientName || !recipientEmail || !recipientPhone) {
+        msg.textContent = 'Please fill in Recipient name, Delivery email, and Phone / Zalo.';
+        return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
+        msg.textContent = 'Please enter a valid delivery email address.';
         return;
     }
 
-    const method = (document.querySelector('input[name="paymentMethod"]:checked') || {}).value || 'COD';
+    const method = (document.querySelector('input[name="paymentMethod"]:checked') || {}).value || 'VIETQR';
+    const payload = {
+        recipientName,
+        recipientEmail,
+        recipientPhone,
+        giftNote: giftNote || null,
+        couponCode: appliedCoupon ? appliedCoupon.code : null
+    };
 
     button.disabled = true;
-    button.textContent = method === 'VNPAY' ? 'Redirecting to VNPay...' : 'Placing order...';
+    button.textContent = method === 'WALLET' ? 'Processing Wallet Payment...' : 'Preparing QR Payment...';
     let order = null;
     try {
-        // 1) create the order (both methods)
-        order = await apiFetch('/api/orders', { method: 'POST', body: address });
+        // 1) Create the digital order
+        order = await apiFetch('/api/orders', { method: 'POST', body: payload });
+        const orderId = order && order.id;
+        if (!orderId) throw new Error('The order was created but the server did not return its id.');
 
-        if (method === 'COD') {
-            location.href = 'Orders.html';
+        // 2a) Instant Store Wallet checkout
+        if (method === 'WALLET') {
+            await apiFetch('/api/payment/pay-with-wallet?orderId=' + encodeURIComponent(orderId), { method: 'POST' });
+            window.location.href = 'payment-result.html?status=success&orderId=' + encodeURIComponent(orderId)
+                + '&message=' + encodeURIComponent('Paid with Store Wallet — your gift card code(s) are ready!');
             return;
         }
 
-        // 2) VNPay: ask the backend for the payment URL of this order
-        const orderId = order && order.id;
-        if (!orderId) throw new Error('The order was created but the server did not return its id.');
-        const result = await apiFetch('/api/payment/create-payment-url?orderId=' + encodeURIComponent(orderId));
-        const paymentUrl = typeof result === 'string'
-            ? result.trim()
-            : String((result && (result.paymentUrl || result.url || result.data)) || '').trim();
-        if (!/^https?:\/\//i.test(paymentUrl)) throw new Error('The server did not return a valid VNPay payment link.');
-
-        // 3) hand the user over to the VNPay gateway
-        window.location.href = paymentUrl;
+        // 2b) VietQR or MoMo QR payment screen
+        window.location.href = 'Payment.html?orderId=' + encodeURIComponent(orderId)
+            + '&channel=' + encodeURIComponent(method);
     } catch (err) {
-        msg.textContent = order && order.id && method === 'VNPAY'
-            ? 'Order #' + order.id + ' was created, but we could not open VNPay: ' + err.message + ' You can find it in My Orders.'
+        msg.textContent = order && order.id
+            ? 'Order #' + order.id + ' was created, but payment could not start: ' + err.message + ' You can finish paying in My Orders.'
             : err.message;
         button.disabled = false;
-        button.textContent = 'Place order';
+        updateSubmitLabel();
     }
 });
 

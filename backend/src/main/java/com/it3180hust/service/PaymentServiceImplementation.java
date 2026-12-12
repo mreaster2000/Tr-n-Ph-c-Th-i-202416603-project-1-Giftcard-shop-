@@ -155,6 +155,91 @@ public class PaymentServiceImplementation implements PaymentService {
                 signature.toLowerCase().getBytes(StandardCharsets.UTF_8));
     }
 
+    @Override
+    public Map<String, Object> createQrSession(Long orderId, String channel) throws Exception {
+        Order order = orderService.findOrderById(orderId);
+        String normalized = (channel == null || channel.isBlank())
+                ? "VIETQR"
+                : channel.trim().toUpperCase();
+        if (!normalized.equals("VIETQR") && !normalized.equals("MOMO") && !normalized.equals("VNPAY")) {
+            normalized = "VIETQR";
+        }
+
+        long amount = order.getTotalDiscountedPrice() != null && order.getTotalDiscountedPrice() > 0
+                ? order.getTotalDiscountedPrice()
+                : Math.round(order.getTotalPrice());
+
+        LocalDateTime baseTime = order.getCreatedAt() != null ? order.getCreatedAt() : LocalDateTime.now();
+        LocalDateTime expiresAt = baseTime.plusMinutes(15);
+        long remainingSeconds = Math.max(0, java.time.Duration.between(LocalDateTime.now(), expiresAt).getSeconds());
+
+        String memo = "GIFTCARD-ORDER-" + order.getId();
+        boolean isMomo = "MOMO".equals(normalized);
+        String bankName = isMomo ? "MoMo E-Wallet (Demo QR)" : "MB Bank — VietQR Napas 24/7 (Demo)";
+        String bankCode = isMomo ? "MOMO" : "MB";
+        String accountNumber = isMomo ? "0988 686 826" : "0988 6868 2026";
+        String accountName = "GIFTCARD SHOP DIGITAL VN";
+
+        // EMVCo-style QR payload string (scannable as a real QR matrix offline)
+        String qrPayload = buildEmvPayload(bankCode, accountNumber.replace(" ", ""), amount, memo);
+
+        String sig = hmacHex(mockKey, String.valueOf(order.getId()));
+        String confirmUrl = config.getBackendUrl() + "/api/payment/mock-callback?orderId=" + order.getId()
+                + "&channel=" + URLEncoder.encode(normalized, StandardCharsets.UTF_8)
+                + "&signature=" + sig;
+        String failUrl = config.getFrontendUrl() + "/payment-result.html?status=failed&orderId=" + order.getId()
+                + "&message=" + URLEncoder.encode("Payment cancelled by user", StandardCharsets.UTF_8);
+
+        Map<String, Object> session = new java.util.LinkedHashMap<>();
+        session.put("orderId", order.getId());
+        session.put("orderStatus", order.getOrderStatus());
+        session.put("channel", normalized);
+        session.put("amount", amount);
+        session.put("currency", "VND");
+        session.put("bankName", bankName);
+        session.put("bankCode", bankCode);
+        session.put("accountNumber", accountNumber);
+        session.put("accountName", accountName);
+        session.put("transferMemo", memo);
+        session.put("qrPayload", qrPayload);
+        session.put("expiresAt", expiresAt.toString());
+        session.put("remainingSeconds", remainingSeconds);
+        session.put("mode", config.isMockMode() ? "mock" : "vnpay");
+        session.put("confirmUrl", confirmUrl);
+        session.put("failUrl", failUrl);
+        session.put("recipientEmail", order.getRecipientEmail());
+        session.put("couponCode", order.getCouponCode());
+        session.put("couponDiscount", order.getCouponDiscount());
+        return session;
+    }
+
+    private static String buildEmvPayload(String bankCode, String accountNo, long amount, String memo) {
+        String raw = "000201010212"
+                + tlv("38", tlv("00", "A000000727") + tlv("01", tlv("00", bankCode) + tlv("01", accountNo)))
+                + "5303704"
+                + tlv("54", String.valueOf(amount))
+                + "5802VN"
+                + tlv("62", tlv("08", memo))
+                + "6304";
+        return raw + crc16Ccitt(raw);
+    }
+
+    private static String tlv(String tag, String value) {
+        return tag + String.format("%02d", value.length()) + value;
+    }
+
+    private static String crc16Ccitt(String input) {
+        int crc = 0xFFFF;
+        for (byte b : input.getBytes(StandardCharsets.UTF_8)) {
+            crc ^= (b & 0xFF) << 8;
+            for (int i = 0; i < 8; i++) {
+                crc = (crc & 0x8000) != 0 ? ((crc << 1) ^ 0x1021) : (crc << 1);
+                crc &= 0xFFFF;
+            }
+        }
+        return String.format("%04X", crc);
+    }
+
     private static String hmacHex(byte[] key, String data) throws Exception {
         Mac hmac = Mac.getInstance("HmacSHA512");
         hmac.init(new SecretKeySpec(key, "HmacSHA512"));

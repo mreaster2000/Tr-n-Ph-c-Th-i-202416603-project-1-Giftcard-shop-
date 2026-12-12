@@ -109,10 +109,16 @@ const imageFor = url => {
     return url.startsWith('product_images/') ? url : 'product_images/' + url;
 };
 
-/* ---------- order statuses ---------- */
-const STEPS = ['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED'];     // the happy path
+/* ---------- order statuses (digital delivery lifecycle) ---------- */
+const STEPS = ['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED'];
 const STATUSES = [...STEPS, 'CANCELLED'];
-const LABEL = { PENDING: 'Pending', CONFIRMED: 'Confirmed', SHIPPED: 'Shipped', DELIVERED: 'Delivered', CANCELLED: 'Cancelled' };
+const LABEL = {
+    PENDING: 'Pending Payment',
+    CONFIRMED: 'Paid & Issued',
+    SHIPPED: 'Fulfilled',
+    DELIVERED: 'Completed',
+    CANCELLED: 'Cancelled'
+};
 
 // the backend also uses PLACED / CREATED for "just ordered": treat them as PENDING
 const norm = s => {
@@ -172,7 +178,7 @@ function renderList() {
     $('#od-list').innerHTML = orders.map(o => `
         <button type="button" class="od-card${o.id === selected ? ' active' : ''}" data-id="${o.id}">
             <div class="od-card-top"><b>Order #${o.id}</b>${badge(o.orderStatus)}</div>
-            <div class="od-meta">${esc(fmt(o.orderDate || o.createdAt))} · ${o.totalItem || (o.orderItems || []).length} item(s)</div>
+            <div class="od-meta">${esc(fmt(o.orderDate || o.createdAt))} &middot; ${o.totalItem || (o.orderItems || []).length} item(s)</div>
             ${progress(o.orderStatus, false)}
             <div class="od-card-total">${money(orderTotal(o))}</div>
         </button>`).join('');
@@ -187,19 +193,34 @@ async function selectOrder(id) {
 
     try {
         const o = await apiFetch('/api/orders/' + id);
-        if (selected !== id) return;                      // the user already clicked another order
+        if (selected !== id) return;
 
         const a = o.shippingAddress || {};
-        const pay = o.paymentDetails || o.paymenDetails || {};                // (sic) that is how the backend spells it
+        const pay = o.paymentDetails || o.paymenDetails || {};
         const original = o.totalPrice || 0;
         const total = orderTotal(o);
+        const status = norm(o.orderStatus);
+
+        const recipientName = o.recipientName || ((a.firstName || '') + ' ' + (a.lastName || '')).trim() || '—';
+        const recipientEmail = o.recipientEmail || (o.user && o.user.email) || '';
+        const recipientPhone = o.recipientPhone || a.mobile || '';
+        const pendingActionsHtml = status === 'PENDING'
+            ? `<div class="od-pending-actions">
+                   <a class="ct-btn primary" href="Payment.html?orderId=${encodeURIComponent(o.id)}">Pay Now (QR)</a>
+                   <button type="button" class="ct-btn od-btn-cancel" data-cancel-order="${o.id}">Cancel Order</button>
+               </div>`
+            : `<div class="od-pending-actions">
+                   <a class="ct-btn" href="Profile.html">Open Key Vault &rarr;</a>
+               </div>`;
 
         box.innerHTML = `
             <div class="od-detail-head"><h3>Order #${o.id}</h3>${badge(o.orderStatus)}</div>
             ${progress(o.orderStatus, true)}
 
+            ${pendingActionsHtml}
+
             <div class="od-section">
-                <h4>Items</h4>
+                <h4>Digital Items &amp; Keys</h4>
                 ${(o.orderItems || []).map(i => {
                     const p = i.product || {};
                     const line = i.discountedPrice > 0 ? i.discountedPrice : (i.price || 0);
@@ -215,14 +236,14 @@ async function selectOrder(id) {
                                        <button type="button" class="od-copy-btn" data-copy="${esc(code)}">Copy</button>
                                    </div>`).join('')}
                            </div>`
-                        : (norm(o.orderStatus) === 'PENDING'
-                            ? `<p class="od-code-pending">Redemption code(s) will appear here once payment is confirmed.</p>`
+                        : (status === 'PENDING'
+                            ? `<p class="od-code-pending">Redemption code(s) unlock right after QR payment is confirmed.</p>`
                             : '');
                     return `
                     <div class="od-item-block">
                         <div class="od-line">
                             <img src="${esc(imageFor(p.imageUrl))}" alt="" onerror="this.onerror=null;this.src='product_images/testing.png'">
-                            <div>${esc(p.title || 'Product')}<small>${i.size ? esc(i.size) + ' · ' : ''}Qty ${i.quantity}</small></div>
+                            <div>${esc(p.title || 'Product')}<small>${i.size ? esc(i.size) + ' &middot; ' : ''}Qty ${i.quantity}</small></div>
                             <span>${money(line)}</span>
                         </div>
                         ${codesHtml}
@@ -231,20 +252,22 @@ async function selectOrder(id) {
             </div>
 
             <div class="od-section">
-                <h4>Shipping address</h4>
+                <h4>Digital Delivery</h4>
                 <div class="od-addr">
-                    ${esc(((a.firstName || '') + ' ' + (a.lastName || '')).trim() || '—')}<br>
-                    ${esc(a.streetAddress || '')}<br>
-                    ${esc([a.city, a.province, a.zipCode].filter(Boolean).join(', '))}<br>
-                    ${esc(a.mobile || '')}
+                    <strong>${esc(recipientName)}</strong><br>
+                    ${recipientEmail ? `Email: ${esc(recipientEmail)}<br>` : ''}
+                    ${recipientPhone ? `Phone / Zalo: ${esc(recipientPhone)}<br>` : ''}
+                    Delivery: Instant Electronic Code (0₫)
                 </div>
+                ${o.giftNote ? `<div class="od-note-box">Gift note: &ldquo;${esc(o.giftNote)}&rdquo;</div>` : ''}
             </div>
 
             <div class="od-section">
                 <div class="ct-row"><span>Placed on</span><span>${esc(fmt(o.orderDate || o.createdAt))}</span></div>
-                ${pay.status ? `<div class="ct-row"><span>Payment</span><span>${esc(pay.status)}</span></div>` : ''}
+                ${(pay.paymentMethod || pay.status) ? `<div class="ct-row"><span>Payment</span><span>${esc([pay.paymentMethod, pay.status].filter(Boolean).join(' · '))}</span></div>` : ''}
                 <div class="ct-row"><span>Original price</span><span>${money(original)}</span></div>
-                <div class="ct-row"><span>Discount</span><span>${money(Math.max(0, original - total))}</span></div>
+                ${o.couponCode ? `<div class="ct-row" style="color:#2dd4a7;"><span>Promo (${esc(o.couponCode)})</span><span>-${money(o.couponDiscount || 0)}</span></div>` : ''}
+                <div class="ct-row"><span>Total saved</span><span>${money(Math.max(0, original - total))}</span></div>
                 <div class="ct-row ct-total"><span>Total</span><span>${money(total)}</span></div>
             </div>`;
     } catch (err) {
@@ -258,6 +281,26 @@ $('#od-list').addEventListener('click', e => {
 });
 
 $('#od-detail').addEventListener('click', async e => {
+    const cancelBtn = e.target.closest('[data-cancel-order]');
+    if (cancelBtn) {
+        const orderId = Number(cancelBtn.dataset.cancelOrder);
+        if (!confirm('Cancel pending Order #' + orderId + '? Reserved stock will be returned.')) return;
+        cancelBtn.disabled = true;
+        cancelBtn.textContent = 'Cancelling...';
+        try {
+            await apiFetch('/api/orders/' + orderId + '/cancel', { method: 'PUT' });
+            orders = await apiFetch('/api/orders/user');
+            orders.sort((a, b) => b.id - a.id);
+            renderDash();
+            selectOrder(orderId);
+        } catch (err) {
+            alert('Could not cancel order: ' + err.message);
+            cancelBtn.disabled = false;
+            cancelBtn.textContent = 'Cancel Order';
+        }
+        return;
+    }
+
     const btn = e.target.closest('.od-copy-btn');
     if (!btn) return;
     const code = btn.dataset.copy || '';

@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "Gift Card Shop API",
-    "description": "Full demo flow for the gift card shop backend.\n\n1. Start backend (demo profile).\n2. Run the folders in order (or use Collection Runner).\n\nTokens are saved automatically by the login requests.",
+    "name": "Gift Card Shop V2 API",
+    "description": "Full V2 digital gift card storefront demo flow.\n\n1. Start backend (run-demo.bat for H2 OR run-dev.bat for MySQL).\n2. Click Run Collection to execute Auth -> Catalog -> Cart & Digital Checkout -> V2 Coupons/Wallet/Wishlist/QR -> Admin -> Security Checks.\n\nTokens and IDs are saved automatically by test scripts.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -27,6 +27,14 @@
     },
     {
       "key": "payment_url",
+      "value": ""
+    },
+    {
+      "key": "wallet_order_id",
+      "value": ""
+    },
+    {
+      "key": "qr_confirm_url",
       "value": ""
     }
   ],
@@ -348,6 +356,134 @@
               }
             }
           ]
+        },
+        {
+          "name": "Filter catalog (Vouchers, sorted)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/products?category=Vouchers&sort=price_low&pageNumber=0&pageSize=12",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "Vouchers"
+                },
+                {
+                  "key": "sort",
+                  "value": "price_low"
+                },
+                {
+                  "key": "pageNumber",
+                  "value": "0"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "12"
+                }
+              ]
+            },
+            "description": "V2 server-side category & sort filtering.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test('returns vouchers', () => pm.expect(pm.response.json().totalElements).to.be.at.least(9));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Active promo coupons",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/coupons/active",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "coupons",
+                "active"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test('has seeded promos', () => pm.expect(pm.response.json().length).to.be.at.least(3));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Validate coupon (WELCOME10)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/coupons/validate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "coupons",
+                "validate"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"WELCOME10\",\n  \"subtotal\": 500000\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test('10% discount calculated', () => pm.expect(pm.response.json().discountAmount).to.eql(50000));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -443,7 +579,7 @@
           ]
         },
         {
-          "name": "Create order",
+          "name": "Create digital order (with WELCOME10)",
           "request": {
             "method": "POST",
             "header": [
@@ -475,7 +611,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Demo\",\n  \"lastName\": \"User\",\n  \"streetAddress\": \"1 Dai Co Viet\",\n  \"city\": \"Ha Noi\",\n  \"state\": \"Ha Noi\",\n  \"zipCode\": \"100000\",\n  \"mobile\": \"0912345678\"\n}"
+              "raw": "{\n  \"recipientName\": \"Demo Buyer\",\n  \"recipientEmail\": \"user@giftcard.com\",\n  \"recipientPhone\": \"0912345678\",\n  \"giftNote\": \"Testing digital checkout from Postman!\",\n  \"couponCode\": \"WELCOME10\"\n}"
             }
           },
           "event": [
@@ -485,7 +621,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));",
-                  "pm.collectionVariables.set('order_id', pm.response.json().id);"
+                  "const o = pm.response.json();",
+                  "pm.collectionVariables.set('order_id', o.id);",
+                  "pm.test('digital delivery + coupon applied', () => { pm.expect(o.deliveryType).to.eql('INSTANT_DIGITAL'); pm.expect(o.couponCode).to.eql('WELCOME10'); });"
                 ]
               }
             }
@@ -534,6 +672,59 @@
                   "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));",
                   "pm.collectionVariables.set('payment_url', pm.response.text());",
                   "// In demo (mock) mode, open this URL in a browser to complete payment."
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create VietQR payment session",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/payment/qr-session?orderId={{order_id}}&channel=VIETQR",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "qr-session"
+              ],
+              "query": [
+                {
+                  "key": "orderId",
+                  "value": "{{order_id}}"
+                },
+                {
+                  "key": "channel",
+                  "value": "VIETQR"
+                }
+              ]
+            },
+            "description": "Returns bank info, EMVCo QR payload, 15-min expiry, and HMAC-signed confirmUrl.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_jwt}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "const d = pm.response.json();",
+                  "pm.test('has EMVCo QR payload & memo', () => { pm.expect(d.qrPayload).to.be.a('string').and.not.empty; pm.expect(d.transferMemo).to.include('GIFTCARD-ORDER-'); });",
+                  "pm.collectionVariables.set('qr_confirm_url', d.confirmUrl);"
                 ]
               }
             }
@@ -752,6 +943,369 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3b. Wallet & Wishlist (user)",
+      "item": [
+        {
+          "name": "Get Store Wallet summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/wallet",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "wallet"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_jwt}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test('has VND balance', () => pm.expect(pm.response.json().balance).to.be.a('number'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Top up Store Wallet (+200,000 VND via VietQR)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/wallet/topup",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "wallet",
+                "topup"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_jwt}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 200000,\n  \"channel\": \"VIETQR\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test('balance credited', () => pm.expect(pm.response.json().balance).to.be.at.least(200000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add product to Wishlist",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/wishlist/{{product_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "wishlist",
+                "{{product_id}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_jwt}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test('favorited=true', () => pm.expect(pm.response.json().favorited).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Wishlist",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/wishlist",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "wishlist"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_jwt}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test('wishlist not empty', () => pm.expect(pm.response.json().length).to.be.at.least(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remove product from Wishlist",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/wishlist/{{product_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "wishlist",
+                "{{product_id}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_jwt}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test('favorited=false', () => pm.expect(pm.response.json().favorited).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add item for 1-click Wallet checkout",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cart/add",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "add"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_jwt}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{product_id}}\",\n  \"size\": \"200.000 VND\",\n  \"quantity\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create order for Wallet checkout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_jwt}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipientName\": \"Wallet Buyer\",\n  \"recipientEmail\": \"user@giftcard.com\",\n  \"recipientPhone\": \"0912345678\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('wallet_order_id', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay order instantly with Store Wallet",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/payment/pay-with-wallet?orderId={{wallet_order_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "pay-with-wallet"
+              ],
+              "query": [
+                {
+                  "key": "orderId",
+                  "value": "{{wallet_order_id}}"
+                }
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_jwt}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "const o = pm.response.json();",
+                  "pm.test('order CONFIRMED + code issued', () => { pm.expect(o.orderStatus).to.eql('CONFIRMED'); pm.expect(o.orderItems[0].redemptionCodes).to.be.an('array').that.is.not.empty; });"
                 ]
               }
             }
@@ -1088,6 +1642,47 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List all coupons (admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/coupons",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "coupons"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_jwt}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test('coupons list returned', () => pm.expect(pm.response.json()).to.be.an('array').that.is.not.empty);"
                 ]
               }
             }

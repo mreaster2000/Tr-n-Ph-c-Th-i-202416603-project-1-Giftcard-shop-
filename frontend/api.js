@@ -149,9 +149,53 @@
         if (!actions || !avatar || actions.dataset.authNavReady === 'true') return;
         actions.dataset.authNavReady = 'true';
 
+        // Ensure every page navbar has Catalog & Guide links cleanly
+        const navUl = document.querySelector('.navbar nav ul');
+        if (navUl) {
+            if (!navUl.querySelector('a[href*="Catalog.html"]')) {
+                const homeLi = navUl.querySelector('li');
+                const catLi = document.createElement('li');
+                catLi.innerHTML = `<a href="${ROOT}Catalog.html">Catalog</a>`;
+                if (homeLi) homeLi.after(catLi); else navUl.prepend(catLi);
+            }
+            if (!navUl.querySelector('a[href*="Guide.html"]')) {
+                const adminLink = navUl.querySelector('a[href$="Admin.html"], a[href$="admin.html"]');
+                const guideLi = document.createElement('li');
+                guideLi.innerHTML = `<a href="${ROOT}Guide.html">Guide</a>`;
+                if (adminLink && adminLink.closest('li')) {
+                    adminLink.closest('li').before(guideLi);
+                } else {
+                    navUl.appendChild(guideLi);
+                }
+            }
+        }
+
         const cartButton = document.querySelector('.icon-btn[aria-label="Cart"]');
         if (cartButton) {
+            cartButton.title = 'Shopping Cart';
             cartButton.addEventListener('click', () => { window.location.href = ROOT + 'Cart.html'; });
+        }
+
+        const balanceButton = document.querySelector('.icon-btn[aria-label="Balance"]');
+        if (balanceButton) {
+            balanceButton.title = 'Store Wallet & Top-Up';
+            balanceButton.addEventListener('click', () => { window.location.href = ROOT + 'Wallet.html'; });
+        }
+
+        // Wire search box Enter -> Catalog.html?q=... on pages without custom live search
+        const searchInput = document.querySelector('.search-box input');
+        if (searchInput && !searchInput.dataset.searchWired) {
+            searchInput.dataset.searchWired = 'true';
+            searchInput.addEventListener('keydown', e => {
+                if (e.key === 'Enter') {
+                    const q = searchInput.value.trim();
+                    const isCatalog = /Catalog\.html$/i.test(window.location.pathname);
+                    if (!isCatalog) {
+                        e.preventDefault();
+                        window.location.href = ROOT + 'Catalog.html' + (q ? '?q=' + encodeURIComponent(q) : '');
+                    }
+                }
+            });
         }
 
         if (!Auth.isAdmin()) {
@@ -165,21 +209,29 @@
             const style = document.createElement('style');
             style.id = 'shared-auth-nav-style';
             style.textContent = `
-                .nav-user{color:#e6e4ff;font-size:14px;white-space:nowrap;}
-                .nav-logout{padding:8px 16px;border:1px solid rgba(255,255,255,.35);border-radius:30px;
-                    background:transparent;color:#fff;font-family:inherit;font-size:13px;cursor:pointer;}
+                .nav-wallet-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+                    background:rgba(255,193,7,.14);border:1px solid rgba(255,193,7,.35);color:#ffd54f;
+                    font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;transition:background .2s;}
+                .nav-wallet-chip:hover{background:rgba(255,193,7,.26);color:#fff;}
+                .nav-user{color:#e6e4ff;font-size:13px;white-space:nowrap;text-decoration:none;transition:color .2s;}
+                .nav-user:hover{color:#ff523b;}
+                .nav-logout{padding:7px 14px;border:1px solid rgba(255,255,255,.35);border-radius:30px;
+                    background:transparent;color:#fff;font-family:inherit;font-size:12px;cursor:pointer;transition:all .2s;}
                 .nav-logout:hover{background:#ff523b;border-color:#ff523b;}`;
             document.head.appendChild(style);
         }
 
         if (!Auth.isLoggedIn()) {
+            avatar.title = 'Log in / Sign up';
             avatar.addEventListener('click', () => { window.location.href = ROOT + 'Auth.html'; });
             return;
         }
 
-        const label = document.createElement('span');
+        const label = document.createElement('a');
         label.className = 'nav-user';
-        label.textContent = 'Hi, ' + (Auth.emailFromToken() || 'there');
+        label.href = ROOT + 'Profile.html';
+        label.title = 'My Profile, Gift Card Vault & Wishlist';
+        label.textContent = (Auth.emailFromToken() || 'Account').split('@')[0];
 
         const logout = document.createElement('button');
         logout.type = 'button';
@@ -191,10 +243,22 @@
         });
 
         avatar.after(label, logout);
-        avatar.setAttribute('aria-label', 'Profile (logged in)');
-        avatar.addEventListener('click', event => event.preventDefault());
+        avatar.setAttribute('aria-label', 'My Profile & Vault');
+        avatar.title = 'My Profile & Gift Card Vault';
+        avatar.addEventListener('click', () => { window.location.href = ROOT + 'Profile.html'; });
 
-        // The JWT carries the email. Avoid the currently mismatched /api/users/profile route.
+        // Show live wallet balance pill next to Balance icon
+        if (balanceButton) {
+            apiFetch('/api/wallet').then(w => {
+                if (!w || typeof w.balance !== 'number') return;
+                const chip = document.createElement('a');
+                chip.className = 'nav-wallet-chip';
+                chip.href = ROOT + 'Wallet.html';
+                chip.title = 'Store Wallet Balance — click to top up';
+                chip.textContent = new Intl.NumberFormat('vi-VN').format(w.balance) + '₫';
+                balanceButton.replaceWith(chip);
+            }).catch(() => { /* keep coin button */ });
+        }
     }
 
     if (document.readyState === 'loading') {
