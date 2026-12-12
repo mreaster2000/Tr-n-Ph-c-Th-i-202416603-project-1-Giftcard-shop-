@@ -7,7 +7,7 @@ public class Size {
     private String name;
     private int quantity;
 
-    Size(){
+    public Size(){
         name = "noname";
         quantity = 0;
     }
