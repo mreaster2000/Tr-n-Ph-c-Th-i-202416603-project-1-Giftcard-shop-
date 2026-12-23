@@ -1,0 +1,123 @@
+\chapter{Kiểm thử chương trình}
+
+\section{Kiểm thử chức năng hộp đen}
+
+Để kiểm chứng các chức năng chính và các điều kiện biên trước khi hoàn thiện đồ án, em xây dựng bộ 18 kịch bản kiểm thử hộp đen trải rộng trên cả giao diện web và REST API (Bảng~\ref{tab:blackbox-tests}). Đối với các ca kiểm thử dữ liệu không hợp lệ hoặc truy cập trái phép (test âm), kết quả được đánh giá là \textbf{Đạt} khi hệ thống chặn đúng yêu cầu và trả về đúng mã trạng thái HTTP cùng thông báo lỗi mong đợi.
+
+{\small
+\begin{longtable}{|p{1.0cm}|p{2.9cm}|p{4.4cm}|p{4.6cm}|p{1.2cm}|}
+\caption{Bảng kịch bản kiểm thử hộp đen theo nhóm chức năng và bảo mật} \label{tab:blackbox-tests} \\
+\hline
+\textbf{Mã} & \textbf{Chức năng} & \textbf{Dữ liệu \& Thao tác đầu vào} & \textbf{Kết quả mong đợi \& Thực tế} & \textbf{KQ} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Mã} & \textbf{Chức năng} & \textbf{Dữ liệu \& Thao tác đầu vào} & \textbf{Kết quả mong đợi \& Thực tế} & \textbf{KQ} \\
+\hline
+\endhead
+TC01 & Đăng ký an toàn & Gửi \texttt{POST /\allowbreak auth/\allowbreak signup} với email mới kèm \texttt{"role":"ROLE\_\allowbreak ADMIN"} & Trả \texttt{201 Created}; CSDL lưu \texttt{ROLE\_\allowbreak USER}, gọi API Admin bị chặn \texttt{403}. & Đạt \\
+\hline
+TC02 & Đăng ký trùng email & Gửi \texttt{POST /\allowbreak auth/\allowbreak signup} với email \texttt{user@giftcard.com} & Chặn đăng ký, trả \texttt{400 Bad Request} kèm thông báo email đã tồn tại. & Đạt \\
+\hline
+TC03 & Đăng nhập sai mật khẩu & Gửi \texttt{POST /\allowbreak auth/\allowbreak login} với mật khẩu không khớp & Từ chối đăng nhập, trả \texttt{401 Unauthorized}. & Đạt \\
+\hline
+TC04 & Cập nhật hồ sơ & Đăng nhập khách hàng, sửa họ tên và SĐT tại \texttt{Profile.html} (\texttt{PUT /\allowbreak api/\allowbreak users/\allowbreak profile}) & Lưu thay đổi vào bảng \texttt{users} và giữ nguyên khi tải lại trang. & Đạt \\
+\hline
+TC05 & Tìm kiếm \& lọc danh mục & Vào \texttt{Catalog.html}, lọc nhóm \textit{Vouchers} và tìm từ khóa \texttt{steam} & Trả đúng danh sách thẻ khớp danh mục/từ khóa, phân trang chính xác. & Đạt \\
+\hline
+TC06 & Thêm giỏ hàng số lượng $\le 0$ & Gửi \texttt{PUT /\allowbreak api/\allowbreak cart/\allowbreak add} hoặc cập nhật dòng giỏ hàng với \texttt{quantity = 0} & Hệ thống chặn, trả \texttt{400 Bad Request}, không lưu số lượng âm/0. & Đạt \\
+\hline
+TC07 & Lưu/bỏ Wishlist & Bấm biểu tượng tim 2 lần liên tiếp trên cùng sản phẩm, sau đó bỏ thích & Không phát sinh bản ghi trùng (nhờ ràng buộc \texttt{UQ}), xóa sạch khi bỏ thích. & Đạt \\
+\hline
+TC08 & Kiểm tra mã Coupon & Thử \texttt{WELCOME10} cho đơn $\ge 100.000$đ và thử \texttt{GAMER50K} cho đơn 150.000đ & \texttt{WELCOME10} giảm đúng 10\%; \texttt{GAMER50K} báo lỗi chưa đủ đơn tối thiểu 300.000đ. & Đạt \\
+\hline
+TC09 & Tạo đơn hàng Digital & Điền email nhận mã, áp \texttt{WELCOME10}, gửi \texttt{POST /\allowbreak api/\allowbreak orders} & Tạo đơn \texttt{PENDING}, tăng \texttt{reserved\_\allowbreak quantity}, chưa lộ mã thẻ, làm rỗng giỏ. & Đạt \\
+\hline
+TC10 & Tranh chấp kho cuối & 2 luồng đồng thời đặt mua sản phẩm có \texttt{quantity = 1} & Luồng 1 thành công; luồng 2 gặp \texttt{Optimistic\-Locking\-Failure\-Exception} (\texttt{409 Conflict}). & Đạt \\
+\hline
+TC11 & Sinh phiên VietQR/MoMo & Mở \texttt{Payment.html} cho đơn \texttt{PENDING} & Trả chuỗi EMVCo CRC-16, \texttt{qr.js} vẽ mã QR SVG và chạy đếm ngược 15 phút. & Đạt \\
+\hline
+TC12 & Callback sai chữ ký & Gửi \texttt{GET /\allowbreak api/\allowbreak payment/\allowbreak mock-\allowbreak callback} với \texttt{signature} giả mạo & Từ chối xác nhận, đơn vẫn ở \texttt{PENDING}, không sinh mã thẻ. & Đạt \\
+\hline
+TC13 & Callback đúng chữ ký & Gửi \texttt{mock-\allowbreak callback} đúng chữ ký HMAC-SHA512 & Chuyển đơn sang \texttt{CONFIRMED}, trừ \texttt{physical\_\allowbreak quantity}, cấp mã vào \texttt{delivered\_\allowbreak codes}. & Đạt \\
+\hline
+TC14 & Nạp \& thanh toán Ví & Nạp +200.000đ vào ví rồi thanh toán 1 chạm qua \texttt{POST /\allowbreak api/\allowbreak payment/\allowbreak pay-\allowbreak with-\allowbreak wallet} & Cập nhật đúng \texttt{users.balance}, ghi \texttt{wallet\_\allowbreak transaction}, mở khóa mã ngay. & Đạt \\
+\hline
+TC15 & Thanh toán đơn 0 VND & Áp mã giảm 100\% còn 0đ và xác nhận thanh toán & Đơn được chốt \texttt{CONFIRMED} và cấp mã bình thường, không lỗi chia/trừ 0. & Đạt \\
+\hline
+TC16 & Hủy đơn \& xác nhận lại & Khách tự hủy đơn \texttt{PENDING}, sau đó Admin gọi xác nhận đơn đó & Hủy đơn hoàn kho thành công; xác nhận lại đơn đã hủy bị chặn (\texttt{400}). & Đạt \\
+\hline
+TC17 & Bảo vệ xóa sản phẩm & Admin thử xóa sản phẩm đã từng nằm trong \texttt{order\_\allowbreak item} & Trả \texttt{400 Bad Request} giữ toàn vẹn khóa ngoại; cho phép xóa sản phẩm chưa có đơn. & Đạt \\
+\hline
+TC18 & Admin Analytics \& CRUD & Đăng nhập \texttt{admin@giftcard.com}, xem Dashboard và sửa giá sản phẩm & Hiển thị đúng tổng doanh thu, biểu đồ tháng, Top 5; sửa sản phẩm không lỗi \texttt{skus}. & Đạt \\
+\hline
+\end{longtable}
+}
+
+\section{Kết quả kiểm thử tự động JUnit 5, Postman/Newman và Smoke Test}
+
+\subsection{Bộ kiểm thử đơn vị và tích hợp JUnit 5}
+
+Mã nguồn Backend đi kèm 7 lớp kiểm thử tự động trong \texttt{backend/\allowbreak src/\allowbreak test/\allowbreak java}, chạy qua lệnh \texttt{./\allowbreak mvnw test} trên profile \texttt{test} (H2 In-Memory với rollback giao dịch). Kết quả thực thi đạt \textbf{24/24 ca kiểm thử thành công (0 Failed, 0 Errors, 0 Skipped)}, chi tiết ở Bảng~\ref{tab:junit-results}.
+
+\begin{table}[H]
+\centering
+\caption{Tổng hợp kết quả chạy bộ kiểm thử tự động JUnit 5}
+\label{tab:junit-results}
+\small
+\begin{tabular}{|p{4.8cm}|c|p{7.8cm}|}
+\hline
+\textbf{Lớp kiểm thử} & \textbf{Số ca} & \textbf{Nội dung kiểm chứng chính} \\
+\hline
+\texttt{Ecommerce\-ApplicationTests} & 2 & Khởi động ngữ cảnh Spring Boot và kiểm chứng tranh chấp đồng thời ném \texttt{Optimistic\-Locking\-Failure\-Exception} nhờ \texttt{@Version}. \\
+\hline
+\texttt{SecurityAnd\-EdgeCaseTest} & 6 & Ép \texttt{ROLE\_\allowbreak USER} khi đăng ký; mã lỗi \texttt{400} cho \texttt{UserException}; cấm xác nhận đơn \texttt{CANCELLED}; chặn giỏ hàng số lượng $\le 0$; tự tính \texttt{discountPercent} \& chặn xóa sản phẩm đã bán; xử lý đơn 0 VND. \\
+\hline
+\texttt{V2FeaturesTest} & 5 & Kiểm tra Coupon đơn tối thiểu, sinh phiên QR EMVCo, nạp \& chi tiêu Ví Store, Wishlist không trùng, tìm kiếm \& lọc danh mục cha/con. \\
+\hline
+\texttt{GiftCardDeliveryTest} & 5 & Xác nhận chưa cấp mã khi \texttt{PENDING}, cấp đúng định dạng mã theo thương hiệu khi thanh toán, chống cấp lặp nếu callback gọi lại. \\
+\hline
+\texttt{OrderInventory\-ReservationTest} & 4 & Giữ chỗ \texttt{reservedQuantity} khi đặt đơn, trừ \texttt{physicalQuantity} khi giao/thanh toán và hoàn kho khi hủy đơn. \\
+\hline
+\texttt{ProductUpdateTest} & 1 & Kiểm thử hồi quy lỗi \texttt{orphanRemoval} trên \texttt{Product.skus} khi Admin cập nhật thông tin sản phẩm. \\
+\hline
+\texttt{AdminAnalytics\-RepositoryTest} & 1 & Kiểm chứng các câu truy vấn tổng doanh thu, đếm đơn thành công/hủy và danh sách Top sản phẩm bán chạy. \\
+\hline
+\textbf{Tổng cộng} & \textbf{24} & \textbf{24 Passed, 0 Failed, 0 Errors, 0 Skipped.} \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Kiểm thử API tự động bằng Newman / Postman và kịch bản Smoke Test}
+
+Song song với kiểm thử tầng Java, em xây dựng hai bộ kiểm thử hộp đen chạy trực tiếp vào máy chủ đang hoạt động trên cổng \texttt{5432}:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Bộ sưu tập Postman (\texttt{postman/\allowbreak GiftcardShop.postman\_\allowbreak collection.json}):} Thực thi tự động bằng Newman CLI gồm \textbf{42 yêu cầu HTTP} và \textbf{57 câu lệnh kiểm tra (assertions)} bao phủ 6 nhóm API (Auth, Catalog, Cart \& Checkout, Wallet \& Wishlist, Admin, Security). Kết quả đạt \textbf{42/42 request và 57/57 assertions PASS}, không có lỗi, thời gian phản hồi trung bình 43 ms.
+    \item \textbf{Kịch bản kiểm thử luồng đầy đủ (\texttt{scripts/\allowbreak smoke-\allowbreak test.sh}):} Chạy tuần tự 28 bước bằng \texttt{curl} từ gọi trang chủ, đăng nhập khách hàng/quản trị, thao tác Wishlist, nạp ví, đặt đơn áp mã \texttt{WELCOME10}, lấy phiên QR, kích hoạt callback ký HMAC, xác nhận mã thẻ đã cấp, kiểm tra Admin Analytics và xác nhận tài liệu \texttt{/v3/\allowbreak api-\allowbreak docs}. Toàn bộ 28/28 bước đều trả về trạng thái \texttt{[OK]}.
+\end{itemize}
+
+\section{Kiểm thử phi chức năng}
+
+Bảng~\ref{tab:nfr-tests} tổng hợp kết quả đánh giá các yêu cầu phi chức năng chính của hệ thống.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả kiểm thử phi chức năng}
+\label{tab:nfr-tests}
+\small
+\begin{tabular}{|p{3.0cm}|p{4.6cm}|p{5.5cm}|p{1.2cm}|}
+\hline
+\textbf{Tiêu chí} & \textbf{Cách thức kiểm thử} & \textbf{Kết quả ghi nhận} & \textbf{KQ} \\
+\hline
+Phân quyền RBAC & Gửi yêu cầu tới \texttt{/api/\allowbreak cart} (không JWT) và \texttt{/api/\allowbreak admin/\allowbreak products/\allowbreak all} (JWT \texttt{ROLE\_\allowbreak USER}) & Trả đúng \texttt{401 Unauthorized} khi thiếu token và \texttt{403 Forbidden} khi không đủ quyền Admin. & Đạt \\
+\hline
+Kiểm soát đồng thời & Chạy 2 luồng cập nhật cùng bản ghi sản phẩm có \texttt{quantity = 1} trong \texttt{Ecommerce\-ApplicationTests} & Chỉ 1 giao dịch thành công, giao dịch còn lại bị Hibernate từ chối do sai lệch \texttt{@Version} (\texttt{409}). & Đạt \\
+\hline
+Chống giả mạo thanh toán & Thay đổi \texttt{orderId} hoặc cắt bớt chuỗi \texttt{signature} trên \texttt{/api/\allowbreak payment/\allowbreak mock-\allowbreak callback} & \texttt{isValidMockSignature} trả \texttt{false}, từ chối xác nhận đơn và không cấp mã. & Đạt \\
+\hline
+Hiệu năng phản hồi API & Đo thời gian phản hồi trung bình trên 42 request qua Newman CLI (môi trường cục bộ) & Thời gian phản hồi trung bình 43 ms; các truy vấn danh mục có phân trang và chỉ mục DB. & Đạt \\
+\hline
+Tương thích trình duyệt & Kiểm tra hiển thị 13 trang HTML trên Chrome/Edge (màn hình desktop và thu nhỏ mobile) & Toàn bộ ảnh sản phẩm tải sạch (0 lỗi 404, 0 lỗi Console JS), bố cục co giãn ổn định. & Đạt \\
+\hline
+\end{tabular}
+\end{table}

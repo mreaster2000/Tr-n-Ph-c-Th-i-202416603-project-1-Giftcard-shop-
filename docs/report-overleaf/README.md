@@ -1,21 +1,24 @@
-# Gift Card Shop V2 — Báo cáo LaTeX (Overleaf-Ready)
+# Báo cáo Project I — Website Cửa hàng Thẻ quà tặng và E-Voucher (LaTeX / Overleaf)
 
-## Cách mở và chỉnh sửa nhanh trên Overleaf
+## Cách mở nhanh trên Overleaf (khuyên dùng)
 
-1. Tải file đóng gói sẵn `docs/GiftCardShop_Report_Overleaf.zip` (hoặc nén toàn bộ thư mục `docs/report-overleaf/`).
-2. Đăng nhập [Overleaf](https://www.overleaf.com/) → chọn **New Project** → **Upload Project** → chọn file `.zip`.
-3. Kiểm tra **Menu → Compiler**: chọn **`pdfLaTeX`** (mặc định của Overleaf) và **Main document**: **`main.tex`**.
-4. Mở **`main.tex`** và điền thông tin cá nhân ngay ở đầu file (dòng 6–18):
-   - `\svhoten` (đã điền sẵn `TRẦN PHÚC THÁI`)
-   - `\svmssv` (đã điền sẵn `202416603`)
-   - `\svemail`, `\malop`, `\gvhd`, `\chuongtrinh`
-5. Nhấn **Recompile** để xuất file PDF báo cáo hoàn chỉnh.
+1. Tải tệp `docs/GiftCardShop_Report_Overleaf.zip` (**không giải nén**).
+2. Trên [Overleaf](https://www.overleaf.com/), chọn **New Project** -> **Upload Project** -> chọn tệp `.zip`.
+3. Kiểm tra **Menu -> Compiler** là **`pdfLaTeX`** và **Main document** là **`main.tex`**.
+4. Mở **`main.tex`** và điền thông tin cá nhân ở đầu tệp (dòng 15--17): `\malop`, `\gvhd`, `\chuongtrinh`.
+5. Nhấn **Recompile** để xuất tệp PDF báo cáo.
 
-## Cấu trúc thư mục
+## Cấu trúc thư mục (7 chương chuẩn HUST)
 
-- `main.tex` — File chính khai báo biến thông tin sinh viên và ghép các chương.
-- `preamble.tex` — Cấu hình phông chữ tiếng Việt (`T5`, `babel[vietnamese]`), căn lề chuẩn HUST, `listings`, `booktabs`, `longtable`.
-- `chapters/cover.tex` — Trang bìa chuẩn Đại học Bách khoa Hà Nội.
-- `chapters/chap1.tex` .. `chapters/chap5.tex` — 5 chương nội dung báo cáo đầy đủ.
-- `chapters/refs.tex` — Tài liệu tham khảo.
-- `figures/` — 18 hình ảnh chất lượng cao gồm 11 ảnh chụp màn hình thực tế từ hệ thống V2, 6 sơ đồ kiến trúc/UML/ERD tiếng Việt và logo HUST.
+- `main.tex` — Tệp chính khai báo thông tin sinh viên và ghép toàn bộ 7 chương + phụ lục.
+- `preamble.tex` — Cấu hình tiếng Việt (`T5`, `babel[vietnamese]`), phông `mathptmx` (Times), căn lề chuẩn HUST, bảng lưới đen trắng.
+- `chapters/cover.tex` — Trang bìa chuẩn Trường CNTT&TT, ĐHBK Hà Nội.
+- `chapters/chap1.tex` — Chương 1: Khảo sát bài toán (Mô tả, Khảo sát, IPO, BFD, Kế hoạch & Rủi ro).
+- `chapters/chap2.tex` — Chương 2: Đặc tả yêu cầu (Tác nhân, 16 Use Case, Đặc tả chi tiết, Phi chức năng).
+- `chapters/chap3.tex` — Chương 3: Phân tích yêu cầu (BCE, Activity, Sequence, Lớp miền, ERD 16 bảng).
+- `chapters/chap4.tex` — Chương 4: Thiết kế chương trình (Kiến trúc, Máy trạng thái, Data Dictionary, Package, Chi tiết lớp, Giao diện).
+- `chapters/chap5.tex` — Chương 5: Xây dựng chương trình minh họa (Công cụ, Thống kê mã nguồn, Đoạn mã gốc, Ảnh giao diện thật).
+- `chapters/chap6.tex` — Chương 6: Kiểm thử chương trình (18 ca hộp đen, 24 test JUnit, 42 request Postman/Newman, Phi chức năng).
+- `chapters/chap7.tex` — Chương 7: Hướng dẫn cài đặt và sử dụng (H2 Demo, Docker Compose MySQL, Render/Vercel, Luồng Khách hàng & Admin).
+- `chapters/conclusion.tex`, `chapters/refs.tex`, `chapters/appendix.tex` — Kết luận, Tài liệu tham khảo và Phụ lục A & B.
+- `figures/` — 10 sơ đồ UML/Draw.io phong cách đơn sắc + 11 ảnh chụp giao diện thực tế + logo HUST.

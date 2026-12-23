@@ -1,111 +1,345 @@
-\chapter{Giao diện Hệ thống và Kết quả Triển khai}
+\chapter{Thiết kế chương trình}
 
-\section{Giao diện Phân hệ Khách hàng (Digital Storefront V2)}
+\section{Thiết kế kiến trúc tổng thể và Máy trạng thái đơn hàng}
 
-Giao diện người dùng của Gift Card Shop V2 được thiết kế theo phong cách tối giản, tương phản cao phù hợp với thị trường sản phẩm giải trí số, cung cấp trải nghiệm liên mạch từ khâu tìm kiếm thẻ đến khi nhận mã kích hoạt.
+\subsection{Kiến trúc phân tầng Client--Server RESTful}
 
-\subsection{Trang chủ, Flash Sale và Đăng nhập}
-
-Trang chủ (\texttt{site.html}, Hình~\ref{fig:ui-home}) hiển thị thanh điều hướng nhanh, khu vực Flash Sale nổi bật, dải mã khuyến mãi nhấn để sao chép (\texttt{WELCOME10}, \texttt{GAMER50K}, \texttt{FLASH15}) và các nhóm danh mục chính. Trang xác thực (\texttt{Auth.html}, Hình~\ref{fig:ui-auth}) tích hợp nút điền nhanh tài khoản thử nghiệm \textit{Customer Demo} và \textit{Admin Demo}, phục vụ trình diễn đồ án thuận tiện.
+Hệ thống áp dụng kiến trúc phân tầng 4 lớp (Layered Architecture) tách biệt giữa tầng giao diện tĩnh ở trình duyệt và máy chủ REST API viết bằng Spring Boot 4.1.3 (Hình~\ref{fig:architecture}). Cách tổ chức này giúp mã nguồn dễ bảo trì, dễ viết kiểm thử tự động ở từng tầng và cho phép triển khai linh hoạt theo hai mô hình: đóng gói chung một ứng dụng (Spring WebMVC phục vụ luôn thư mục \texttt{frontend/\allowbreak } qua \texttt{FrontendWebConfig}) hoặc tách riêng Frontend lên Vercel và Backend lên Render/Docker.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.92\textwidth]{ui_home.png}
-    \caption{Giao diện Trang chủ Digital Storefront V2 (\texttt{site.html})}
-    \label{fig:ui-home}
+    \includegraphics[width=0.98\textwidth]{fig_architecture.png}
+    \caption{Kiến trúc phân tầng tổng thể hệ thống Gift Card Shop}
+    \label{fig:architecture}
 \end{figure}
+
+\subsection{Máy trạng thái đơn hàng và Mô hình tồn kho 3 trạng thái}
+
+Vòng đời một đơn hàng trong mã nguồn thực tế (\texttt{OrderService\-Implementation.java}) gồm 5 trạng thái chính: \texttt{PENDING}, \texttt{CONFIRMED}, \texttt{SHIPPED}, \texttt{DELIVERED} và \texttt{CANCELLED} (Hình~\ref{fig:state-order}). Khi khách hàng tạo đơn, trạng thái khởi đầu là \texttt{PENDING} và mã thẻ chưa được phát hành. Ngay khi thanh toán hợp lệ qua VietQR/MoMo callback, Ví Store Wallet hoặc khi Quản trị viên xác nhận thủ công, đơn chuyển sang \texttt{CONFIRMED} và tự động sinh mã vào cột \texttt{delivered\_\allowbreak codes}. Các trạng thái \texttt{SHIPPED} và \texttt{DELIVERED} được giữ lại để tương thích với quy trình theo dõi tiến độ hoàn tất trên giao diện quản trị.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.88\textwidth]{ui_auth.png}
-    \caption{Giao diện Đăng nhập và Đăng ký tích hợp nút Demo nhanh (\texttt{Auth.html})}
-    \label{fig:ui-auth}
+    \includegraphics[width=0.98\textwidth]{fig_state_order.png}
+    \caption{Sơ đồ máy trạng thái đơn hàng và đồng bộ tồn kho 3 trạng thái}
+    \label{fig:state-order}
 \end{figure}
 
-\subsection{Danh mục đa chiều và Chi tiết sản phẩm}
+Để tránh bán vượt tồn kho trong khoảng thời gian chờ thanh toán, mỗi sản phẩm lưu đồng thời ba đại lượng tồn kho: \texttt{physical\_\allowbreak quantity} (tồn kho thực tế chưa xuất), \texttt{reserved\_\allowbreak quantity} (số lượng đang tạm giữ cho các đơn \texttt{PENDING}) và \texttt{quantity} (tồn kho khả dụng cho khách hàng khác đặt mua), luôn thỏa mãn:
+\[
+\texttt{quantity} = \texttt{physical\_\allowbreak quantity} - \texttt{reserved\_\allowbreak quantity}
+\]
+Khi tạo đơn \texttt{PENDING} với số lượng $q$, hệ thống tăng \texttt{reserved\_\allowbreak quantity} thêm $q$ và giảm \texttt{quantity} đi $q$. Khi thanh toán thành công (\texttt{CONFIRMED}), hệ thống giảm cả \texttt{physical\_\allowbreak quantity} và \texttt{reserved\_\allowbreak quantity} đi $q$. Ngược lại, nếu đơn bị hủy (do khách tự hủy, Admin hủy hoặc \texttt{OrderScheduler} thu hồi sau 15 phút), hệ thống giảm \texttt{reserved\_\allowbreak quantity} và hoàn trả lại \texttt{quantity}.
 
-Trang danh mục (\texttt{Catalog.html}, Hình~\ref{fig:ui-catalog}) hỗ trợ lọc động theo nhóm sản phẩm (\textit{Game Gift Cards, Game Top-Up, Streaming, Shopping, Chat \& Social, Vietnam Vouchers}), nền tảng, khu vực, khoảng giá VND và trạng thái khuyến mãi. Trang chi tiết (\texttt{products.html}, Hình~\ref{fig:ui-detail}) cho phép chọn mệnh giá (\textit{denomination}), kiểm tra tồn kho tức thời, lưu yêu thích (\textit{Wishlist}) và xem đánh giá thực tế của người mua.
+\section{Thiết kế cơ sở dữ liệu chi tiết (Data Dictionary)}
+
+Cơ sở dữ liệu MySQL (\texttt{giftcard\_\allowbreak shop}) trong tập lệnh \texttt{database/\allowbreak schema.sql} gồm 16 bảng nghiệp vụ chính (cùng 7 bảng \texttt{*\_\allowbreak seq} phục vụ sinh khóa tự động của Hibernate). Toàn bộ các bảng đều sử dụng bộ mã \texttt{utf8mb4\_\allowbreak unicode\_\allowbreak ci} và công cụ lưu trữ \texttt{InnoDB} để hỗ trợ giao dịch ACID và ràng buộc khóa ngoại.
+
+\subsection{Nhóm bảng người dùng: \texttt{users}, \texttt{address} và \texttt{payment\_\allowbreak information}}
+
+Bảng~\ref{tab:dd-users} mô tả chi tiết cấu trúc bảng \texttt{users}, đóng vai trò gốc cho xác thực tài khoản và quản lý số dư ví nội bộ.
+
+\begin{table}[H]
+\centering
+\caption{Cấu trúc bảng \texttt{users}}
+\label{tab:dd-users}
+\small
+\begin{tabular}{|p{0.8cm}|p{2.9cm}|p{2.7cm}|p{2.3cm}|p{5.5cm}|}
+\hline
+\textbf{STT} & \textbf{Tên cột} & \textbf{Kiểu dữ liệu} & \textbf{Ràng buộc} & \textbf{Mô tả} \\
+\hline
+1 & \texttt{id} & \texttt{BIGINT} & PK, NN & Mã định danh người dùng. \\
+\hline
+2 & \texttt{email} & \texttt{VARCHAR(255)} & UQ, NN & Email đăng nhập (chuẩn hóa chữ thường). \\
+\hline
+3 & \texttt{password} & \texttt{VARCHAR(255)} & Null & Mật khẩu đã băm bằng BCrypt. \\
+\hline
+4 & \texttt{first\_\allowbreak name} & \texttt{VARCHAR(255)} & Null & Tên hiển thị của người dùng. \\
+\hline
+5 & \texttt{last\_\allowbreak name} & \texttt{VARCHAR(255)} & Null & Họ hiển thị của người dùng. \\
+\hline
+6 & \texttt{mobile} & \texttt{VARCHAR(255)} & Null & Số điện thoại / Zalo liên hệ. \\
+\hline
+7 & \texttt{role} & \texttt{VARCHAR(255)} & Null & Quyền truy cập (\texttt{ROLE\_\allowbreak USER}, \texttt{ROLE\_\allowbreak ADMIN}). \\
+\hline
+8 & \texttt{balance} & \texttt{BIGINT} & Default 0 & Số dư Ví Store Wallet (đơn vị VND). \\
+\hline
+9 & \texttt{created\_\allowbreak at} & \texttt{DATETIME(6)} & Null & Thời điểm khởi tạo tài khoản. \\
+\hline
+\end{tabular}
+\end{table}
+
+Hai bảng phụ trợ gắn với \texttt{users} là:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \texttt{address} (\texttt{id} PK, \texttt{user\_\allowbreak id} FK $\rightarrow$ \texttt{users.id}, \texttt{first\_\allowbreak name}, \texttt{last\_\allowbreak name}, \texttt{street\_\allowbreak address}, \texttt{city}, \texttt{province}, \texttt{zip\_\allowbreak code}, \texttt{mobile}): lưu thông tin người nhận tham chiếu khi cần.
+    \item \texttt{payment\_\allowbreak information} (\texttt{user\_\allowbreak id} FK $\rightarrow$ \texttt{users.id}, \texttt{cardholder\_\allowbreak name}, \texttt{cvv}, \texttt{expiration\_\allowbreak date}): bảng \texttt{@ElementCollection} lưu thông tin phương thức thanh toán gắn với tài khoản.
+\end{itemize}
+
+\subsection{Nhóm bảng danh mục và sản phẩm: \texttt{category}, \texttt{product}, \texttt{product\_\allowbreak sizes}, \texttt{product\_\allowbreak sku}}
+
+Bảng \texttt{category} (Bảng~\ref{tab:dd-category}) tổ chức phân cấp tối đa 3 tầng nhờ khóa ngoại tự tham chiếu \texttt{parent\_\allowbreak category\_\allowbreak id}.
+
+\begin{table}[H]
+\centering
+\caption{Cấu trúc bảng \texttt{category}}
+\label{tab:dd-category}
+\small
+\begin{tabular}{|p{0.8cm}|p{3.4cm}|p{2.5cm}|p{2.3cm}|p{5.2cm}|}
+\hline
+\textbf{STT} & \textbf{Tên cột} & \textbf{Kiểu dữ liệu} & \textbf{Ràng buộc} & \textbf{Mô tả} \\
+\hline
+1 & \texttt{id} & \texttt{BIGINT} & PK, NN & Mã danh mục. \\
+\hline
+2 & \texttt{name} & \texttt{VARCHAR(50)} & NN & Tên danh mục (vd: Gaming, Steam, Vouchers). \\
+\hline
+3 & \texttt{level} & \texttt{INTEGER} & NN & Cấp độ phân cấp (1, 2 hoặc 3). \\
+\hline
+4 & \texttt{parent\_\allowbreak category\_\allowbreak id} & \texttt{BIGINT} & FK $\rightarrow$ \texttt{category} & Danh mục cha (Null nếu là cấp 1). \\
+\hline
+\end{tabular}
+\end{table}
+
+Bảng \texttt{product} (Bảng~\ref{tab:dd-product}) lưu thông tin sản phẩm gốc (SPU), các trường siêu dữ liệu thẻ số (\texttt{platform}, \texttt{region}), tồn kho 3 trạng thái và trường \texttt{version} phục vụ khóa lạc quan.
+
+{\small
+\begin{longtable}{|p{0.8cm}|p{3.4cm}|p{2.7cm}|p{2.3cm}|p{5.0cm}|}
+\caption{Cấu trúc bảng \texttt{product}} \label{tab:dd-product} \\
+\hline
+\textbf{STT} & \textbf{Tên cột} & \textbf{Kiểu dữ liệu} & \textbf{Ràng buộc} & \textbf{Mô tả} \\
+\hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Tên cột} & \textbf{Kiểu dữ liệu} & \textbf{Ràng buộc} & \textbf{Mô tả} \\
+\hline
+\endhead
+1 & \texttt{id} & \texttt{BIGINT} & PK, NN & Mã sản phẩm duy nhất. \\
+\hline
+2 & \texttt{version} & \texttt{BIGINT} & NN, Default 0 & Biến đếm \texttt{@Version} chống ghi đè đồng thời. \\
+\hline
+3 & \texttt{category\_\allowbreak id} & \texttt{BIGINT} & FK $\rightarrow$ \texttt{category} & Danh mục cấp 3 mà sản phẩm trực thuộc (có Index). \\
+\hline
+4 & \texttt{title} & \texttt{VARCHAR(255)} & Null & Tên thẻ quà tặng hoặc e-voucher. \\
+\hline
+5 & \texttt{description} & \texttt{VARCHAR(2000)} & Null & Mô tả sản phẩm và hướng dẫn nạp mã. \\
+\hline
+6 & \texttt{brand} & \texttt{VARCHAR(255)} & Null & Thương hiệu phát hành (Steam, PUBG, Netflix...). \\
+\hline
+7 & \texttt{platform} & \texttt{VARCHAR(60)} & Null & Nền tảng áp dụng (PC/Steam, Mobile, Console...). \\
+\hline
+8 & \texttt{region} & \texttt{VARCHAR(40)} & Null & Khu vực kích hoạt (Vietnam, Global). \\
+\hline
+9 & \texttt{image\_\allowbreak url} & \texttt{VARCHAR(255)} & Null & Đường dẫn ảnh bìa trong \texttt{product\_\allowbreak images/\allowbreak }. \\
+\hline
+10 & \texttt{price}, \texttt{discounted\_\allowbreak price} & \texttt{INTEGER} & Null & Giá niêm yết và giá bán sau giảm (VND, có Index). \\
+\hline
+11 & \texttt{discount\_\allowbreak percent} & \texttt{DOUBLE} & Null & Phần trăm giảm giá tính tự động từ cặp giá. \\
+\hline
+12 & \texttt{quantity}, \texttt{physical\_\allowbreak quantity}, \texttt{reserved\_\allowbreak quantity} & \texttt{INTEGER} & Null & Tồn khả dụng, tồn thực tế và số lượng đang giữ chỗ. \\
+\hline
+13 & \texttt{num\_\allowbreak ratings} & \texttt{INTEGER} & Null & Tổng lượt chấm sao của sản phẩm. \\
+\hline
+14 & \texttt{created\_\allowbreak at} & \texttt{DATETIME(6)} & Null & Thời điểm tạo sản phẩm. \\
+\hline
+\end{longtable}
+}
+
+Mỗi sản phẩm có các mệnh giá và biến thể SKU lưu tại hai bảng \texttt{product\_\allowbreak sizes} và \texttt{product\_\allowbreak sku} (Bảng~\ref{tab:dd-sku}).
+
+\begin{table}[H]
+\centering
+\caption{Cấu trúc bảng \texttt{product\_\allowbreak sizes} và \texttt{product\_\allowbreak sku}}
+\label{tab:dd-sku}
+\small
+\begin{tabular}{|p{2.6cm}|p{3.1cm}|p{2.4cm}|p{2.1cm}|p{4.0cm}|}
+\hline
+\textbf{Bảng} & \textbf{Tên cột} & \textbf{Kiểu dữ liệu} & \textbf{Ràng buộc} & \textbf{Mô tả} \\
+\hline
+\texttt{product\_\allowbreak sizes} & \texttt{product\_\allowbreak id}, \texttt{name}, \texttt{quantity} & \texttt{BIGINT}, \texttt{VARCHAR}, \texttt{INT} & FK $\rightarrow$ \texttt{product}, UQ & Bảng \texttt{@ElementCollection} lưu tên mệnh giá và số lượng. \\
+\hline
+\texttt{product\_\allowbreak sku} & \texttt{id} & \texttt{BIGINT} & PK, AutoInc & Mã định danh biến thể SKU. \\
+\hline
+\texttt{product\_\allowbreak sku} & \texttt{spu\_\allowbreak id} & \texttt{BIGINT} & FK $\rightarrow$ \texttt{product} & Tham chiếu sản phẩm cha (SPU). \\
+\hline
+\texttt{product\_\allowbreak sku} & \texttt{sku\_\allowbreak code} & \texttt{VARCHAR(255)} & UQ, NN & Mã SKU duy nhất (vd: \texttt{STEAM-...-200K}). \\
+\hline
+\texttt{product\_\allowbreak sku} & \texttt{tier\_\allowbreak name} & \texttt{VARCHAR(255)} & NN & Tên gói mệnh giá (200K, 500K, 1M VND). \\
+\hline
+\texttt{product\_\allowbreak sku} & \texttt{price}, \texttt{discounted\_\allowbreak price}, \texttt{quantity}, \texttt{version} & \texttt{INT} / \texttt{BIGINT} & NN & Giá bán, tồn kho và khóa lạc quan \texttt{@Version} cấp SKU. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Nhóm bảng giỏ hàng và đơn hàng: \texttt{cart}, \texttt{cart\_\allowbreak item}, \texttt{orders}, \texttt{order\_\allowbreak item}}
+
+Bảng~\ref{tab:dd-cart} và Bảng~\ref{tab:dd-orders} đặc tả cấu trúc nhóm bảng giỏ hàng và giao dịch đặt mua thẻ số.
+
+\begin{table}[H]
+\centering
+\caption{Cấu trúc bảng \texttt{cart} và \texttt{cart\_\allowbreak item}}
+\label{tab:dd-cart}
+\small
+\begin{tabular}{|p{2.3cm}|p{3.4cm}|p{2.5cm}|p{2.1cm}|p{3.9cm}|}
+\hline
+\textbf{Bảng} & \textbf{Tên cột} & \textbf{Kiểu dữ liệu} & \textbf{Ràng buộc} & \textbf{Mô tả} \\
+\hline
+\texttt{cart} & \texttt{id}, \texttt{user\_\allowbreak id} & \texttt{BIGINT} & PK / FK, UQ & Quan hệ 1--1 giữa người dùng và giỏ hàng. \\
+\hline
+\texttt{cart} & \texttt{total\_\allowbreak price}, \texttt{total\_\allowbreak item}, \texttt{total\_\allowbreak discounted\_\allowbreak price}, \texttt{discount} & \texttt{DOUBLE} / \texttt{INT} & NN & Tổng tiền gốc, số món, tổng sau giảm và tiền tiết kiệm. \\
+\hline
+\texttt{cart\_\allowbreak item} & \texttt{id}, \texttt{cart\_\allowbreak id}, \texttt{product\_\allowbreak id}, \texttt{sku\_\allowbreak id}, \texttt{user\_\allowbreak id} & \texttt{BIGINT} & PK / FK & Tham chiếu giỏ hàng, sản phẩm và biến thể SKU. \\
+\hline
+\texttt{cart\_\allowbreak item} & \texttt{size}, \texttt{quantity}, \texttt{price}, \texttt{discounted\_\allowbreak price} & \texttt{VARCHAR} / \texttt{INT} & NN ($\ge 1$) & Mệnh giá đã chọn, số lượng và đơn giá tạm tính. \\
+\hline
+\end{tabular}
+\end{table}
+
+{\small
+\begin{longtable}{|p{2.3cm}|p{3.7cm}|p{2.5cm}|p{2.0cm}|p{3.7cm}|}
+\caption{Cấu trúc bảng \texttt{orders} và \texttt{order\_\allowbreak item}} \label{tab:dd-orders} \\
+\hline
+\textbf{Bảng} & \textbf{Tên cột} & \textbf{Kiểu dữ liệu} & \textbf{Ràng buộc} & \textbf{Mô tả} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Bảng} & \textbf{Tên cột} & \textbf{Kiểu dữ liệu} & \textbf{Ràng buộc} & \textbf{Mô tả} \\
+\hline
+\endhead
+\texttt{orders} & \texttt{id}, \texttt{order\_\allowbreak id} & \texttt{BIGINT} / \texttt{VARCHAR} & PK, NN & Khóa chính và mã đơn hiển thị. \\
+\hline
+\texttt{orders} & \texttt{user\_\allowbreak id}, \texttt{shipping\_\allowbreak address\_\allowbreak id} & \texttt{BIGINT} & FK (Index) & Tham chiếu khách đặt và địa chỉ (tùy chọn). \\
+\hline
+\texttt{orders} & \texttt{order\_\allowbreak status}, \texttt{delivery\_\allowbreak type} & \texttt{VARCHAR} & Index / Default & Trạng thái đơn và loại giao \texttt{INSTANT\_\allowbreak DIGITAL}. \\
+\hline
+\texttt{orders} & \texttt{recipient\_\allowbreak name}, \texttt{recipient\_\allowbreak email}, \texttt{recipient\_\allowbreak phone}, \texttt{gift\_\allowbreak note} & \texttt{VARCHAR} & Null & Thông tin người nhận mã thẻ điện tử và lời nhắn. \\
+\hline
+\texttt{orders} & \texttt{coupon\_\allowbreak code}, \texttt{coupon\_\allowbreak discount} & \texttt{VARCHAR} / \texttt{INT} & Null / 0 & Mã Coupon áp dụng và số tiền giảm thêm. \\
+\hline
+\texttt{orders} & \texttt{total\_\allowbreak price}, \texttt{total\_\allowbreak discounted\_\allowbreak price}, \texttt{discount}, \texttt{total\_\allowbreak item} & \texttt{DOUBLE} / \texttt{INT} & NN & Tổng tiền gốc, tiền thực trả và tổng số lượng. \\
+\hline
+\texttt{orders} & \texttt{payment\_\allowbreak method}, \texttt{status}, \texttt{payment\_\allowbreak id} & \texttt{VARCHAR} & Null & Nhúng từ \texttt{PaymentDetails} (kênh thanh toán, trạng thái). \\
+\hline
+\texttt{orders} & \texttt{order\_\allowbreak date}, \texttt{delivery\_\allowbreak date}, \texttt{created\_\allowbreak at} & \texttt{DATETIME(6)} & Null & Mốc tạo đơn (dùng cho \texttt{OrderScheduler} 15 phút) và giao mã. \\
+\hline
+\texttt{order\_\allowbreak item} & \texttt{id}, \texttt{order\_\allowbreak id}, \texttt{product\_\allowbreak id}, \texttt{user\_\allowbreak id} & \texttt{BIGINT} & PK / FK & Khóa chính và tham chiếu về \texttt{orders}, \texttt{product}. \\
+\hline
+\texttt{order\_\allowbreak item} & \texttt{size}, \texttt{quantity}, \texttt{price}, \texttt{discounted\_\allowbreak price} & \texttt{VARCHAR} / \texttt{INT} & NN & Mệnh giá, số lượng và giá chốt tại thời điểm đặt. \\
+\hline
+\texttt{order\_\allowbreak item} & \texttt{delivered\_\allowbreak codes}, \texttt{delivery\_\allowbreak date} & \texttt{VARCHAR(2000)}, \texttt{DATETIME} & Null & Danh sách mã thẻ được cấp sau khi thanh toán thành công. \\
+\hline
+\end{longtable}
+}
+
+\noindent \textit{Ghi chú:} Do kế thừa lớp nhúng \texttt{PaymentDetails} từ mã nguồn gốc, bảng \texttt{orders} còn giữ ba cột phụ \texttt{razorpay\_\allowbreak payment\_\allowbreak id}, \texttt{razorpay\_\allowbreak payment\_\allowbreak link\_\allowbreak id} và \texttt{razorpay\_\allowbreak payment\_\allowbreak link\_\allowbreak status} ở trạng thái \texttt{Null} (không sử dụng trong luồng VietQR/MoMo/Ví hiện tại).
+
+\subsection{Nhóm bảng mở rộng: \texttt{coupon}, \texttt{wallet\_\allowbreak transaction}, \texttt{wishlist\_\allowbreak item}, \texttt{rating}, \texttt{review}}
+
+Bảng~\ref{tab:dd-v2} tổng hợp cấu trúc 5 bảng nghiệp vụ khuyến mãi, ví nội bộ và tương tác khách hàng khớp đúng với \texttt{database/\allowbreak schema.sql}.
+
+\begin{table}[H]
+\centering
+\caption{Cấu trúc 5 bảng \texttt{coupon}, \texttt{wallet\_\allowbreak transaction}, \texttt{wishlist\_\allowbreak item}, \texttt{rating}, \texttt{review}}
+\label{tab:dd-v2}
+\small
+\begin{tabular}{|p{3.0cm}|p{5.8cm}|p{5.4cm}|}
+\hline
+\textbf{Tên bảng} & \textbf{Các cột chính và ràng buộc} & \textbf{Chức năng lưu trữ} \\
+\hline
+\texttt{coupon} & \texttt{id} (PK), \texttt{code} (UQ, NN), \texttt{description}, \texttt{discount\_\allowbreak type}, \texttt{discount\_\allowbreak value}, \texttt{min\_\allowbreak order\_\allowbreak amount}, \texttt{max\_\allowbreak discount}, \texttt{usage\_\allowbreak limit}, \texttt{used\_\allowbreak count}, \texttt{active}, \texttt{expires\_\allowbreak at}, \texttt{created\_\allowbreak at} & Lưu cấu hình mã giảm giá theo phần trăm (\texttt{PERCENT}) hoặc số tiền cố định (\texttt{FIXED}), kiểm tra điều kiện đơn tối thiểu và giới hạn lượt dùng. \\
+\hline
+\texttt{wallet\_\allowbreak transaction} & \texttt{id} (PK), \texttt{user\_\allowbreak id} (FK, Index), \texttt{tx\_\allowbreak type} (NN), \texttt{amount} (NN), \texttt{balance\_\allowbreak after} (NN), \texttt{reference}, \texttt{description}, \texttt{created\_\allowbreak at} & Sổ cái ghi nhận mọi biến động số dư ví (\texttt{TOPUP} nạp tiền hoặc \texttt{PURCHASE} thanh toán đơn hàng) kèm số dư sau giao dịch. \\
+\hline
+\texttt{wishlist\_\allowbreak item} & \texttt{id} (PK), \texttt{user\_\allowbreak id} (FK), \texttt{product\_\allowbreak id} (FK), \texttt{created\_\allowbreak at}; ràng buộc \texttt{UQ(user\_\allowbreak id, product\_\allowbreak id)} & Lưu danh sách sản phẩm yêu thích của từng tài khoản, chống lưu trùng lặp. \\
+\hline
+\texttt{rating} & \texttt{id} (PK), \texttt{user\_\allowbreak id} (FK), \texttt{product\_\allowbreak id} (FK), \texttt{rating} (\texttt{DOUBLE}), \texttt{created\_\allowbreak at}; \texttt{UQ(user\_\allowbreak id, product\_\allowbreak id)} & Lưu điểm đánh giá 1.0--5.0 sao (mỗi người dùng đánh giá một lần cho mỗi sản phẩm). \\
+\hline
+\texttt{review} & \texttt{id} (PK), \texttt{user\_\allowbreak id} (FK), \texttt{product\_\allowbreak id} (FK), \texttt{review} (\texttt{VARCHAR(255)}), \texttt{created\_\allowbreak at} & Lưu nội dung bình luận, phản hồi của khách hàng về chất lượng mã thẻ. \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Thiết kế cấu trúc gói (Package Diagram)}
+
+Mã nguồn Backend gồm 97 tệp Java phân bổ vào 10 package (package gốc \texttt{com.it3180hust} và 9 package con), tách bạch hoàn toàn với 25 tệp mã nguồn giao diện trong thư mục \texttt{frontend/\allowbreak } (Hình~\ref{fig:packages}).
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.92\textwidth]{ui_catalog.png}
-    \caption{Giao diện Danh mục sản phẩm và bộ lọc đa tiêu chí (\texttt{Catalog.html})}
-    \label{fig:ui-catalog}
+    \includegraphics[width=0.98\textwidth]{fig_packages.png}
+    \caption{Sơ đồ gói (Package Diagram) của Backend và Frontend}
+    \label{fig:packages}
 \end{figure}
+
+\section{Thiết kế chi tiết các lớp xử lý chính}
+
+Bảng~\ref{tab:class-design} tóm tắt trách nhiệm và các phương thức trọng tâm của những lớp điều khiển và nghiệp vụ cốt lõi trong hệ thống. (Danh mục đầy đủ 45 endpoint REST API trên toàn bộ 15 Controller được liệt kê chi tiết tại Phụ lục A.)
+
+{\small
+\begin{longtable}{|p{3.9cm}|p{5.5cm}|p{5.1cm}|}
+\caption{Thiết kế chi tiết các lớp xử lý trọng tâm ở tầng Backend} \label{tab:class-design} \\
+\hline
+\textbf{Tên lớp (Package)} & \textbf{Phương thức chính} & \textbf{Vai trò và xử lý đặc thù} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Tên lớp (Package)} & \textbf{Phương thức chính} & \textbf{Vai trò và xử lý đặc thù} \\
+\hline
+\endhead
+\texttt{AuthController} (\texttt{controller}) & \texttt{createUserHandler}, \texttt{loginUserHandler} & Chuẩn hóa email, kiểm tra trùng, băm mật khẩu BCrypt, ép cứng \texttt{ROLE\_\allowbreak USER} khi đăng ký và sinh JWT. \\
+\hline
+\texttt{JwtValidator} \& \texttt{JwtProvider} (\texttt{config}) & \texttt{doFilterInternal}, \texttt{generateToken}, \texttt{getEmailFromToken} & Lọc mọi request có header \texttt{Authorization}, xác thực chữ ký HS384 và nạp quyền vào \texttt{SecurityContextHolder}. \\
+\hline
+\texttt{ProductService\-Implementation} (\texttt{service}) & \texttt{searchAndFilterProducts}, \texttt{createProduct}, \texttt{updateProduct}, \texttt{deleteProduct} & Lọc đa tiêu chí theo cây danh mục 3 cấp, tự tính \texttt{discountPercent}, bảo vệ \texttt{skus} khi cập nhật và chặn xóa sản phẩm đã có đơn hàng. \\
+\hline
+\texttt{OrderService\-Implementation} (\texttt{service}) & \texttt{createOrder}, \texttt{completePayment}, \texttt{canceledOrder}, \texttt{confirmedOrder} & Kiểm soát tồn kho 3 trạng thái, áp Coupon, giao dịch nguyên tử cấp mã thẻ qua \texttt{GiftCardCode\-Generator} và hoàn kho khi hủy. \\
+\hline
+\texttt{PaymentService\-Implementation} (\texttt{service}) & \texttt{createQrSession}, \texttt{buildEmvPayload}, \texttt{crc16Ccitt}, \texttt{isValidMockSignature}, \texttt{isValidVnpaySignature} & Sinh chuỗi EMVCo QR kèm checksum CRC-16, ký/xác thực HMAC-SHA512 bằng so sánh hằng thời gian \texttt{MessageDigest.isEqual}. \\
+\hline
+\texttt{WalletService} \& \texttt{CouponService} (\texttt{service}) & \texttt{topUp}, \texttt{debit}, \texttt{validateAndPreview}, \texttt{applyCoupon} & Quản lý nạp/trừ số dư ví (ghi sổ cái \texttt{wallet\_\allowbreak transaction}) và kiểm tra điều kiện áp dụng mã khuyến mãi. \\
+\hline
+\texttt{OrderScheduler} (\texttt{scheduler}) & \texttt{cancelExpiredOrders} & Tác vụ \texttt{@Scheduled(fixedRate = 60000)} (tắt ở profile \texttt{test}) tự hủy đơn \texttt{PENDING} quá 15 phút. \\
+\hline
+\texttt{GlobalException\-Handler} (\texttt{exception}) & \texttt{handleOptimisticLock}, \texttt{handleUserException}, \texttt{handleOrderException} & Chuẩn hóa phản hồi lỗi JSON cho các mã \texttt{400}, \texttt{401}, \texttt{403} và \texttt{409 Conflict}. \\
+\hline
+\end{longtable}
+}
+
+\section{Thiết kế giao diện và Sơ đồ chuyển màn hình}
+
+Tầng giao diện gồm 13 trang HTML liên kết thống nhất qua thanh điều hướng chung và tầng gọi API \texttt{api.js}. Hình~\ref{fig:screenflow} mô tả luồng chuyển đổi giữa các màn hình chính của khách hàng và quản trị viên.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.92\textwidth]{ui_product_detail.png}
-    \caption{Giao diện Chi tiết thẻ quà tặng và chọn mệnh giá (\texttt{products.html})}
-    \label{fig:ui-detail}
+    \includegraphics[width=0.98\textwidth]{fig_screenflow.png}
+    \caption{Sơ đồ chuyển màn hình giữa các trang giao diện hệ thống}
+    \label{fig:screenflow}
 \end{figure}
 
-\subsection{Thanh toán Digital, Mã VietQR / MoMo QR và Nhận mã thẻ tức thì}
+Bảng~\ref{tab:screens} tóm tắt mục đích sử dụng và các thành phần điều khiển chính trên từng trang giao diện.
 
-Quá trình thanh toán được tinh giản hoàn toàn cho sản phẩm số: trang \texttt{Checkout.html} (Hình~\ref{fig:ui-checkout}) chỉ yêu cầu thông tin người nhận mã điện tử, tự động trừ phí vận chuyển (\texttt{0đ}) và cho phép áp mã giảm giá \texttt{WELCOME10} (giảm 10\%). Ngay khi tạo đơn, hệ thống chuyển hướng sang màn hình \texttt{Payment.html} (Hình~\ref{fig:ui-qr}) hiển thị mã VietQR hoặc MoMo QR dựng bằng \texttt{qr.js} chuẩn EMVCo, nội dung chuyển khoản bắt buộc \texttt{GIFTCARD-ORDER-\{id\}} và đồng hồ đếm ngược 15 phút.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.92\textwidth]{ui_checkout.png}
-    \caption{Giao diện Thanh toán Digital và áp mã giảm giá \texttt{WELCOME10} (\texttt{Checkout.html})}
-    \label{fig:ui-checkout}
-\end{figure}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.92\textwidth]{ui_payment_qr.png}
-    \caption{Giao diện Quét mã VietQR chuẩn EMVCo và xác nhận giao dịch (\texttt{Payment.html})}
-    \label{fig:ui-qr}
-\end{figure}
-
-Sau khi thanh toán thành công (qua QR hoặc Ví Store), khách hàng theo dõi tiến độ từng đơn hàng ở \texttt{Orders.html} (Hình~\ref{fig:ui-orders}) với trạng thái \textit{Paid \& Issued}, \textit{Fulfilled}, \textit{Completed} và sao chép ngay chuỗi mã thẻ được cấp phát. Ngoài ra, toàn bộ mã thẻ đã mua và lịch sử nạp/chi tiêu ví VND được tổng hợp tại trang \texttt{Wallet.html} (Hình~\ref{fig:ui-wallet}) và \textit{Key Vault} trong \texttt{Profile.html} (Hình~\ref{fig:ui-vault}).
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.92\textwidth]{ui_orders_codes.png}
-    \caption{Giao diện Lịch sử đơn hàng và mở khóa mã thẻ tức thì (\texttt{Orders.html})}
-    \label{fig:ui-orders}
-\end{figure}
-
-\begin{figure}[H]
-    \centering
-    \begin{subfigure}[b]{0.48\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{ui_wallet.png}
-        \caption{Ví Store Wallet \& Lịch sử giao dịch (\texttt{Wallet.html})}
-        \label{fig:ui-wallet}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[b]{0.48\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{ui_profile_vault.png}
-        \caption{Kho lưu trữ mã Key Vault (\texttt{Profile.html})}
-        \label{fig:ui-vault}
-    \end{subfigure}
-    \caption{Ví điện tử nội bộ và Kho lưu trữ mã thẻ cá nhân}
-\end{figure}
-
-\section{Giao diện Phân hệ Quản trị (Admin Dashboard)}
-
-Tài khoản có quyền \texttt{ROLE\_ADMIN} truy cập \texttt{Admin.html} (Hình~\ref{fig:ui-admin}) để theo dõi tổng doanh thu, số đơn thành công, số đơn hủy, tổng số khách hàng, biểu đồ doanh thu theo tháng, bảng Top 5 sản phẩm bán chạy nhất, đồng thời quản lý toàn bộ sản phẩm, trạng thái đơn hàng và danh sách mã Coupon.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.92\textwidth]{ui_admin_analytics.png}
-    \caption{Giao diện Bảng điều khiển Quản trị và Thống kê Doanh thu (\texttt{Admin.html})}
-    \label{fig:ui-admin}
-\end{figure}
-
-\section{Phương án Triển khai và Vận hành Hệ thống}
-
-Hệ thống hỗ trợ 3 phương thức triển khai linh hoạt tùy thuộc mục đích trình diễn hoặc chạy sản phẩm thực tế:
-
-\begin{enumerate}[leftmargin=1.5cm]
-    \item \textbf{Chế độ Demo nhanh với H2 In-Memory (Khuyên dùng khi chấm bài):} Khởi chạy qua tập lệnh \texttt{PROFILE=demo ./run-demo.sh} (hoặc \texttt{run-demo.bat} trên Windows). Hệ thống tự động khởi tạo bảng, nạp 24 sản phẩm, 3 mã khuyến mãi (\texttt{WELCOME10}, \texttt{GAMER50K}, \texttt{FLASH15}) và phục vụ đồng thời Frontend lẫn API tại \texttt{http://localhost:5432/site.html}.
-    \item \textbf{Chế độ Cục bộ với MySQL 8.0 \& Docker Compose:} Thực thi \texttt{docker compose up --build} để khởi chạy đồng thời container MySQL 8.0 (nạp sẵn \texttt{database/schema.sql}) và container Backend Spring Boot, dữ liệu đơn hàng được lưu bền vững giữa các lần khởi động lại.
-    \item \textbf{Triển khai Đám mây (Cloud Deploy trên Render \& Vercel):}
-    \begin{itemize}
-        \item \textit{Render (Backend + Frontend hợp nhất qua \texttt{Dockerfile} \& \texttt{render.yaml}):} Tự động build JAR đa tầng từ Java 17 và phục vụ toàn bộ ứng dụng trên một tên miền HTTPS duy nhất.
-        \item \textit{Vercel (Tùy chọn tách riêng Frontend CDN qua \texttt{frontend/vercel.json}):} Hỗ trợ phục vụ giao diện tĩnh tốc độ cao trỏ về biến API của Backend, kèm cấu hình CORS cho tên miền \texttt{.vercel.app}.
-    \end{itemize}
-\end{enumerate}
+\begin{table}[H]
+\centering
+\caption{Đặc tả vai trò các trang giao diện chính trong thư mục \texttt{frontend/\allowbreak }}
+\label{tab:screens}
+\small
+\begin{tabular}{|p{3.4cm}|p{2.3cm}|p{8.7cm}|}
+\hline
+\textbf{Tệp giao diện} & \textbf{Đối tượng} & \textbf{Thành phần và chức năng chính} \\
+\hline
+\texttt{site.html} & Công khai & Banner giới thiệu, dải mã khuyến mãi nhấn để sao chép (\texttt{WELCOME10}, \texttt{GAMER50K}, \texttt{FLASH15}), danh mục nhanh, Flash Sale và sản phẩm nổi bật. \\
+\hline
+\texttt{Catalog.html} & Công khai & Ô tìm kiếm, thanh lọc bên trái theo danh mục, nền tảng, khu vực, khoảng giá, công tắc lọc giảm giá, sắp xếp và phân trang. \\
+\hline
+\texttt{products/\allowbreak products.html} & Công khai & Thông tin chi tiết thẻ, bộ chọn mệnh giá SKU, nút thêm giỏ/mua ngay, nút lưu Wishlist, hướng dẫn nạp và danh sách đánh giá. \\
+\hline
+\texttt{Auth.html} & Công khai & Biểu mẫu đăng nhập/đăng ký và 2 nút điền nhanh tài khoản Demo (Customer / Admin) để tiện kiểm thử. \\
+\hline
+\texttt{Cart.html}, \texttt{Checkout.html} & Khách hàng & Điều chỉnh số lượng giỏ hàng; biểu mẫu nhận mã điện tử (tên, email, SĐT, lời nhắn), ô áp mã Coupon và chọn kênh thanh toán. \\
+\hline
+\texttt{Payment.html}, \texttt{payment-\allowbreak result.html} & Khách hàng & Tab chuyển đổi VietQR / MoMo QR, mã QR SVG vẽ offline bởi \texttt{qr.js}, đồng hồ đếm ngược 15 phút, nút sao chép nội dung chuyển khoản và nút xác nhận demo. \\
+\hline
+\texttt{Orders.html}, \texttt{Profile.html}, \texttt{Wallet.html} & Khách hàng & Theo dõi trạng thái đơn, nút thanh toán tiếp/hủy đơn \texttt{PENDING}, sao chép mã thẻ trong Orders và Key Vault, quản lý Wishlist, nạp ví QR và lịch sử giao dịch ví. \\
+\hline
+\texttt{Guide.html} & Công khai & Hướng dẫn nạp mã cho từng nền tảng (Steam, Riot, PSN, Netflix, E-Voucher) và câu hỏi thường gặp. \\
+\hline
+\texttt{Admin.html} & Quản trị viên & 4 tab quản trị: Dashboard (KPI, Top 5, biểu đồ doanh thu 12 tháng), Orders (lọc \& chuyển trạng thái), Products (CRUD + cảnh báo tồn thấp \texttt{LOW\_\allowbreak STOCK}), Coupons (CRUD mã giảm giá). \\
+\hline
+\end{tabular}
+\end{table}

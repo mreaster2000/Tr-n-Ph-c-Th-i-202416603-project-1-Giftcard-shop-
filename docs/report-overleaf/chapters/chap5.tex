@@ -1,94 +1,292 @@
-\chapter{Kiểm thử và Đánh giá Hệ thống}
+\chapter{Xây dựng chương trình minh họa}
 
-\section{Kết quả Kiểm thử Tự động JUnit 5 và Spring Boot Test}
+\section{Môi trường, thư viện và công cụ sử dụng}
 
-Dự án được trang bị bộ kiểm thử tự động tích hợp chạy trong ngữ cảnh Spring Boot (\texttt{@SpringBootTest} với H2 profile \texttt{test} và \texttt{@Transactional} rollback) thông qua lệnh \texttt{mvn test}. Toàn bộ \textbf{24 ca kiểm thử} phân bổ trên 7 lớp test đã thực thi thành công 100\% không phát sinh lỗi (Bảng~\ref{tab:junit-summary}).
+Hệ thống được phát triển trên nền tảng Java 17 LTS và Spring Boot 4.1.3, kết hợp giao diện web tiêu chuẩn không cần khung công cụ build phức tạp. Bảng~\ref{tab:techstack} liệt kê chính xác các công nghệ và phiên bản thư viện được khai báo trong \texttt{backend/\allowbreak pom.xml} và cấu hình triển khai của dự án.
 
 \begin{table}[H]
 \centering
-\caption{Thống kê kết quả chạy bộ kiểm thử tự động JUnit 5 (24/24 PASS)}
-\label{tab:junit-summary}
+\caption{Danh mục thư viện và công cụ sử dụng trong dự án}
+\label{tab:techstack}
 \small
-\renewcommand{\arraystretch}{1.25}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.5cm}cX@{}}
-\toprule
-\textbf{Lớp kiểm thử (Test Class)} & \textbf{Số lượng} & \textbf{Nội dung kiểm chứng chính} \\
-\midrule
-\texttt{EcommerceApplicationTests} & 2 & Khởi động ngữ cảnh Spring \& kiểm thử kịch bản tranh chấp đồng thời 2 người dùng mua item cuối cùng (\texttt{@Version} chặn overselling). \\
-\texttt{SecurityAndEdgeCaseTest} & 6 & Khóa leo thang \texttt{ROLE\_ADMIN} khi đăng ký; trả \texttt{400} cho \texttt{UserException}; cấm xác nhận đơn \texttt{CANCELLED}; chặn giỏ hàng số lượng $\le 0$; tự tính \texttt{discountedPercent} \& bảo vệ xóa sản phẩm đã đặt; thanh toán đơn \texttt{0 VND}. \\
-\texttt{V2FeaturesTest} & 5 & Kiểm tra Coupon tối thiểu, thanh toán QR EMVCo, nạp \& chi tiêu Ví Store, thêm/xóa Wishlist, tìm kiếm \& lọc danh mục cha/con. \\
-\texttt{GiftCardDeliveryTest} & 5 & Xác nhận chỉ cấp mã khi thanh toán thành công, định dạng mã theo hãng, chống cấp trùng lặp khi gọi lặp callback. \\
-\texttt{OrderInventoryReservationTest} & 4 & Giữ chỗ \texttt{reservedQuantity} khi tạo đơn \texttt{PENDING} \& hoàn trả tồn kho khi hủy đơn hoặc quá hạn. \\
-\texttt{ProductUpdateTest} & 1 & Kiểm thử Admin cập nhật thông tin \& giá sản phẩm chính xác. \\
-\texttt{AdminAnalyticsRepositoryTest} & 1 & Kiểm thử truy vấn tổng doanh thu, đếm đơn \& Top sản phẩm bán chạy. \\
-\midrule
-\textbf{Tổng cộng} & \textbf{24} & \textbf{24 Passed, 0 Failed, 0 Errors, 0 Skipped} \\
-\bottomrule
-\end{tabularx}
+\begin{tabular}{|p{3.0cm}|p{4.3cm}|p{7.1cm}|}
+\hline
+\textbf{Thành phần} & \textbf{Công nghệ / Phiên bản} & \textbf{Vai trò trong hệ thống} \\
+\hline
+Ngôn ngữ Backend & Java 17 LTS & Ngôn ngữ lập trình chính phía máy chủ. \\
+\hline
+Framework Web & Spring Boot 4.1.3 (\texttt{spring-\allowbreak boot-\allowbreak starter-\allowbreak webmvc}, \texttt{validation}) & Xây dựng 15 REST Controllers, xử lý định tuyến, phục vụ tài nguyên tĩnh và kiểm tra DTO. \\
+\hline
+Bảo mật & Spring Security 7, \texttt{jjwt} 0.11.1 & Xác thực JWT (HMAC-SHA384), băm mật khẩu BCrypt, cấu hình CORS và phân quyền RBAC. \\
+\hline
+ORM \& CSDL & Spring Data JPA, Hibernate ORM 7.4, H2 Database, MySQL 8.4 (\texttt{mysql-\allowbreak connector-\allowbreak j}) & Ánh xạ 16 bảng quan hệ, truy vấn JPQL/Native, khóa lạc quan \texttt{@Version}; hỗ trợ chạy nhanh bằng H2 và lưu bền vững bằng MySQL. \\
+\hline
+Tài liệu API & SpringDoc OpenAPI 3.2.1 & Sinh tự động đặc tả OpenAPI 3 và trang thử nghiệm Swagger UI tại \texttt{/swagger-\allowbreak ui.html}. \\
+\hline
+Giao diện Frontend & HTML5, CSS3, Vanilla JS (ES6+), \texttt{qr.js} & 13 trang giao diện đa màn hình; thư viện \texttt{qr.js} dựng mã QR SVG trực tiếp trên trình duyệt không cần API ngoài. \\
+\hline
+Kiểm thử \& Đóng gói & JUnit 5, Spring Boot Test, Postman / Newman CLI, Docker, Maven & Kiểm thử tích hợp tự động (24 ca JUnit, 42 request Postman), đóng gói container qua \texttt{Dockerfile} và \texttt{docker-\allowbreak compose.yml}. \\
+\hline
+\end{tabular}
 \end{table}
 
-\section{Kết quả Kiểm thử API bằng Newman / Postman và Smoke Test}
+\section{Kết quả cài đặt mã nguồn và Các xử lý kỹ thuật trọng tâm}
 
-Song song với JUnit, hệ thống được kiểm thử hộp đen trên server thực đang chạy bằng hai công cụ dòng lệnh:
-\begin{itemize}[leftmargin=1.5cm]
-    \item \textbf{Kịch bản End-to-End (\texttt{scripts/smoke-test.sh}):} Thực thi tuần tự 28 bước qua \texttt{curl} từ truy cập công khai, đăng nhập Customer/Admin, thao tác Wishlist, nạp tiền Ví, đặt hàng áp mã \texttt{WELCOME10}, tạo phiên VietQR, kích hoạt callback ký HMAC, nhận mã thẻ tự động, xác nhận Admin Analytics và kiểm tra tài liệu \texttt{/v3/api-docs} cùng trang \texttt{/site.html} --- \textbf{100\% đạt [OK]}.
-    \item \textbf{Bộ kiểm thử Postman CLI (\texttt{npx newman run postman/GiftcardShop.postman\_collection.json}):} Thực thi \textbf{42 HTTP requests} với \textbf{57 assertions} trên toàn bộ 6 phân nhóm API (\textit{Auth, Catalog, Cart \& Checkout, Wallet \& Wishlist, Admin, Security checks}). Kết quả đạt \textbf{42/42 requests thành công, 57/57 assertions PASS, 0 lỗi}, với thời gian phản hồi trung bình \textbf{43 ms}.
-\end{itemize}
+\subsection{Thống kê số liệu mã nguồn thực tế}
 
-\section{Bảng Kịch bản Kiểm thử Chức năng và Bảo mật chi tiết}
+Bảng~\ref{tab:code-stats} tổng hợp số liệu tệp tin và dòng mã đo trực tiếp từ kho lưu trữ của dự án (nhánh \texttt{feature/\allowbreak v2-\allowbreak digital-\allowbreak storefront}).
 
-Bảng~\ref{tab:manual-test-cases} liệt kê 16 ca kiểm thử chức năng và bảo mật trọng yếu đã được kiểm chứng trên cả giao diện Web lẫn REST API:
+\begin{table}[H]
+\centering
+\caption{Thống kê quy mô mã nguồn thực tế của hệ thống}
+\label{tab:code-stats}
+\small
+\begin{tabular}{|p{4.2cm}|p{2.6cm}|p{7.6cm}|}
+\hline
+\textbf{Hạng mục} & \textbf{Số lượng} & \textbf{Chi tiết phân bổ trong mã nguồn} \\
+\hline
+Mã nguồn Backend (Java) & 97 tệp / 7.306 dòng & 10 package: \texttt{config} (6), \texttt{controller} (15), \texttt{exception} (5), \texttt{model} (17), \texttt{repository} (15), \texttt{request} (6), \texttt{response} (5), \texttt{scheduler} (1), \texttt{service} (25), gốc (2). \\
+\hline
+Mã kiểm thử Backend & 7 tệp / 940 dòng & 24 phương thức \texttt{@Test} sử dụng JUnit 5 và \texttt{@SpringBootTest} trên profile \texttt{test} (H2). \\
+\hline
+Giao diện Frontend (HTML) & 13 tệp / 4.678 dòng & \texttt{site}, \texttt{Catalog}, \texttt{products}, \texttt{Auth}, \texttt{Cart}, \texttt{Checkout}, \texttt{Payment}, \texttt{payment-\allowbreak result}, \texttt{Orders}, \texttt{Wallet}, \texttt{Profile}, \texttt{Guide}, \texttt{Admin}. \\
+\hline
+Định kiểu & 6 tệp / 2.374 dòng & \texttt{site.css}, \texttt{Auth.css}, \texttt{Cart.css}, \texttt{Orders.css}, \texttt{Admin.css}, \texttt{products/\allowbreak products.css}. \\
+\hline
+Xử lý phía trình duyệt (JS) & 6 tệp / 1.907 dòng & \texttt{api.js}, \texttt{config.js}, \texttt{data.js}, \texttt{qr.js}, \texttt{site.js}, \texttt{products/\allowbreak products.js}. \\
+\hline
+\textbf{Tổng mã nguồn chính} & \textbf{129 tệp} & \textbf{17.205 dòng mã} (16.265 dòng ứng dụng + 940 dòng kiểm thử tự động). \\
+\hline
+Cơ sở dữ liệu & 16 bảng & Khai báo đồng bộ trong \texttt{database/\allowbreak schema.sql} và các lớp JPA; dữ liệu nạp mẫu gồm 36 sản phẩm, 3 mã Coupon, 4 tài khoản. \\
+\hline
+\end{tabular}
+\end{table}
 
-{\small
-\begin{longtable}{@{}p{1.1cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{4.5cm}c@{}}
-\caption{Bảng kịch bản kiểm thử chức năng và bảo mật hệ thống} \label{tab:manual-test-cases} \\
-\toprule
-\textbf{Mã TC} & \textbf{Chức năng} & \textbf{Dữ liệu \& Thao tác đầu vào} & \textbf{Kết quả mong đợi} & \textbf{Trạng thái} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Mã TC} & \textbf{Chức năng} & \textbf{Dữ liệu \& Thao tác đầu vào} & \textbf{Kết quả mong đợi} & \textbf{Trạng thái} \\
-\midrule
-\endhead
-TC01 & Đăng ký an toàn & Gửi \texttt{POST /auth/signup} với email mới và chèn \texttt{"role":"ROLE\_ADMIN"} & Trả \texttt{201 Created}; CSDL lưu \texttt{ROLE\_USER}, API Admin trả \texttt{403} & Đạt \\
-TC02 & Đăng ký trùng email & Gửi \texttt{POST /auth/signup} với email \texttt{user@giftcard.com} & Trả \texttt{400 Bad Request} kèm JSON \texttt{message} rõ ràng & Đạt \\
-TC03 & Truy cập trái phép & Gọi \texttt{GET /api/cart} không có header \texttt{Authorization} & Hệ thống chặn và trả mã \texttt{401 Unauthorized} & Đạt \\
-TC04 & Phân quyền Admin & Dùng JWT của tài khoản thường gọi \texttt{GET /api/admin/products/all} & Hệ thống từ chối và trả mã \texttt{403 Forbidden} & Đạt \\
-TC05 & Lọc \& tìm kiếm thẻ & Vào \texttt{Catalog.html}, lọc \textit{Vouchers} \& tìm từ khóa \texttt{steam} & Hiển thị đúng danh sách e-voucher và thẻ Steam kèm giá & Đạt \\
-TC06 & Giỏ hàng số lượng âm & Gửi \texttt{quantity = 0} khi thêm hoặc sửa dòng trong giỏ hàng & Ném ngoại lệ và trả \texttt{400 Bad Request}, không lưu số âm & Đạt \\
-TC07 & Thêm/xóa Wishlist & Nhấn biểu tượng tim trên sản phẩm & Lưu DB không trùng lặp khi bấm nhiều lần, xóa sạch khi bỏ thích & Đạt \\
-TC08 & Kiểm tra Coupon & Nhập mã \texttt{WELCOME10} cho đơn $\ge 100.000$đ; thử mã \texttt{GAMER50K} cho đơn nhỏ & \texttt{WELCOME10} giảm đúng 10\%; đơn không đủ điều kiện báo lỗi hợp lệ & Đạt \\
-TC09 & Tranh chấp kho cuối & 2 luồng mua cùng lúc thẻ có \texttt{quantity = 1} & Luồng 1 thành công; luồng 2 gặp \texttt{OptimisticLocking\-FailureException} (\texttt{409}) & Đạt \\
-TC10 & Sinh phiên VietQR / MoMo & Tạo đơn \texttt{PENDING}, mở \texttt{Payment.html} & Vẽ mã QR SVG từ chuỗi EMVCo CRC-16, đếm ngược 15 phút & Đạt \\
-TC11 & Xác thực QR \& Cấp mã & Kích hoạt \texttt{mock-callback} đúng chữ ký \texttt{HMAC-SHA512} & Đơn chuyển \texttt{CONFIRMED}, cấp mã duy nhất hiện trong \texttt{Orders} \& \texttt{Key Vault} & Đạt \\
-TC12 & Thanh toán Ví 1 chạm & Nạp ví \texttt{+200.000đ} rồi bấm thanh toán bằng Store Wallet & Số dư ví trừ chính xác, lưu \texttt{wallet\_\-transaction}, nhận mã tức thì & Đạt \\
-TC13 & Thanh toán đơn 0 VND & Áp dụng giảm giá còn tổng phải trả \texttt{0đ} và thanh toán Ví/QR & Đơn được xác nhận \texttt{CONFIRMED} và cấp mã bình thường & Đạt \\
-TC14 & Hủy đơn \& xác nhận sai & Hủy đơn \texttt{PENDING}, sau đó Admin thử xác nhận đơn đã hủy & Đơn hủy hoàn tồn kho; xác nhận lại ném \texttt{OrderException} (\texttt{400}) & Đạt \\
-TC15 & Bảo vệ xóa sản phẩm & Admin thử xóa thẻ đã từng xuất hiện trong đơn hàng & Từ chối xóa bằng thông báo rõ ràng, giữ toàn vẹn khóa ngoại & Đạt \\
-TC16 & Admin Analytics & Đăng nhập \texttt{admin@giftcard.com}, mở Dashboard & Hiển thị đúng tổng doanh thu, biểu đồ theo tháng và Top 5 bán chạy & Đạt \\
-\bottomrule
-\end{longtable}
+\subsection{Các đoạn mã xử lý trọng tâm}
+
+Dưới đây là bốn đoạn mã cốt lõi trích trực tiếp từ mã nguồn Backend giải quyết các yêu cầu kỹ thuật quan trọng nhất của đề tài.
+
+\subsubsection{Chặn tự gán quyền quản trị khi đăng ký (\texttt{AuthController.java})}
+
+Để khắc phục lỗ hổng leo thang đặc quyền, phương thức \texttt{createUserHandler} luôn kiểm tra rỗng, chuẩn hóa email chữ thường, mã hóa mật khẩu bằng BCrypt và gán cố định quyền \texttt{ROLE\_\allowbreak USER} bất kể dữ liệu JSON client gửi lên:
+
+\begin{lstlisting}[language=Java, caption={Xử lý đăng ký an toàn và ép quyền ROLE\_USER trong AuthController.java}]
+@PostMapping("/signup")
+public ResponseEntity<AuthResponse> createUserHandler(@RequestBody User user)
+        throws UserException {
+    if (user == null || user.getEmail() == null || user.getEmail().isBlank()
+            || user.getPassword() == null || user.getPassword().isBlank()) {
+        throw new UserException("Email and password are required.");
+    }
+    String email = user.getEmail().trim().toLowerCase();
+    String password = user.getPassword();
+    if (userRepository.findByEmail(email) != null) {
+        throw new UserException("Email is already used with another account.");
+    }
+
+    User createdUser = new User();
+    createdUser.setPassword(passwordEncoder.encode(password));
+    createdUser.setEmail(email);
+    createdUser.setFirstName(user.getFirstName() != null ? user.getFirstName().trim() : "");
+    createdUser.setLastName(user.getLastName() != null ? user.getLastName().trim() : "");
+    createdUser.setMobile(user.getMobile() != null ? user.getMobile().trim() : null);
+    createdUser.setCreatedAt(java.time.LocalDateTime.now());
+
+    // Security: self-signup always creates a standard customer account
+    createdUser.setRole("ROLE_USER");
+
+    User savedUser = userRepository.save(createdUser);
+    cartService.createCart(savedUser);
+    ...
+}
+\end{lstlisting}
+
+\subsubsection{Tự động thu hồi đơn hết hạn thanh toán (\texttt{OrderScheduler.java})}
+
+Lớp \texttt{OrderScheduler} chạy nền mỗi 60 giây (được gắn \texttt{@Profile("!test")} để không can thiệp vào môi trường chạy JUnit) nhằm tìm các đơn \texttt{PENDING} có \texttt{created\_\allowbreak at} trước thời điểm hiện tại 15 phút, gọi \texttt{canceledOrder} để hoàn tồn kho giữ chỗ:
+
+\begin{lstlisting}[language=Java, caption={Tác vụ nền thu hồi đơn quá hạn 15 phút trong OrderScheduler.java}]
+@Component
+@Profile("!test")
+public class OrderScheduler {
+
+    private final OrderService orderService;
+    private final OrderRepository orderRepository;
+
+    @Scheduled(fixedRate = 60000)
+    public void cancelExpiredOrders() {
+        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(15);
+        List<Order> expiredOrders =
+                orderRepository.findByOrderStatusAndCreatedAtBefore("PENDING", cutoff);
+
+        for (Order order : expiredOrders) {
+            try {
+                orderService.canceledOrder(order.getId());
+            } catch (Exception e) {
+                System.err.println("Cannot cancel order: " + order.getId());
+            }
+        }
+    }
+}
+\end{lstlisting}
+
+\subsubsection{Sinh chuỗi VietQR/MoMo chuẩn EMVCo và xác thực chữ ký HMAC (\texttt{PaymentService\-Implementation.java})}
+
+Khi người dùng mở màn hình thanh toán, Backend tạo chuỗi TLV theo cấu trúc EMVCo kèm mã kiểm tra CRC-16/CCITT để \texttt{qr.js} dựng thành hình QR ngay tại trình duyệt. Đường dẫn xác nhận callback được ký bằng khóa ngẫu nhiên sinh theo phiên chạy và kiểm tra bằng hàm so sánh hằng thời gian \texttt{MessageDigest.isEqual}:
+
+\begin{lstlisting}[language=Java, caption={Sinh chuỗi EMVCo CRC-16 và xác thực chữ ký HMAC-SHA512 trong PaymentServiceImplementation.java}]
+@Override
+public boolean isValidMockSignature(Long orderId, String signature) throws Exception {
+    if (orderId == null || signature == null) {
+        return false;
+    }
+    String expected = hmacHex(mockKey, String.valueOf(orderId));
+    return MessageDigest.isEqual(
+            expected.getBytes(StandardCharsets.UTF_8),
+            signature.toLowerCase().getBytes(StandardCharsets.UTF_8));
 }
 
-\section{Đánh giá Hệ thống và Hướng phát triển}
+private static String buildEmvPayload(String bankCode, String accountNo,
+                                      long amount, String memo) {
+    String raw = "000201010212"
+            + tlv("38", tlv("00", "A000000727")
+                    + tlv("01", tlv("00", bankCode) + tlv("01", accountNo)))
+            + "5303704"
+            + tlv("54", String.valueOf(amount))
+            + "5802VN"
+            + tlv("62", tlv("08", memo))
+            + "6304";
+    return raw + crc16Ccitt(raw);
+}
+\end{lstlisting}
 
-\subsection{Ưu điểm đạt được}
-\begin{itemize}[leftmargin=1.5cm]
-    \item Giải quyết triệt để đặc thù bài toán sản phẩm số: lược bỏ phần địa chỉ giao hàng vật lý dư thừa, tối ưu trải nghiệm từ tìm thẻ, áp mã, quét QR đến nhận mã trong một luồng thống nhất.
-    \item Tính ổn định và an toàn dữ liệu cao nhờ kiểm soát đồng thời \texttt{@Version}, khóa bảo vệ phân quyền đăng ký, bảo vệ toàn vẹn xóa sản phẩm và giao dịch nguyên tử \texttt{@Transactional}.
-    \item Dễ dàng khởi chạy và trình diễn: hỗ trợ đồng thời chế độ demo H2 không cần cấu hình phức tạp và cấu hình Docker / MySQL 8 / Render sẵn sàng mở rộng.
-\end{itemize}
+\subsubsection{Bảo vệ toàn vẹn tham chiếu khi xóa sản phẩm (\texttt{ProductService\-Implementation.java})}
 
-\subsection{Hạn chế còn tồn tại}
-\begin{itemize}[leftmargin=1.5cm]
-    \item Kênh thanh toán VietQR, MoMo QR và VNPay hiện vận hành ở mức mô phỏng webhook/callback có chữ ký bảo mật cho môi trường đồ án, chưa thực hiện đối soát biến động số dư tự động qua API ngân hàng thực (Casso/PayOS).
-    \item Mã thẻ phát hành được sinh tự động theo định dạng chuẩn từng thương hiệu thay vì đọc từ kho serial nhập sẵn theo lô của nhà cung cấp.
-    \item Chưa tích hợp dịch vụ gửi email SMTP thực (\textit{JavaMailSender}) để đẩy bản sao mã thẻ tới hộp thư người nhận và chưa dùng Redis làm bộ nhớ đệm cho danh mục truy cập cao.
-\end{itemize}
+Trước khi xóa một sản phẩm khỏi bảng \texttt{product}, tầng Service kiểm tra xem sản phẩm đã từng xuất hiện trong \texttt{order\_\allowbreak item} hay chưa; nếu đã phát sinh đơn hàng thì từ chối xóa nhằm giữ nguyên lịch sử mua hàng, ngược lại tiến hành gỡ các liên kết ở giỏ hàng và Wishlist trong cùng giao dịch:
 
-\subsection{Hướng phát triển}
-\begin{enumerate}[leftmargin=1.5cm]
-    \item Kết nối webhook thanh toán thật (PayOS / Sepay / VNPay Production) để tự động xác nhận giao dịch chuyển khoản ngân hàng 24/7.
-    \item Bổ sung bảng kho mã nhập trước (\textit{Voucher Code Pool}) được mã hóa AES-256 ở trạng thái nghỉ, chỉ giải mã khi gán cho khách hàng đã thanh toán.
-    \item Tích hợp hàng đợi thông báo (RabbitMQ/Kafka) \& JavaMailSender để gửi hóa đơn kèm mã thẻ tự động qua Email/Zalo OA và bổ sung Redis caching cho API danh mục.
-\end{enumerate}
+\begin{lstlisting}[language=Java, caption={Kiểm tra toàn vẹn khóa ngoại trước khi xóa sản phẩm trong ProductServiceImplementation.java}]
+@Override
+@Transactional(rollbackFor = Exception.class)
+public String deleteProduct(Long productId) throws ProductException {
+    Product product = findProductById(productId);
+    if (orderItemRepository != null && orderItemRepository.\allowbreak existsByProductId(productId)) {
+        throw new ProductException(
+            "Cannot delete a product referenced by existing orders (set stock to 0 instead).");
+    }
+    if (cartItemRepository != null) {
+        for (CartItem item : cartItemRepository.findByProductId(productId)) {
+            Cart cart = item.getCart();
+            if (cart != null) {
+                cart.getCartItems().remove(item);
+            }
+            cartItemRepository.delete(item);
+        }
+    }
+    if (wishlistRepository != null) {
+        wishlistRepository.deleteByProductId(productId);
+    }
+    product.getSizes().clear();
+    productRepository.delete(product);
+    return "Product Deleted Successfully.";
+}
+\end{lstlisting}
+
+\section{Minh họa giao diện hệ thống thực tế}
+
+Các hình chụp dưới đây được ghi nhận trực tiếp từ hệ thống đang chạy trên trình duyệt sau khi khởi tạo dữ liệu mẫu.
+
+\subsection{Giao diện phân hệ Khách hàng}
+
+Hình~\ref{fig:ui-home} và Hình~\ref{fig:ui-auth} thể hiện Trang chủ (\texttt{site.html}) với dải mã khuyến mãi nhấn để sao chép, danh mục sản phẩm nổi bật, cùng trang Đăng nhập (\texttt{Auth.html}) tích hợp hai nút điền nhanh tài khoản Demo.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{ui_home.png}
+    \caption{Giao diện Trang chủ cửa hàng thẻ quà tặng (\texttt{site.html})}
+    \label{fig:ui-home}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth]{ui_auth.png}
+    \caption{Giao diện Đăng nhập và Đăng ký (\texttt{Auth.html})}
+    \label{fig:ui-auth}
+\end{figure}
+
+Trang Danh mục (\texttt{Catalog.html}, Hình~\ref{fig:ui-catalog}) cho phép lọc đồng thời theo nhóm sản phẩm, nền tảng, khu vực, khoảng giá và trạng thái khuyến mãi. Trang Chi tiết (\texttt{products/\allowbreak products.html}, Hình~\ref{fig:ui-detail}) hiển thị các mệnh giá SKU, tình trạng tồn kho, nút thêm vào Wishlist và phần đánh giá của người mua.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{ui_catalog.png}
+    \caption{Giao diện Danh mục và bộ lọc đa tiêu chí (\texttt{Catalog.html})}
+    \label{fig:ui-catalog}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{ui_product_detail.png}
+    \caption{Giao diện Chi tiết sản phẩm và chọn mệnh giá (\texttt{products/\allowbreak products.html})}
+    \label{fig:ui-detail}
+\end{figure}
+
+Quy trình thanh toán số bỏ hoàn toàn phần địa chỉ vận chuyển: \texttt{Checkout.html} (Hình~\ref{fig:ui-checkout}) chỉ thu thập thông tin người nhận mã điện tử và hỗ trợ áp mã \texttt{WELCOME10}, sau đó chuyển sang \texttt{Payment.html} (Hình~\ref{fig:ui-qr}) hiển thị mã VietQR/MoMo dựng bằng \texttt{qr.js} kèm đồng hồ đếm ngược 15 phút.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{ui_checkout.png}
+    \caption{Giao diện Thanh toán Digital và áp mã giảm giá (\texttt{Checkout.html})}
+    \label{fig:ui-checkout}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{ui_payment_qr.png}
+    \caption{Giao diện Quét mã VietQR chuẩn EMVCo và đếm ngược 15 phút (\texttt{Payment.html})}
+    \label{fig:ui-qr}
+\end{figure}
+
+Sau khi thanh toán hoàn tất, mã thẻ được mở khóa ngay tại trang Lịch sử đơn hàng (\texttt{Orders.html}, Hình~\ref{fig:ui-orders}). Người dùng cũng có thể quản lý số dư ví, nạp tiền qua QR tại \texttt{Wallet.html} (Hình~\ref{fig:ui-wallet}) và tra cứu tập trung toàn bộ mã đã mua trong mục Key Vault của \texttt{Profile.html} (Hình~\ref{fig:ui-vault}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{ui_orders_codes.png}
+    \caption{Giao diện Lịch sử đơn hàng và hiển thị mã thẻ đã cấp (\texttt{Orders.html})}
+    \label{fig:ui-orders}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{ui_wallet.png}
+        \caption{Ví Store Wallet (\texttt{Wallet.html})}
+        \label{fig:ui-wallet}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{ui_profile_vault.png}
+        \caption{Kho mã Key Vault (\texttt{Profile.html})}
+        \label{fig:ui-vault}
+    \end{subfigure}
+    \caption{Giao diện Ví điện tử nội bộ và Kho lưu trữ mã thẻ cá nhân}
+    \label{fig:ui-wallet-vault}
+\end{figure}
+
+\subsection{Giao diện phân hệ Quản trị và Tài liệu API}
+
+Trang quản trị (\texttt{Admin.html}, Hình~\ref{fig:ui-admin}) dành riêng cho tài khoản \texttt{ROLE\_\allowbreak ADMIN}, hiển thị các chỉ số tổng quan doanh thu, số đơn thành công/hủy, Top 5 sản phẩm bán chạy, biểu đồ doanh thu theo tháng cùng các tab quản lý Đơn hàng, Sản phẩm và Coupon. Toàn bộ các endpoint Backend cũng được tài liệu hóa tự động qua Swagger UI tại \texttt{/swagger-\allowbreak ui.html} (Hình~\ref{fig:ui-swagger}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{ui_admin_analytics.png}
+    \caption{Giao diện Bảng điều khiển Quản trị và Thống kê Doanh thu (\texttt{Admin.html})}
+    \label{fig:ui-admin}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{ui_swagger.png}
+    \caption{Giao diện tài liệu tương tác Swagger OpenAPI (\texttt{/swagger-\allowbreak ui.html})}
+    \label{fig:ui-swagger}
+\end{figure}
