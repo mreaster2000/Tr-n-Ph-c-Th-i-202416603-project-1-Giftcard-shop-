@@ -22,12 +22,12 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(response, HttpStatus.CONFLICT);
     } 
 
-    // xử lí lỗi liên quan tới UserException
+    // xử lí lỗi liên quan tới UserException (ví dụ email đã tồn tại, dữ liệu không hợp lệ)
     @ExceptionHandler(UserException.class)
     public ResponseEntity<AuthResponse> userExceptionHandler(UserException e){
         AuthResponse response = new AuthResponse();
         response.setMessage(e.getMessage());
-        return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
+        return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(CartItemException.class)

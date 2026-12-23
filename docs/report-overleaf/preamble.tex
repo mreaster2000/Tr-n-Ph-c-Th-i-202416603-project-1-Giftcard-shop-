@@ -1,0 +1,93 @@
+% ==============================================================================
+% Cấu hình gói thư viện LaTeX (Tương thích 100% Overleaf pdfLaTeX & TeX Live)
+% ==============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{mathptmx} % Phông chữ kiểu Times chuẩn báo cáo học thuật HUST
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=3.0cm, right=2.0cm]{geometry}
+
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{amsmath, amssymb}
+\usepackage[table]{xcolor}
+\usepackage{tcolorbox}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{setspace}
+\usepackage[hidelinks]{hyperref}
+
+\onehalfspacing
+\setlength{\parindent}{1.0cm}
+\setlength{\parskip}{4pt}
+
+% Bảng màu học thuật HUST
+\definecolor{hustred}{RGB}{172, 24, 34}
+\definecolor{hustnavy}{RGB}{22, 52, 98}
+\definecolor{codebg}{RGB}{248, 250, 252}
+\definecolor{codeborder}{RGB}{203, 213, 225}
+\definecolor{tblhead}{RGB}{241, 245, 249}
+
+% Định dạng tiêu đề Chương / Mục gọn gàng
+\titleformat{\chapter}[display]
+  {\normalfont\LARGE\bfseries\color{hustred}}
+  {\chaptertitlename\ \thechapter}{10pt}{\Huge\bfseries\color{black}}
+\titlespacing*{\chapter}{0pt}{-10pt}{20pt}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{hustnavy}}{\thesection}{0.8em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{black}}{\thesubsection}{0.8em}{}
+
+% Header / Footer cho nội dung chính
+\pagestyle{fancy}
+\setlength{\headheight}{15pt}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{gray}{Báo cáo Học phần Project I --- ĐHBK Hà Nội}}
+\fancyhead[R]{\small\textcolor{gray}{Gift Card Shop V2}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Khối code an toàn cho pdfLaTeX
+\lstset{
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeborder},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{hustnavy}\bfseries,
+  commentstyle=\color{teal!70!black}\itshape,
+  stringstyle=\color{hustred},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  stepnumber=1,
+  numbersep=6pt,
+  breaklines=true,
+  breakatwhitespace=false,
+  showstringspaces=false,
+  tabsize=2,
+  captionpos=b
+}
+
+% Hộp ghi chú nổi bật
+\newtcolorbox{notebox}[1][Ghi chú kỹ thuật]{
+  colback=tblhead,
+  colframe=hustnavy,
+  fonttitle=\bfseries,
+  title=#1,
+  boxrule=0.8pt,
+  arc=3pt
+}
+
+% Giúp URL và path dài xuống dòng tự nhiên
+\sloppy
+\graphicspath{{figures/}}

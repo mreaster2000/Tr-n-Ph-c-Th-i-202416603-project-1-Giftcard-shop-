@@ -1,0 +1,61 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ==============================================================================
+% THÔNG TIN SINH VIÊN & ĐỒ ÁN (CHỈNH SỬA TRỰC TIẾP CÁC DÒNG DƯỚI ĐÂY KHI NỘP)
+% ==============================================================================
+\newcommand{\tentruong}{ĐẠI HỌC BÁCH KHOA HÀ NỘI}
+\newcommand{\tenkhoavien}{TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG}
+\newcommand{\tenbaocao}{BÁO CÁO KẾT QUẢ}
+\newcommand{\tenhocphan}{HỌC PHẦN: PROJECT I}
+\newcommand{\tendetai}{XÂY DỰNG WEBSITE CỬA HÀNG THẺ QUÀ TẶNG\\VÀ E-VOUCHER TRỰC TUYẾN (GIFT CARD SHOP V2)}
+
+\newcommand{\svhoten}{TRẦN PHÚC THÁI}
+\newcommand{\svmssv}{202416603}
+\newcommand{\svemail}{Thai.TP2416603@sis.hust.edu.vn}
+\newcommand{\malop}{[Điền Mã lớp học phần --- VD: IT3180 / 75xxxx]}
+\newcommand{\gvhd}{[Điền Họ tên Giảng viên hướng dẫn]}
+\newcommand{\chuongtrinh}{[Điền Chương trình đào tạo --- VD: Khoa học Máy tính]}
+\newcommand{\ngaynop}{Hà Nội, tháng 12 năm 2026}
+
+\input{preamble}
+
+\begin{document}
+
+% --- Trang bìa ---
+\input{chapters/cover}
+
+% --- Phần mở đầu đánh số La Mã ---
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\addcontentsline{toc}{chapter}{Danh mục hình vẽ}
+\listoffigures
+\clearpage
+\addcontentsline{toc}{chapter}{Danh mục bảng biểu}
+\listoftables
+\clearpage
+
+\chapter*{Lời mở đầu}
+\addcontentsline{toc}{chapter}{Lời mở đầu}
+
+Trong bối cảnh nền kinh tế số và ngành công nghiệp giải trí trực tuyến tăng trưởng nhanh tại Việt Nam, nhu cầu mua sắm mã thẻ nạp game (Steam Wallet, Valorant VP, Genshin Impact, PUBG UC, PlayStation, Xbox), thẻ dịch vụ số (Netflix, Spotify, Discord Nitro) và e-voucher mua sắm điện tử ngày càng phổ biến. Khác với thương mại điện tử bán hàng hóa vật lý truyền thống --- vốn xoay quanh địa chỉ giao hàng và vận chuyển bưu kiện --- hệ thống phân phối sản phẩm số đòi hỏi khả năng xác thực thanh toán nhanh qua mã QR, quản lý tồn kho đồng thời chính xác tuyệt đối để tránh bán vượt (\textit{overselling}), và cơ chế cấp phát mã thẻ tức thì ngay khi giao dịch hoàn tất.
+
+Đồ án học phần Project I với đề tài \textbf{``Xây dựng Website Cửa hàng Thẻ quà tặng và E-Voucher trực tuyến (Gift Card Shop V2)''} được thực hiện nhằm xây dựng một hệ thống thương mại điện tử hoàn chỉnh theo kiến trúc Client--Server tách biệt, trong đó tầng Backend được kế thừa cấu trúc nền tảng từ dự án nguồn mở \texttt{Cuongverse/ecommerce-and-order-management-web} và nâng cấp toàn diện sang phiên bản Digital Storefront V2 với ngôn ngữ Java 17 và Spring Boot 4.1.3.
+
+Báo cáo trình bày đầy đủ quy trình khảo sát, phân tích yêu cầu (Use Case, Activity, Sequence), thiết kế kiến trúc phân tầng và cơ sở dữ liệu quan hệ 16 bảng (ERD \& Data Dictionary), cài đặt chi tiết các cơ chế kỹ thuật trọng tâm (bảo mật JWT \& chống leo thang đặc quyền, khóa lạc quan \texttt{@Version} chống bán vượt, sinh mã thanh toán VietQR/MoMo chuẩn EMVCo ký HMAC-SHA512, ví điện tử Store Wallet và bộ lập lịch thu hồi đơn hết hạn), cùng kết quả triển khai giao diện và kiểm thử tự động toàn hệ thống.
+
+\medskip
+\noindent Xin chân thành cảm ơn Thầy/Cô hướng dẫn đã tận tình chỉ bảo, định hướng kiến thức chuyên môn và quy chuẩn kỹ thuật trong suốt quá trình thực hiện học phần Project I.
+
+\clearpage
+
+% --- Nội dung chính đánh số Ả Rập ---
+\pagenumbering{arabic}
+\input{chapters/chap1}
+\input{chapters/chap2}
+\input{chapters/chap3}
+\input{chapters/chap4}
+\input{chapters/chap5}
+\input{chapters/refs}
+
+\end{document}

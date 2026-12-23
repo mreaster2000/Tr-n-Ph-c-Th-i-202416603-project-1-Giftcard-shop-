@@ -1,0 +1,111 @@
+\chapter{Giao diện Hệ thống và Kết quả Triển khai}
+
+\section{Giao diện Phân hệ Khách hàng (Digital Storefront V2)}
+
+Giao diện người dùng của Gift Card Shop V2 được thiết kế theo phong cách tối giản, tương phản cao phù hợp với thị trường sản phẩm giải trí số, cung cấp trải nghiệm liên mạch từ khâu tìm kiếm thẻ đến khi nhận mã kích hoạt.
+
+\subsection{Trang chủ, Flash Sale và Đăng nhập}
+
+Trang chủ (\texttt{site.html}, Hình~\ref{fig:ui-home}) hiển thị thanh điều hướng nhanh, khu vực Flash Sale nổi bật, dải mã khuyến mãi nhấn để sao chép (\texttt{WELCOME10}, \texttt{GAMER50K}, \texttt{FLASH15}) và các nhóm danh mục chính. Trang xác thực (\texttt{Auth.html}, Hình~\ref{fig:ui-auth}) tích hợp nút điền nhanh tài khoản thử nghiệm \textit{Customer Demo} và \textit{Admin Demo}, phục vụ trình diễn đồ án thuận tiện.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{ui_home.png}
+    \caption{Giao diện Trang chủ Digital Storefront V2 (\texttt{site.html})}
+    \label{fig:ui-home}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth]{ui_auth.png}
+    \caption{Giao diện Đăng nhập và Đăng ký tích hợp nút Demo nhanh (\texttt{Auth.html})}
+    \label{fig:ui-auth}
+\end{figure}
+
+\subsection{Danh mục đa chiều và Chi tiết sản phẩm}
+
+Trang danh mục (\texttt{Catalog.html}, Hình~\ref{fig:ui-catalog}) hỗ trợ lọc động theo nhóm sản phẩm (\textit{Game Gift Cards, Game Top-Up, Streaming, Shopping, Chat \& Social, Vietnam Vouchers}), nền tảng, khu vực, khoảng giá VND và trạng thái khuyến mãi. Trang chi tiết (\texttt{products.html}, Hình~\ref{fig:ui-detail}) cho phép chọn mệnh giá (\textit{denomination}), kiểm tra tồn kho tức thời, lưu yêu thích (\textit{Wishlist}) và xem đánh giá thực tế của người mua.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{ui_catalog.png}
+    \caption{Giao diện Danh mục sản phẩm và bộ lọc đa tiêu chí (\texttt{Catalog.html})}
+    \label{fig:ui-catalog}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{ui_product_detail.png}
+    \caption{Giao diện Chi tiết thẻ quà tặng và chọn mệnh giá (\texttt{products.html})}
+    \label{fig:ui-detail}
+\end{figure}
+
+\subsection{Thanh toán Digital, Mã VietQR / MoMo QR và Nhận mã thẻ tức thì}
+
+Quá trình thanh toán được tinh giản hoàn toàn cho sản phẩm số: trang \texttt{Checkout.html} (Hình~\ref{fig:ui-checkout}) chỉ yêu cầu thông tin người nhận mã điện tử, tự động trừ phí vận chuyển (\texttt{0đ}) và cho phép áp mã giảm giá \texttt{WELCOME10} (giảm 10\%). Ngay khi tạo đơn, hệ thống chuyển hướng sang màn hình \texttt{Payment.html} (Hình~\ref{fig:ui-qr}) hiển thị mã VietQR hoặc MoMo QR dựng bằng \texttt{qr.js} chuẩn EMVCo, nội dung chuyển khoản bắt buộc \texttt{GIFTCARD-ORDER-\{id\}} và đồng hồ đếm ngược 15 phút.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{ui_checkout.png}
+    \caption{Giao diện Thanh toán Digital và áp mã giảm giá \texttt{WELCOME10} (\texttt{Checkout.html})}
+    \label{fig:ui-checkout}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{ui_payment_qr.png}
+    \caption{Giao diện Quét mã VietQR chuẩn EMVCo và xác nhận giao dịch (\texttt{Payment.html})}
+    \label{fig:ui-qr}
+\end{figure}
+
+Sau khi thanh toán thành công (qua QR hoặc Ví Store), khách hàng theo dõi tiến độ từng đơn hàng ở \texttt{Orders.html} (Hình~\ref{fig:ui-orders}) với trạng thái \textit{Paid \& Issued}, \textit{Fulfilled}, \textit{Completed} và sao chép ngay chuỗi mã thẻ được cấp phát. Ngoài ra, toàn bộ mã thẻ đã mua và lịch sử nạp/chi tiêu ví VND được tổng hợp tại trang \texttt{Wallet.html} (Hình~\ref{fig:ui-wallet}) và \textit{Key Vault} trong \texttt{Profile.html} (Hình~\ref{fig:ui-vault}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{ui_orders_codes.png}
+    \caption{Giao diện Lịch sử đơn hàng và mở khóa mã thẻ tức thì (\texttt{Orders.html})}
+    \label{fig:ui-orders}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{ui_wallet.png}
+        \caption{Ví Store Wallet \& Lịch sử giao dịch (\texttt{Wallet.html})}
+        \label{fig:ui-wallet}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{ui_profile_vault.png}
+        \caption{Kho lưu trữ mã Key Vault (\texttt{Profile.html})}
+        \label{fig:ui-vault}
+    \end{subfigure}
+    \caption{Ví điện tử nội bộ và Kho lưu trữ mã thẻ cá nhân}
+\end{figure}
+
+\section{Giao diện Phân hệ Quản trị (Admin Dashboard)}
+
+Tài khoản có quyền \texttt{ROLE\_ADMIN} truy cập \texttt{Admin.html} (Hình~\ref{fig:ui-admin}) để theo dõi tổng doanh thu, số đơn thành công, số đơn hủy, tổng số khách hàng, biểu đồ doanh thu theo tháng, bảng Top 5 sản phẩm bán chạy nhất, đồng thời quản lý toàn bộ sản phẩm, trạng thái đơn hàng và danh sách mã Coupon.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{ui_admin_analytics.png}
+    \caption{Giao diện Bảng điều khiển Quản trị và Thống kê Doanh thu (\texttt{Admin.html})}
+    \label{fig:ui-admin}
+\end{figure}
+
+\section{Phương án Triển khai và Vận hành Hệ thống}
+
+Hệ thống hỗ trợ 3 phương thức triển khai linh hoạt tùy thuộc mục đích trình diễn hoặc chạy sản phẩm thực tế:
+
+\begin{enumerate}[leftmargin=1.5cm]
+    \item \textbf{Chế độ Demo nhanh với H2 In-Memory (Khuyên dùng khi chấm bài):} Khởi chạy qua tập lệnh \texttt{PROFILE=demo ./run-demo.sh} (hoặc \texttt{run-demo.bat} trên Windows). Hệ thống tự động khởi tạo bảng, nạp 24 sản phẩm, 3 mã khuyến mãi (\texttt{WELCOME10}, \texttt{GAMER50K}, \texttt{FLASH15}) và phục vụ đồng thời Frontend lẫn API tại \texttt{http://localhost:5432/site.html}.
+    \item \textbf{Chế độ Cục bộ với MySQL 8.0 \& Docker Compose:} Thực thi \texttt{docker compose up --build} để khởi chạy đồng thời container MySQL 8.0 (nạp sẵn \texttt{database/schema.sql}) và container Backend Spring Boot, dữ liệu đơn hàng được lưu bền vững giữa các lần khởi động lại.
+    \item \textbf{Triển khai Đám mây (Cloud Deploy trên Render \& Vercel):}
+    \begin{itemize}
+        \item \textit{Render (Backend + Frontend hợp nhất qua \texttt{Dockerfile} \& \texttt{render.yaml}):} Tự động build JAR đa tầng từ Java 17 và phục vụ toàn bộ ứng dụng trên một tên miền HTTPS duy nhất.
+        \item \textit{Vercel (Tùy chọn tách riêng Frontend CDN qua \texttt{frontend/vercel.json}):} Hỗ trợ phục vụ giao diện tĩnh tốc độ cao trỏ về biến API của Backend, kèm cấu hình CORS cho tên miền \texttt{.vercel.app}.
+    \end{itemize}
+\end{enumerate}

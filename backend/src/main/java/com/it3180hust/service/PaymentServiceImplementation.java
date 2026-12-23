@@ -165,7 +165,7 @@ public class PaymentServiceImplementation implements PaymentService {
             normalized = "VIETQR";
         }
 
-        long amount = order.getTotalDiscountedPrice() != null && order.getTotalDiscountedPrice() > 0
+        long amount = order.getTotalDiscountedPrice() != null
                 ? order.getTotalDiscountedPrice()
                 : Math.round(order.getTotalPrice());
 

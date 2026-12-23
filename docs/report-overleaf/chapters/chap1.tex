@@ -1,0 +1,100 @@
+\chapter{Tổng quan đề tài và Phân tích yêu cầu}
+
+\section{Đặt vấn đề}
+
+Trong kỷ nguyên kinh tế số, người dùng ngày càng có xu hướng giao dịch các sản phẩm phi vật lý như mã thẻ nạp game (\textit{Steam Wallet, Valorant VP, Genshin Impact Crystals, PUBG Mobile UC, PlayStation, Xbox, Nintendo eShop}), gói cước giải trí và phần mềm (\textit{Netflix, Spotify Premium, Disney+, Discord Nitro, Telegram Premium}) cùng các phiếu mua hàng điện tử (\textit{e-voucher}) của những thương hiệu phổ biến tại Việt Nam.
+
+Tuy nhiên, đa phần mã nguồn thương mại điện tử mẫu hiện có --- điển hình như dự án \texttt{Cuongverse/ecommerce-and-order-management-web} --- được thiết kế cho mô hình bán hàng hóa vật lý truyền thống (quần áo, phụ kiện), dẫn đến nhiều điểm chưa phù hợp khi áp dụng vào cửa hàng phân phối mã thẻ số:
+\begin{itemize}[leftmargin=1.5cm]
+    \item \textbf{Dư thừa quy trình giao nhận vật lý:} Biểu mẫu đặt hàng vẫn yêu cầu nhập địa chỉ giao hàng chi tiết (phường/xã, tỉnh/thành, đơn vị vận chuyển) thay vì tập trung vào email/Zalo nhận mã thẻ điện tử và lời chúc tặng kèm.
+    \item \textbf{Thiếu kênh thanh toán QR phổ biến tại Việt Nam:} Chưa có màn hình hiển thị mã \textbf{VietQR (Napas 24/7)} và \textbf{MoMo E-Wallet QR} theo chuẩn chuỗi EMVCo kèm cơ chế đếm ngược giữ đơn và chữ ký xác thực callback chống giả mạo.
+    \item \textbf{Chưa có kho lưu trữ mã thẻ tự động (\textit{Key Vault}):} Sản phẩm số cần được sinh mã duy nhất ngay khi giao dịch xác nhận và cho phép người mua tra cứu, sao chép hoặc đánh dấu đã sử dụng thuận tiện.
+    \item \textbf{Lỗ hổng tranh chấp tồn kho (\textit{Overselling}) và tự đăng ký quyền quản trị:} Trong các đợt Flash Sale số lượng có hạn, hai người dùng đồng thời đặt mua mã thẻ cuối cùng dễ gây âm kho nếu không áp dụng khóa lạc quan (\textit{Optimistic Locking}); đồng thời API đăng ký công khai cần khóa chặt phân quyền mặc định để tránh leo thang đặc quyền.
+\end{itemize}
+
+Từ các bài toán thực tiễn trên, đề tài \textbf{Gift Card Shop V2} được đề xuất nhằm kế thừa kiến trúc Backend Spring Boot sẵn có, khắc phục triệt để các lỗ hổng kỹ thuật và hoàn thiện thành một hệ thống Digital Storefront hiện đại, an toàn và sẵn sàng trình diễn lẫn triển khai thực tế.
+
+\section{Mục tiêu và Phạm vi đề tài}
+
+\subsection{Mục tiêu}
+\begin{enumerate}[leftmargin=1.5cm]
+    \item Xây dựng Backend RESTful API chuẩn mực trên nền tảng \textbf{Java 17} và \textbf{Spring Boot 4.1.3}, hỗ trợ linh hoạt hai cấu hình cơ sở dữ liệu: \textbf{H2 In-Memory} (\texttt{demo} profile) phục vụ chạy thử nghiệm tức thì không cần cài đặt ngoài và \textbf{MySQL 8.0} (\texttt{dev}/\texttt{prod} profile) phục vụ vận hành bền vững.
+    \item Áp dụng \textbf{Spring Security 7} kết hợp xác thực phi trạng thái \textbf{JWT (HMAC-SHA384)}, mã hóa mật khẩu \textbf{BCrypt}, kiểm soát phân quyền \texttt{ROLE\_USER} / \texttt{ROLE\_ADMIN} và ép buộc \texttt{ROLE\_USER} khi đăng ký công khai.
+    \item Triển khai cơ chế kiểm soát đồng thời \textbf{Optimistic Locking (\texttt{@Version})} trên \texttt{Product} và \texttt{Sku} ngăn chặn \textit{overselling}, kết hợp \texttt{OrderScheduler} (\texttt{@Scheduled}) tự động hủy đơn hàng \texttt{PENDING} quá hạn 15 phút và hoàn lại tồn kho.
+    \item Xây dựng giao diện cửa hàng số (\textbf{Digital Storefront V2}) lấy cảm hứng từ các trang phân phối key bản quyền hiện đại, tích hợp danh mục 24 sản phẩm thuộc hai nhóm lớn \textit{Game Gift Cards / Top-up} và \textit{Digital Services / Vouchers}, trình sinh mã \textbf{VietQR / MoMo QR SVG} chạy hoàn toàn offline (\texttt{qr.js}), hệ thống \textbf{Coupon} (\texttt{WELCOME10}, \texttt{GAMER50K}, \texttt{FLASH15}), \textbf{Store Wallet} (ví nội bộ), \textbf{Wishlist}, \textbf{Key Vault} và bảng điều khiển \textbf{Admin Analytics}.
+    \item Đóng gói hệ thống bằng \textbf{Docker}, \textbf{Docker Compose}, cấu hình triển khai đám mây (\textbf{Render} \& \textbf{Vercel}), kèm bộ kiểm thử tự động JUnit 5 (24 ca) và Newman/Postman (42 requests).
+\end{enumerate}
+
+\subsection{Phạm vi}
+\begin{itemize}[leftmargin=1.5cm]
+    \item \textbf{Phân hệ Khách vãng lai:} Truy cập trang chủ, Flash Sale, lọc và tìm kiếm sản phẩm theo danh mục 3 cấp, nền tảng (\textit{Steam, Mobile, Console, Digital/Web, E-Voucher}), khu vực (\textit{Vietnam, Global}), khoảng giá, kiểm tra thử mã giảm giá và đăng ký/đăng nhập.
+    \item \textbf{Phân hệ Khách hàng (\texttt{ROLE\_USER}):} Quản lý giỏ hàng theo mệnh giá (\textit{denomination}), danh sách yêu thích (\textit{Wishlist}), đặt hàng Digital kèm mã Coupon, thanh toán bằng \textbf{VietQR}, \textbf{MoMo QR}, \textbf{VNPay} (sandbox/mock ký HMAC-SHA512) hoặc \textbf{Store Wallet} 1 chạm; quản lý lịch sử nạp/chi tiêu ví; xem/sao chép mã thẻ trong \textit{My Orders} và \textit{Key Vault}; đánh giá sao và viết bình luận.
+    \item \textbf{Phân hệ Quản trị viên (\texttt{ROLE\_ADMIN}):} Thống kê doanh thu theo tháng, Top 5 sản phẩm bán chạy, tỉ lệ đơn thành công/hủy; CRUD sản phẩm, mệnh giá và tồn kho (kèm cơ chế bảo vệ không cho xóa sản phẩm đã phát sinh đơn hàng); quản lý trạng thái đơn hàng (\textit{Confirm, Fulfill, Deliver, Cancel}); quản lý mã giảm giá.
+    \item \textbf{Giới hạn đề tài:} Chức năng quét QR và đối soát ngân hàng hoạt động theo chế độ \textit{Classroom Demo / Sandbox} với payload chuẩn EMVCo CRC-16 và chữ ký callback \texttt{HMAC-SHA512} nhằm bảo đảm khả năng trình diễn offline ổn định, chưa kết nối tài khoản ngân hàng thực hoặc gửi email SMTP ra Internet.
+\end{itemize}
+
+\section{Sơ đồ Use Case tổng quát}
+
+Hình~\ref{fig:usecase} mô tả đầy đủ các tác nhân (\textit{Actors}) và 16 ca sử dụng chính (\textit{Use Cases}) của hệ thống Gift Card Shop V2, được phân tách rõ theo phân quyền truy cập công khai, khách hàng đăng nhập, quản trị viên và dịch vụ chạy nền.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{fig_usecase.png}
+    \caption{Biểu đồ Use Case tổng quát hệ thống Gift Card Shop V2}
+    \label{fig:usecase}
+\end{figure}
+
+Bảng~\ref{tab:usecase-summary} tóm tắt đặc tả các nhóm Use Case cốt lõi trong hệ thống:
+
+\begin{table}[H]
+\centering
+\caption{Tóm tắt nhóm Use Case chính của hệ thống}
+\label{tab:usecase-summary}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}p{2.2cm}p{3.6cm}p{3.2cm}X@{}}
+\toprule
+\textbf{Mã UC} & \textbf{Tên chức năng} & \textbf{Tác nhân chính} & \textbf{Mô tả tóm tắt} \\
+\midrule
+UC01--UC03 & Duyệt, tìm kiếm \& lọc thẻ số & Khách vãng lai & Lọc sản phẩm theo danh mục 3 cấp, nền tảng, khu vực, khoảng giá và sắp xếp giá/nổi bật. \\
+UC04 & Đăng ký \& Đăng nhập JWT & Khách vãng lai & Đăng ký tài khoản luôn gán \texttt{ROLE\_USER}; đăng nhập sinh JWT (HS384) lưu ở trình duyệt. \\
+UC05--UC06 & Giỏ hàng, Wishlist \& Đặt hàng Digital & Khách hàng & Quản lý sản phẩm yêu thích, thêm mệnh giá vào giỏ, nhập email nhận mã và áp Coupon. \\
+UC07--UC08 & Thanh toán QR \& Ví Store Wallet & Khách hàng & Sinh VietQR/MoMo EMVCo hoặc thanh toán 1 chạm qua số dư ví; hỗ trợ nạp ví bằng QR. \\
+UC09 & Nhận mã \& Kho Key Vault & Khách hàng & Mở khóa và sao chép chuỗi mã thẻ duy nhất trong lịch sử đơn và Key Vault cá nhân. \\
+UC10--UC13 & Quản trị CRUD \& Thống kê & Quản trị viên & Quản lý sản phẩm, đơn hàng, mã khuyến mãi và biểu đồ doanh thu theo tháng / Top 5. \\
+UC14--UC16 & QR HMAC, Cấp mã \& Hủy quá hạn & Hệ thống QR \& OrderScheduler & Xác thực chữ ký callback HMAC-SHA512, cấp mã tự động và thu hồi đơn \texttt{PENDING} quá 15 phút. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Sơ đồ Hoạt động (Activity Diagram)}
+
+Hình~\ref{fig:activity} minh họa luồng xử lý xuyên suốt quy trình mua mã thẻ kỹ thuật số theo 3 làn (\textit{Swimlanes}): Giao diện khách hàng, Tầng xử lý đơn hàng Backend và Thành phần Thanh toán / Scheduler. Cơ chế rẽ nhánh thể hiện rõ cách hệ thống xử lý xung đột tồn kho (\texttt{409 Conflict}), rẽ nhánh giữa thanh toán Ví Store 1 chạm và quét mã QR trong thời hạn 15 phút, cũng như cơ chế thu hồi đơn quá hạn của \texttt{OrderScheduler}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{fig_activity_purchase.png}
+    \caption{Biểu đồ hoạt động quy trình đặt hàng Digital và cấp mã thẻ tự động}
+    \label{fig:activity}
+\end{figure}
+
+\section{Sơ đồ Tuần tự (Sequence Diagram) chức năng Đăng nhập và Phân quyền}
+
+Hình~\ref{fig:seq-login} trình bày chi tiết trình tự trao đổi thông điệp giữa trình duyệt khách, bộ lọc \texttt{JwtValidator}, \texttt{AuthController}, \texttt{JwtProvider} và tầng kho dữ liệu. Trong nhánh đăng ký (\texttt{POST /auth/signup}), kể cả khi phía client cố tình gửi kèm trường \texttt{"role": "ROLE\_ADMIN"}, hệ thống vẫn ép cứng quyền hạn về \texttt{ROLE\_USER} trước khi lưu xuống cơ sở dữ liệu; mọi trường hợp thiếu JWT đều nhận mã \texttt{401 Unauthorized} và tài khoản thường truy cập endpoint quản trị sẽ bị chặn với mã \texttt{403 Forbidden}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{fig_seq_login.png}
+    \caption{Biểu đồ tuần tự chức năng đăng ký, xác thực JWT và kiểm soát RBAC}
+    \label{fig:seq-login}
+\end{figure}
+
+\section{Sơ đồ Tuần tự (Sequence Diagram) chức năng Thanh toán QR và Giao mã tức thì}
+
+Hình~\ref{fig:seq-qr} mô tả kịch bản đặt mua thẻ áp mã giảm giá \texttt{WELCOME10} và thanh toán qua phiên VietQR/MoMo QR. Lưu ý rằng ở bước tạo đơn (\texttt{201 Created}), trạng thái đơn là \texttt{PENDING} và danh sách mã thẻ hoàn toàn chưa được cấp phát để tránh lộ mã khi chưa trả tiền. Chỉ sau khi callback vượt qua bước kiểm tra chữ ký \texttt{HMAC-SHA512} (hoặc thanh toán qua Ví Store Wallet thành công), giao dịch nguyên tử \texttt{completePayment} mới trừ kho vật lý và ghi nhận mã thẻ vào cột \texttt{delivered\_codes}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{fig_seq_qr_checkout.png}
+    \caption{Biểu đồ tuần tự quy trình đặt hàng Digital, thanh toán VietQR và cấp phát mã thẻ}
+    \label{fig:seq-qr}
+\end{figure}

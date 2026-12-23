@@ -1765,6 +1765,91 @@
               }
             }
           ]
+        },
+        {
+          "name": "Signup with ROLE_ADMIN forces ROLE_USER",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/signup",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "signup"
+              ]
+            },
+            "description": "Verifies public signup ignores client-supplied ROLE_ADMIN and assigns ROLE_USER only.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Sec\",\n  \"lastName\": \"Check\",\n  \"email\": \"seccheck_{{$timestamp}}@giftcard.com\",\n  \"password\": \"User123456\",\n  \"role\": \"ROLE_ADMIN\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('jwt issued', () => pm.expect(j.jwt).to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('sec_jwt', j.jwt);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Signed-up user claiming ROLE_ADMIN -> 403 on Admin API",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/products/all",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "products",
+                "all"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sec_jwt}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

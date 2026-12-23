@@ -1,0 +1,25 @@
+# Render Blueprint (1-click deploy for Gift Card Shop V2: backend + frontend on 1 HTTPS URL)
+# Note: Free tier defaults to 'demo' profile (in-memory H2, zero external DB setup).
+# To connect persistent Cloud MySQL (e.g., Aiven or TiDB Cloud), set SPRING_PROFILES_ACTIVE=dev
+# and configure DATABASE_URL, MYSQL_USER, MYSQL_PASSWORD in the Render Dashboard.
+services:
+  - type: web
+    name: giftcard-shop-v2
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/products?pageNumber=0&pageSize=1
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: demo
+      - key: PAYMENT_MODE
+        value: mock
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://*.onrender.com,https://*.vercel.app,http://localhost:*,http://127.0.0.1:*
+      # Optional: set to your Render URL (e.g. https://giftcard-shop-v2.onrender.com) after first deploy
+      # - key: BACKEND_URL
+      #   value: https://giftcard-shop-v2.onrender.com
+      # - key: FRONTEND_URL
+      #   value: https://giftcard-shop-v2.onrender.com

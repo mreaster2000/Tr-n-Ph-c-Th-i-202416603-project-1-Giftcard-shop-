@@ -7,28 +7,50 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.it3180hust.exception.ProductException;
+import com.it3180hust.model.Cart;
+import com.it3180hust.model.CartItem;
 import com.it3180hust.model.Category;
 import com.it3180hust.model.Product;
+import com.it3180hust.repository.CartItemRepository;
 import com.it3180hust.repository.CategoryRepository;
+import com.it3180hust.repository.OrderItemRepository;
 import com.it3180hust.repository.ProductRepository;
+import com.it3180hust.repository.WishlistRepository;
 import com.it3180hust.request.CreateProductRequest;
 
 @Service
 public class ProductServiceImplementation implements ProductService{
 
-    private ProductRepository productRepository;
-    private CategoryRepository categoryRepository;
+    private final ProductRepository productRepository;
+    private final CategoryRepository categoryRepository;
+    private final OrderItemRepository orderItemRepository;
+    private final CartItemRepository cartItemRepository;
+    private final WishlistRepository wishlistRepository;
 
     public ProductServiceImplementation(ProductRepository productRepository, UserService userService,
-    CategoryRepository categoryRepository){
+            CategoryRepository categoryRepository){
+        this(productRepository, categoryRepository, null, null, null);
+    }
+
+    @Autowired
+    public ProductServiceImplementation(ProductRepository productRepository,
+            CategoryRepository categoryRepository,
+            OrderItemRepository orderItemRepository,
+            CartItemRepository cartItemRepository,
+            WishlistRepository wishlistRepository) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
+        this.orderItemRepository = orderItemRepository;
+        this.cartItemRepository = cartItemRepository;
+        this.wishlistRepository = wishlistRepository;
     }
     
     @Override
@@ -74,8 +96,10 @@ public class ProductServiceImplementation implements ProductService{
         product.setSizes(req.getSize());
         product.setQuantity(req.getQuantity());
         product.setPhysicalQuantity(req.getQuantity());
+        product.setReservedQuantity(0);
         product.setCategory(thirdLevel);
         product.setCreatedAt(LocalDateTime.now());
+        product.calculateDiscountPercent();
 
         Product savedProduct = productRepository.save(product);
 
@@ -83,8 +107,24 @@ public class ProductServiceImplementation implements ProductService{
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public String deleteProduct(Long productId) throws ProductException {
         Product product = findProductById(productId);
+        if (orderItemRepository != null && orderItemRepository.existsByProductId(productId)) {
+            throw new ProductException("Cannot delete a product referenced by existing orders (set stock to 0 instead).");
+        }
+        if (cartItemRepository != null) {
+            for (CartItem item : cartItemRepository.findByProductId(productId)) {
+                Cart cart = item.getCart();
+                if (cart != null) {
+                    cart.getCartItems().remove(item);
+                }
+                cartItemRepository.delete(item);
+            }
+        }
+        if (wishlistRepository != null) {
+            wishlistRepository.deleteByProductId(productId);
+        }
         product.getSizes().clear();
         productRepository.delete(product);
         return "Product Deleted Successfully.";

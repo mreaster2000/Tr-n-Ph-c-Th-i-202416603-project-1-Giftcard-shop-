@@ -213,7 +213,7 @@ const imageFor = url => {
 
 /* ---------- statuses (same rules as Orders.html) ---------- */
 const STATUSES = ['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
-const LABEL = { PENDING: 'Pending', CONFIRMED: 'Confirmed', SHIPPED: 'Shipped', DELIVERED: 'Delivered', CANCELLED: 'Cancelled' };
+const LABEL = { PENDING: 'Pending Payment', CONFIRMED: 'Paid & Issued', SHIPPED: 'Fulfilled', DELIVERED: 'Completed', CANCELLED: 'Cancelled' };
 const norm = s => {
     const u = String(s || '').toUpperCase();
     return (u === 'PLACED' || u === 'CREATED') ? 'PENDING' : u;

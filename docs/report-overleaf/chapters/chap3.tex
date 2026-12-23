@@ -1,0 +1,159 @@
+\chapter{Xây dựng, Triển khai và Cải tiến Kỹ thuật}
+
+\section{Cấu trúc tổ chức mã nguồn dự án}
+
+Mã nguồn toàn bộ hệ thống được tổ chức khoa học trong kho lưu trữ Git, tách biệt tầng giao diện tĩnh, ứng dụng Java Spring Boot, tập lệnh khởi tạo cơ sở dữ liệu và bộ công cụ kiểm thử tự động:
+
+\begin{lstlisting}[language=bash, caption={Cấu trúc thư mục chính của dự án Gift Card Shop V2}]
+giftcard-shop/
+|-- backend/                    # Ung dung Java 17 + Spring Boot 4.1.3
+|   |-- pom.xml                 # Dependencies (Security, JPA, JJWT, H2, MySQL)
+|   `-- src/
+|       |-- main/java/com/it3180hust/
+|       |   |-- config/         # AppConfig (Security + CORS), JwtValidator
+|       |   |-- controller/     # 12 REST Controllers (Auth, Order, Admin...)
+|       |   |-- exception/      # GlobalExceptionHandler (400, 401, 403, 409)
+|       |   |-- model/          # 16 JPA Entities + @Version Optimistic Lock
+|       |   |-- repository/     # 13 Spring Data JPA Repositories
+|       |   |-- scheduler/      # OrderScheduler (huy don qua han 15 phut)
+|       |   `-- service/        # Business logic (@Transactional) & Seed
+|       `-- test/java/.../      # 7 lop kiem thu tu dong (24 test JUnit 5)
+|-- frontend/                   # Digital Storefront V2 (HTML5/CSS3/Vanilla JS)
+|   |-- site.html, Catalog.html, Auth.html, Cart.html, Checkout.html
+|   |-- Payment.html, qr.js     # Sinh QR VietQR/MoMo EMVCo dang SVG offline
+|   |-- Orders.html, Wallet.html, Profile.html, Admin.html, Guide.html
+|   `-- vercel.json             # Cau hinh deploy static frontend tren Vercel
+|-- database/schema.sql         # Tap lenh DDL khoi tao 16 bang MySQL 8.0
+|-- postman/GiftcardShop...json # Bo kiem thu API (42 requests, 57 assertions)
+|-- scripts/smoke-test.sh       # Kiem thu nhanh luong End-to-End bang curl
+`-- Dockerfile, docker-compose.yml, render.yaml
+\end{lstlisting}
+
+\section{Hệ thống RESTful API và Tài liệu hóa Swagger OpenAPI}
+
+Backend cung cấp hơn 40 điểm cuối (\textit{endpoints}) tuân thủ chuẩn RESTful, phân nhóm theo quyền truy cập công khai, tài khoản khách hàng và quản trị viên. Toàn bộ đặc tả API được tự động tạo và cho phép gửi thử nghiệm trực tiếp thông qua SpringDoc OpenAPI tại đường dẫn \texttt{/swagger-ui.html} (Hình~\ref{fig:swagger}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{ui_swagger.png}
+    \caption{Giao diện tài liệu tương tác Swagger UI (\texttt{/swagger-ui.html})}
+    \label{fig:swagger}
+\end{figure}
+
+Bảng~\ref{tab:api-endpoints} tổng hợp các nhóm API tiêu biểu của hệ thống:
+
+\begin{table}[H]
+\centering
+\caption{Danh mục các nhóm RESTful API trọng tâm}
+\label{tab:api-endpoints}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{2.5cm}X@{}}
+\toprule
+\textbf{Method} & \textbf{Đường dẫn Endpoint} & \textbf{Phân quyền} & \textbf{Chức năng chính} \\
+\midrule
+\texttt{POST} & \texttt{/auth/signup}, \texttt{/auth/login} & Public & Đăng ký (\texttt{ROLE\_USER}) \& đăng nhập trả JWT. \\
+\texttt{GET} & \texttt{/api/products}, \texttt{/api/products/search} & Public & Lọc đa tiêu chí, tìm từ khóa \& phân trang. \\
+\texttt{GET/POST} & \texttt{/api/coupons/active}, \texttt{/validate} & Public & Xem khuyến mãi nổi bật \& tính thử tiền giảm. \\
+\texttt{GET/PUT/DEL} & \texttt{/api/cart}, \texttt{/cart/add}, \texttt{/cart\_items/\{id\}} & \texttt{USER} & Xem, thêm mệnh giá \& cập nhật số lượng ($\ge 1$). \\
+\texttt{GET/POST/DEL} & \texttt{/api/wishlist}, \texttt{/wishlist/\{productId\}} & \texttt{USER} & Lưu \& bỏ sản phẩm yêu thích. \\
+\texttt{GET/POST} & \texttt{/api/wallet}, \texttt{/api/wallet/topup} & \texttt{USER} & Xem số dư ví VND \& nạp tiền giả lập qua QR. \\
+\texttt{POST/PUT} & \texttt{/api/orders}, \texttt{/orders/\{id\}/cancel} & \texttt{USER} & Tạo đơn hàng Digital (kèm Coupon) \& hủy đơn hoàn kho. \\
+\texttt{GET/POST} & \texttt{/api/payment/qr-session}, \texttt{/pay-with-wallet}, \texttt{/mock-callback} & \texttt{USER} / Signature & Khởi tạo phiên VietQR/MoMo, thanh toán ví 1 chạm \& xác thực HMAC callback cấp mã thẻ. \\
+\texttt{CRUD} & \texttt{/api/admin/products/**}, \texttt{/orders/**},\newline \texttt{/coupons/**}, \texttt{/analytics/**} & \texttt{ROLE\_ADMIN} & Quản trị sản phẩm, xử lý đơn, quản lý Coupon \& thống kê doanh thu / Top 5. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Các cài đặt và cải tiến kỹ thuật cốt lõi}
+
+\subsection{Xác thực JWT và Chống leo thang đặc quyền}
+
+Trong bản nâng cấp V2, lỗ hổng phổ biến cho phép client tự chèn thuộc tính \texttt{"role": "ROLE\_ADMIN"} trong payload JSON khi gọi \texttt{/auth/signup} đã được khắc phục triệt để tại tầng Controller: hệ thống luôn ép cứng giá trị \texttt{ROLE\_USER}, chuẩn hóa email về chữ thường, yêu cầu mật khẩu không rỗng và trả về mã HTTP \texttt{400 Bad Request} khi gặp lỗi nghiệp vụ (\texttt{UserException}) thay vì trả nhầm \texttt{401}.
+
+\begin{lstlisting}[language=Java, caption={Cài đặt bảo mật tại AuthController ngăn tự gán quyền Admin khi đăng ký}]
+@PostMapping("/signup")
+public ResponseEntity<AuthResponse> createUserHandler(@RequestBody User user) throws UserException {
+    String email = user.getEmail() == null ? "" : user.getEmail().trim().toLowerCase();
+    String password = user.getPassword();
+    if (email.isEmpty()) {
+        throw new UserException("Email is required");
+    }
+    if (password == null || password.isBlank()) {
+        throw new UserException("Password is required");
+    }
+    if (userRepository.findByEmail(email) != null) {
+        throw new UserException("Email Is Already Used With Another Account");
+    }
+    User createdUser = new User();
+    createdUser.setEmail(email);
+    createdUser.setPassword(passwordEncoder.encode(password));
+    createdUser.setFirstName(user.getFirstName());
+    createdUser.setLastName(user.getLastName());
+    createdUser.setMobile(user.getMobile());
+    // Enforce default customer role on public registration to prevent privilege escalation
+    createdUser.setRole("ROLE_USER");
+    createdUser.setCreatedAt(LocalDateTime.now());
+    User savedUser = userRepository.save(createdUser);
+    cartService.createCart(savedUser);
+    ...
+}
+\end{lstlisting}
+
+\subsection{Kiểm soát đồng thời \texttt{@Version} chống Overselling và Tự động thu hồi đơn}
+
+Khi nhiều người dùng đồng thời nhấn đặt mua chiếc thẻ quà tặng cuối cùng trong kho (\texttt{quantity = 1}), trường \texttt{@Version private Integer version} trên các Entity \texttt{Product} và \texttt{Sku} buộc Hibernate tạo câu lệnh \texttt{UPDATE product SET ..., version = version + 1 WHERE id = ? AND version = ?}. Giao dịch đến sau sẽ vấp phải phiên bản cũ và ném ngoại lệ \texttt{OptimisticLockingFailureException}, được \texttt{GlobalExceptionHandler} chuyển thành mã HTTP \texttt{409 Conflict} an toàn.
+
+Đồng thời, tác vụ nền \texttt{OrderScheduler} thực thi định kỳ mỗi 60 giây để rà soát các đơn \texttt{PENDING} có \texttt{paymentExpiresAt} nhỏ hơn thời điểm hiện tại, tự động hủy đơn và giải phóng lượng \texttt{reservedQuantity} bị giữ chỗ:
+
+\begin{lstlisting}[language=Java, caption={Bộ lập lịch OrderScheduler thu hồi đơn hết hạn thanh toán sau 15 phút}]
+@Component
+public class OrderScheduler {
+    private final OrderRepository orderRepository;
+    private final OrderService orderService;
+
+    @Scheduled(fixedRate = 60000)
+    public void cancelExpiredOrders() {
+        List<Order> expiredOrders = orderRepository
+            .findByOrderStatusAndPaymentExpiresAtBefore("PENDING", LocalDateTime.now());
+        for (Order order : expiredOrders) {
+            try {
+                orderService.canceledOrder(order.getId());
+            } catch (OrderException ignored) {}
+        }
+    }
+}
+\end{lstlisting}
+
+\subsection{Tạo chuỗi thanh toán VietQR / MoMo chuẩn EMVCo ký \texttt{HMAC-SHA512} và Giao mã tức thì}
+
+Khi khách hàng chọn thanh toán VietQR hoặc MoMo QR, \texttt{PaymentServiceImplementation} dựng chuỗi dữ liệu EMVCo Merchant Presented QR kèm mã ngân hàng (\texttt{MB} hoặc \texttt{MOMO}), số tiền VND (hỗ trợ cả đơn \texttt{0 VND} khi áp mã giảm 100\%), nội dung chuyển khoản \texttt{GIFTCARD-ORDER-\{id\}} và checksum CRC-16/CCITT. Ở phía Frontend, thư viện nội bộ \texttt{qr.js} dựng ma trận QR thành thẻ đồ họa SVG ngay trên trình duyệt mà không cần gọi API của bên thứ ba. Đường dẫn xác nhận callback được ký bảo mật bằng \texttt{HMAC-SHA512} để ngăn giả mạo.
+
+Khi giao dịch hoàn tất qua QR callback hoặc Ví Store Wallet, phương thức \texttt{completePayment} nằm trong khối \texttt{@Transactional} thực hiện đồng thời: kiểm tra không cấp lại đối với đơn đã hủy, trừ kho vật lý, cấp phát chuỗi mã thẻ theo định dạng từng thương hiệu (\texttt{STEAM-XXXX-XXXX-XXXX}, \texttt{PUBG-XXXX-XXXX-XXXX}...) vào cột \texttt{delivered\_codes} và chuyển đơn sang trạng thái \texttt{CONFIRMED}.
+
+\begin{lstlisting}[language=Java, caption={Đoạn xử lý khóa toàn vẹn khi Admin xóa sản phẩm có liên quan tới đơn hàng}]
+@Override
+@Transactional(rollbackFor = Exception.class)
+public String deleteProduct(Long productId) throws ProductException {
+    Product product = findProductById(productId);
+    if (orderItemRepository != null && orderItemRepository.existsByProductId(productId)) {
+        throw new ProductException(
+            "Cannot delete a product referenced by existing orders (set stock to 0 instead).");
+    }
+    if (cartItemRepository != null) {
+        for (CartItem item : cartItemRepository.findByProductId(productId)) {
+            Cart cart = item.getCart();
+            if (cart != null) {
+                cart.getCartItems().remove(item);
+            }
+            cartItemRepository.delete(item);
+        }
+    }
+    if (wishlistRepository != null) {
+        wishlistRepository.deleteByProductId(productId);
+    }
+    product.getSizes().clear();
+    productRepository.delete(product);
+    return "Product Deleted Successfully.";
+}
+\end{lstlisting}

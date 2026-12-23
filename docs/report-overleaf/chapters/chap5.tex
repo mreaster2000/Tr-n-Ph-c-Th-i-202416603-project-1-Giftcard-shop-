@@ -1,0 +1,94 @@
+\chapter{Kiểm thử và Đánh giá Hệ thống}
+
+\section{Kết quả Kiểm thử Tự động JUnit 5 và Spring Boot Test}
+
+Dự án được trang bị bộ kiểm thử tự động tích hợp chạy trong ngữ cảnh Spring Boot (\texttt{@SpringBootTest} với H2 profile \texttt{test} và \texttt{@Transactional} rollback) thông qua lệnh \texttt{mvn test}. Toàn bộ \textbf{24 ca kiểm thử} phân bổ trên 7 lớp test đã thực thi thành công 100\% không phát sinh lỗi (Bảng~\ref{tab:junit-summary}).
+
+\begin{table}[H]
+\centering
+\caption{Thống kê kết quả chạy bộ kiểm thử tự động JUnit 5 (24/24 PASS)}
+\label{tab:junit-summary}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.5cm}cX@{}}
+\toprule
+\textbf{Lớp kiểm thử (Test Class)} & \textbf{Số lượng} & \textbf{Nội dung kiểm chứng chính} \\
+\midrule
+\texttt{EcommerceApplicationTests} & 2 & Khởi động ngữ cảnh Spring \& kiểm thử kịch bản tranh chấp đồng thời 2 người dùng mua item cuối cùng (\texttt{@Version} chặn overselling). \\
+\texttt{SecurityAndEdgeCaseTest} & 6 & Khóa leo thang \texttt{ROLE\_ADMIN} khi đăng ký; trả \texttt{400} cho \texttt{UserException}; cấm xác nhận đơn \texttt{CANCELLED}; chặn giỏ hàng số lượng $\le 0$; tự tính \texttt{discountedPercent} \& bảo vệ xóa sản phẩm đã đặt; thanh toán đơn \texttt{0 VND}. \\
+\texttt{V2FeaturesTest} & 5 & Kiểm tra Coupon tối thiểu, thanh toán QR EMVCo, nạp \& chi tiêu Ví Store, thêm/xóa Wishlist, tìm kiếm \& lọc danh mục cha/con. \\
+\texttt{GiftCardDeliveryTest} & 5 & Xác nhận chỉ cấp mã khi thanh toán thành công, định dạng mã theo hãng, chống cấp trùng lặp khi gọi lặp callback. \\
+\texttt{OrderInventoryReservationTest} & 4 & Giữ chỗ \texttt{reservedQuantity} khi tạo đơn \texttt{PENDING} \& hoàn trả tồn kho khi hủy đơn hoặc quá hạn. \\
+\texttt{ProductUpdateTest} & 1 & Kiểm thử Admin cập nhật thông tin \& giá sản phẩm chính xác. \\
+\texttt{AdminAnalyticsRepositoryTest} & 1 & Kiểm thử truy vấn tổng doanh thu, đếm đơn \& Top sản phẩm bán chạy. \\
+\midrule
+\textbf{Tổng cộng} & \textbf{24} & \textbf{24 Passed, 0 Failed, 0 Errors, 0 Skipped} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Kết quả Kiểm thử API bằng Newman / Postman và Smoke Test}
+
+Song song với JUnit, hệ thống được kiểm thử hộp đen trên server thực đang chạy bằng hai công cụ dòng lệnh:
+\begin{itemize}[leftmargin=1.5cm]
+    \item \textbf{Kịch bản End-to-End (\texttt{scripts/smoke-test.sh}):} Thực thi tuần tự 28 bước qua \texttt{curl} từ truy cập công khai, đăng nhập Customer/Admin, thao tác Wishlist, nạp tiền Ví, đặt hàng áp mã \texttt{WELCOME10}, tạo phiên VietQR, kích hoạt callback ký HMAC, nhận mã thẻ tự động, xác nhận Admin Analytics và kiểm tra tài liệu \texttt{/v3/api-docs} cùng trang \texttt{/site.html} --- \textbf{100\% đạt [OK]}.
+    \item \textbf{Bộ kiểm thử Postman CLI (\texttt{npx newman run postman/GiftcardShop.postman\_collection.json}):} Thực thi \textbf{42 HTTP requests} với \textbf{57 assertions} trên toàn bộ 6 phân nhóm API (\textit{Auth, Catalog, Cart \& Checkout, Wallet \& Wishlist, Admin, Security checks}). Kết quả đạt \textbf{42/42 requests thành công, 57/57 assertions PASS, 0 lỗi}, với thời gian phản hồi trung bình \textbf{43 ms}.
+\end{itemize}
+
+\section{Bảng Kịch bản Kiểm thử Chức năng và Bảo mật chi tiết}
+
+Bảng~\ref{tab:manual-test-cases} liệt kê 16 ca kiểm thử chức năng và bảo mật trọng yếu đã được kiểm chứng trên cả giao diện Web lẫn REST API:
+
+{\small
+\begin{longtable}{@{}p{1.1cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{4.5cm}c@{}}
+\caption{Bảng kịch bản kiểm thử chức năng và bảo mật hệ thống} \label{tab:manual-test-cases} \\
+\toprule
+\textbf{Mã TC} & \textbf{Chức năng} & \textbf{Dữ liệu \& Thao tác đầu vào} & \textbf{Kết quả mong đợi} & \textbf{Trạng thái} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã TC} & \textbf{Chức năng} & \textbf{Dữ liệu \& Thao tác đầu vào} & \textbf{Kết quả mong đợi} & \textbf{Trạng thái} \\
+\midrule
+\endhead
+TC01 & Đăng ký an toàn & Gửi \texttt{POST /auth/signup} với email mới và chèn \texttt{"role":"ROLE\_ADMIN"} & Trả \texttt{201 Created}; CSDL lưu \texttt{ROLE\_USER}, API Admin trả \texttt{403} & Đạt \\
+TC02 & Đăng ký trùng email & Gửi \texttt{POST /auth/signup} với email \texttt{user@giftcard.com} & Trả \texttt{400 Bad Request} kèm JSON \texttt{message} rõ ràng & Đạt \\
+TC03 & Truy cập trái phép & Gọi \texttt{GET /api/cart} không có header \texttt{Authorization} & Hệ thống chặn và trả mã \texttt{401 Unauthorized} & Đạt \\
+TC04 & Phân quyền Admin & Dùng JWT của tài khoản thường gọi \texttt{GET /api/admin/products/all} & Hệ thống từ chối và trả mã \texttt{403 Forbidden} & Đạt \\
+TC05 & Lọc \& tìm kiếm thẻ & Vào \texttt{Catalog.html}, lọc \textit{Vouchers} \& tìm từ khóa \texttt{steam} & Hiển thị đúng danh sách e-voucher và thẻ Steam kèm giá & Đạt \\
+TC06 & Giỏ hàng số lượng âm & Gửi \texttt{quantity = 0} khi thêm hoặc sửa dòng trong giỏ hàng & Ném ngoại lệ và trả \texttt{400 Bad Request}, không lưu số âm & Đạt \\
+TC07 & Thêm/xóa Wishlist & Nhấn biểu tượng tim trên sản phẩm & Lưu DB không trùng lặp khi bấm nhiều lần, xóa sạch khi bỏ thích & Đạt \\
+TC08 & Kiểm tra Coupon & Nhập mã \texttt{WELCOME10} cho đơn $\ge 100.000$đ; thử mã \texttt{GAMER50K} cho đơn nhỏ & \texttt{WELCOME10} giảm đúng 10\%; đơn không đủ điều kiện báo lỗi hợp lệ & Đạt \\
+TC09 & Tranh chấp kho cuối & 2 luồng mua cùng lúc thẻ có \texttt{quantity = 1} & Luồng 1 thành công; luồng 2 gặp \texttt{OptimisticLocking\-FailureException} (\texttt{409}) & Đạt \\
+TC10 & Sinh phiên VietQR / MoMo & Tạo đơn \texttt{PENDING}, mở \texttt{Payment.html} & Vẽ mã QR SVG từ chuỗi EMVCo CRC-16, đếm ngược 15 phút & Đạt \\
+TC11 & Xác thực QR \& Cấp mã & Kích hoạt \texttt{mock-callback} đúng chữ ký \texttt{HMAC-SHA512} & Đơn chuyển \texttt{CONFIRMED}, cấp mã duy nhất hiện trong \texttt{Orders} \& \texttt{Key Vault} & Đạt \\
+TC12 & Thanh toán Ví 1 chạm & Nạp ví \texttt{+200.000đ} rồi bấm thanh toán bằng Store Wallet & Số dư ví trừ chính xác, lưu \texttt{wallet\_\-transaction}, nhận mã tức thì & Đạt \\
+TC13 & Thanh toán đơn 0 VND & Áp dụng giảm giá còn tổng phải trả \texttt{0đ} và thanh toán Ví/QR & Đơn được xác nhận \texttt{CONFIRMED} và cấp mã bình thường & Đạt \\
+TC14 & Hủy đơn \& xác nhận sai & Hủy đơn \texttt{PENDING}, sau đó Admin thử xác nhận đơn đã hủy & Đơn hủy hoàn tồn kho; xác nhận lại ném \texttt{OrderException} (\texttt{400}) & Đạt \\
+TC15 & Bảo vệ xóa sản phẩm & Admin thử xóa thẻ đã từng xuất hiện trong đơn hàng & Từ chối xóa bằng thông báo rõ ràng, giữ toàn vẹn khóa ngoại & Đạt \\
+TC16 & Admin Analytics & Đăng nhập \texttt{admin@giftcard.com}, mở Dashboard & Hiển thị đúng tổng doanh thu, biểu đồ theo tháng và Top 5 bán chạy & Đạt \\
+\bottomrule
+\end{longtable}
+}
+
+\section{Đánh giá Hệ thống và Hướng phát triển}
+
+\subsection{Ưu điểm đạt được}
+\begin{itemize}[leftmargin=1.5cm]
+    \item Giải quyết triệt để đặc thù bài toán sản phẩm số: lược bỏ phần địa chỉ giao hàng vật lý dư thừa, tối ưu trải nghiệm từ tìm thẻ, áp mã, quét QR đến nhận mã trong một luồng thống nhất.
+    \item Tính ổn định và an toàn dữ liệu cao nhờ kiểm soát đồng thời \texttt{@Version}, khóa bảo vệ phân quyền đăng ký, bảo vệ toàn vẹn xóa sản phẩm và giao dịch nguyên tử \texttt{@Transactional}.
+    \item Dễ dàng khởi chạy và trình diễn: hỗ trợ đồng thời chế độ demo H2 không cần cấu hình phức tạp và cấu hình Docker / MySQL 8 / Render sẵn sàng mở rộng.
+\end{itemize}
+
+\subsection{Hạn chế còn tồn tại}
+\begin{itemize}[leftmargin=1.5cm]
+    \item Kênh thanh toán VietQR, MoMo QR và VNPay hiện vận hành ở mức mô phỏng webhook/callback có chữ ký bảo mật cho môi trường đồ án, chưa thực hiện đối soát biến động số dư tự động qua API ngân hàng thực (Casso/PayOS).
+    \item Mã thẻ phát hành được sinh tự động theo định dạng chuẩn từng thương hiệu thay vì đọc từ kho serial nhập sẵn theo lô của nhà cung cấp.
+    \item Chưa tích hợp dịch vụ gửi email SMTP thực (\textit{JavaMailSender}) để đẩy bản sao mã thẻ tới hộp thư người nhận và chưa dùng Redis làm bộ nhớ đệm cho danh mục truy cập cao.
+\end{itemize}
+
+\subsection{Hướng phát triển}
+\begin{enumerate}[leftmargin=1.5cm]
+    \item Kết nối webhook thanh toán thật (PayOS / Sepay / VNPay Production) để tự động xác nhận giao dịch chuyển khoản ngân hàng 24/7.
+    \item Bổ sung bảng kho mã nhập trước (\textit{Voucher Code Pool}) được mã hóa AES-256 ở trạng thái nghỉ, chỉ giải mã khi gán cho khách hàng đã thanh toán.
+    \item Tích hợp hàng đợi thông báo (RabbitMQ/Kafka) \& JavaMailSender để gửi hóa đơn kèm mã thẻ tự động qua Email/Zalo OA và bổ sung Redis caching cho API danh mục.
+\end{enumerate}

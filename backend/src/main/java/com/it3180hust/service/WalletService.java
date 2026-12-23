@@ -76,7 +76,7 @@ public class WalletService {
         if (!"PENDING".equalsIgnoreCase(order.getOrderStatus())) {
             throw new OrderException("Order #" + orderId + " is not pending payment.");
         }
-        long due = order.getTotalDiscountedPrice() != null && order.getTotalDiscountedPrice() > 0
+        long due = order.getTotalDiscountedPrice() != null
                 ? order.getTotalDiscountedPrice()
                 : Math.round(order.getTotalPrice());
         if (user.getBalance() < due) {

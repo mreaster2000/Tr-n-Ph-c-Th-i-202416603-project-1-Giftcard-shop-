@@ -240,6 +240,13 @@ public class OrderServiceImplementation implements OrderService {
     @Override
     public Order confirmedOrder(Long orderId) throws OrderException {
         Order order = findOrderById(orderId);
+        if ("CONFIRMED".equalsIgnoreCase(order.getOrderStatus())) {
+            return order;
+        }
+        if (!"PENDING".equalsIgnoreCase(order.getOrderStatus())
+                && !"PLACED".equalsIgnoreCase(order.getOrderStatus())) {
+            throw new OrderException("Only pending orders can be confirmed (current status: " + order.getOrderStatus() + ").");
+        }
         order.setOrderStatus("CONFIRMED");
         issueGiftCardCodes(order);
         return orderRepository.save(order);
