@@ -24,8 +24,38 @@
                     <li><a href="site.html#featured">Gift Cards</a></li>
                     <li><a href="site.html#vouchers">Vouchers</a></li>
                     <li><a href="Orders.html">My Orders</a></li>
+                    <li><a href="Admin.html">Admin</a></li>
                 </ul>
             </nav>
+
+            <div class="nav-actions">
+                <div class="search-box">
+                    <input type="text" placeholder="Search gift cards...">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <circle cx="11" cy="11" r="7"/>
+                        <line x1="16.5" y1="16.5" x2="21" y2="21"/>
+                    </svg>
+                </div>
+                <button class="icon-btn" aria-label="Cart">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="9" cy="20" r="1.5"/>
+                        <circle cx="18" cy="20" r="1.5"/>
+                        <path d="M2 3h3l2.5 12h11l2-8H6"/>
+                    </svg>
+                </button>
+                <button class="icon-btn" aria-label="Balance">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1 1.8 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6v2M12 16v2"/>
+                    </svg>
+                </button>
+                <button class="avatar-btn" aria-label="Profile">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <circle cx="12" cy="8" r="4"/>
+                        <path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/>
+                    </svg>
+                </button>
+            </div>
         </div>
     </div>
 </div>
@@ -37,8 +67,9 @@
         <p id="pr-message"></p>
         <p class="pr-order" id="pr-order" hidden></p>
         <div class="pr-actions">
-            <a class="ct-btn primary" href="Orders.html">View my orders</a>
-            <a class="ct-btn ghost" href="site.html">Back to home</a>
+            <a class="ct-btn primary" href="Orders.html">View Order &amp; Keys</a>
+            <a class="ct-btn ghost" href="Profile.html">Open Key Vault</a>
+            <a class="ct-btn ghost" href="Catalog.html">Keep Shopping</a>
         </div>
     </div>
 </main>
@@ -46,11 +77,13 @@
 <footer class="footer ct-footer">
     <div class="container">
         <div class="footer-bottom">
-            <p>&copy; 2026 GiftCards. All rights reserved.</p>
+            <p>&copy; 2026 GiftCards Digital Storefront. All rights reserved.</p>
         </div>
     </div>
 </footer>
 
+<script src="config.js"></script>
+<script src="api.js"></script>
 <script>
 // The backend redirects here: payment-result.html?status=success|failed&orderId=...&message=...
 const params = new URLSearchParams(location.search);
@@ -60,13 +93,13 @@ const message = params.get('message');
 
 document.getElementById('pr-card').classList.add(success ? 'success' : 'failed');
 document.getElementById('pr-icon').textContent = success ? '✓' : '✕';
-document.getElementById('pr-title').textContent = success ? 'Payment successful' : 'Transaction failed';
-document.title = (success ? 'Payment successful' : 'Transaction failed') + ' | GiftCard';
+document.getElementById('pr-title').textContent = success ? 'Payment Successful!' : 'Transaction Failed';
+document.title = (success ? 'Payment Successful' : 'Transaction Failed') + ' | GiftCard';
 
 // textContent only: the message comes from the URL, so never insert it as HTML
 document.getElementById('pr-message').textContent = message
-    || (success ? 'Thank you! Your payment has been received and your order is confirmed.'
-                : 'Your payment was not completed. You can try again from My Orders.');
+    || (success ? 'Thank you! Your payment has been confirmed and your digital gift card code(s) are now unlocked.'
+                : 'Your payment was not completed. You can retry via QR from My Orders.');
 
 if (orderId) {
     const el = document.getElementById('pr-order');

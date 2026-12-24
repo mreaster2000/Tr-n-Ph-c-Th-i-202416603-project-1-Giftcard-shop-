@@ -16,5 +16,7 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
             + "GROUP BY p.id, p.title "
             + "ORDER BY SUM(oi.quantity) DESC, p.id ASC")
     List<TopSellingProductProjection> findTopSellingDeliveredProducts(Pageable pageable);
+
+    boolean existsByProductId(Long productId);
 }
 

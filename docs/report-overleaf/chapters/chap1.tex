@@ -1,0 +1,166 @@
+\chapter{Khảo sát bài toán}
+
+\section{Mô tả yêu cầu bài toán}
+
+Đề tài hướng tới việc xây dựng một ứng dụng web bán lẻ sản phẩm kỹ thuật số (thẻ quà tặng game, gói nạp game, thẻ dịch vụ số và e-voucher mua sắm, ăn uống) cho phép khách hàng tự tra cứu, đặt mua, thanh toán và nhận mã kích hoạt trực tiếp trên hệ thống, đồng thời cung cấp trang quản trị giúp người bán quản lý danh mục sản phẩm, mệnh giá, tồn kho, đơn hàng, mã khuyến mãi và theo dõi doanh thu.
+
+Để bài toán bám sát thực tế và phù hợp với thời lượng của học phần Project I, phạm vi hệ thống được phân định rõ như sau:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Phạm vi đã thực hiện trong đồ án:} Hỗ trợ đầy đủ 2 nhóm vai trò người dùng là Khách hàng (\texttt{ROLE\_\allowbreak USER}) và Quản trị viên (\texttt{ROLE\_\allowbreak ADMIN}), cùng tác nhân Khách vãng lai chưa đăng nhập. Hệ thống triển khai đầy đủ quy trình mua hàng số (\texttt{INSTANT\_\allowbreak DIGITAL}), danh mục 36 sản phẩm theo mô hình SPU--SKU, giỏ hàng, danh sách yêu thích (Wishlist), mã giảm giá (Coupon), ví nội bộ (Store Wallet), sinh mã thanh toán VietQR/MoMo theo chuẩn EMVCo (chế độ mô phỏng demo có ký HMAC-SHA512), tự động cấp mã thẻ vào kho cá nhân (Key Vault), tự động hủy đơn quá hạn 15 phút và bảng điều khiển thống kê cho quản trị viên.
+    \item \textbf{Phạm vi chưa triển khai (dành cho hướng mở rộng):} Kết nối đối soát biến động số dư ngân hàng thật qua cổng thương mại (PayOS, Sepay hoặc VNPay Production), gửi email SMTP tự động chứa mã thẻ tới hộp thư bên ngoài, tách riêng vai trò Nhân viên kho (\texttt{ROLE\_\allowbreak WAREHOUSE}) và lập phiếu nhập kho theo lô từ nhà cung cấp.
+\end{itemize}
+
+\section{Khảo sát thực trạng và các vấn đề cần giải quyết}
+
+Khi khảo sát một số website bán thẻ nạp và mã bản quyền phổ biến tại Việt Nam cũng như rà soát lại mã nguồn thương mại điện tử mẫu ban đầu (\texttt{Cuongverse/\allowbreak ecommerce-\allowbreak and-\allowbreak order-\allowbreak management-\allowbreak web})~\cite{cuongverse}, em nhận thấy bốn vấn đề chính cần xử lý khi xây dựng hệ thống:
+
+Thứ nhất, phần lớn mã nguồn mẫu trên mạng được thiết kế cho cửa hàng bán quần áo hoặc đồ gia dụng, nên quy trình đặt hàng luôn bắt buộc nhập địa chỉ giao hàng chi tiết (đường phố, quận/huyện, tỉnh/thành phố) và phương thức thanh toán khi nhận hàng (COD). Với sản phẩm là mã thẻ số, các trường thông tin này gây rườm rà cho người mua; thay vào đó, hệ thống cần thu thập tên người nhận, email, số điện thoại/Zalo và lời nhắn tặng kèm (nếu mua hộ).
+
+Thứ hai, nhiều cửa hàng quy mô nhỏ vẫn quản lý danh sách thẻ và tồn kho thủ công bằng bảng tính Excel hoặc giao mã qua tin nhắn. Khi có nhiều khách hàng cùng đặt mua một sản phẩm số lượng ít trong thời điểm khuyến mãi, việc trừ kho không có cơ chế kiểm soát đồng thời dễ dẫn tới bán vượt số lượng thực có (overselling) hoặc giữ chỗ vô thời hạn do khách tạo đơn nhưng không thanh toán.
+
+Thứ ba, về phương thức thanh toán, người mua tại Việt Nam quen sử dụng chuyển khoản nhanh qua mã QR theo chuẩn EMVCo/VietQR~\cite{emvco} (Napas 24/7, ví MoMo) hoặc thanh toán nhanh bằng số dư nạp sẵn trong ví cửa hàng. Tuy nhiên, nếu tích hợp trực tiếp cổng ngoài trong môi trường thuyết trình offline hoặc mạng hạn chế, luồng demo rất dễ bị gián đoạn. Vì vậy, hệ thống cần tự dựng mã QR chuẩn EMVCo ngay phía trình duyệt để chạy ổn định, đồng thời bảo vệ đường dẫn xác nhận giao dịch bằng chữ ký HMAC-SHA512.
+
+Thứ tư, qua kiểm tra mã nguồn nền tảng ban đầu, một số lỗ hổng kỹ thuật cần được xử lý trước khi hoàn thiện sản phẩm: API đăng ký công khai cho phép client tự gửi trường \texttt{role} để tạo tài khoản quản trị, thao tác cập nhật sản phẩm gây lỗi \texttt{orphanRemoval} trên danh sách SKU của Hibernate, và việc xóa sản phẩm đã xuất hiện trong đơn hàng gây lỗi ràng buộc khóa ngoại.
+
+\subsection{So sánh với các nền tảng phân phối thẻ số hiện có}
+
+Để định vị rõ điểm mạnh và phạm vi phù hợp cho đồ án Project I, Bảng~\ref{tab:market-compare} đối chiếu các đặc điểm nghiệp vụ giữa ba nền tảng thương mại phổ biến tại Việt Nam và hệ thống xây dựng trong đề tài.
+
+{\small
+\begin{longtable}{|>{\RaggedRight\arraybackslash}p{2.7cm}|>{\RaggedRight\arraybackslash}p{2.9cm}|>{\RaggedRight\arraybackslash}p{2.9cm}|>{\RaggedRight\arraybackslash}p{2.9cm}|>{\RaggedRight\arraybackslash}p{3.0cm}|}
+\caption{So sánh các nền tảng phân phối mã thẻ phổ biến và hệ thống đồ án} \label{tab:market-compare} \\
+\hline
+\textbf{Tiêu chí} & \textbf{Divine Shop} & \textbf{Muakey} & \textbf{Codashop} & \textbf{Gift Card Shop (Đồ án)} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Tiêu chí} & \textbf{Divine Shop} & \textbf{Muakey} & \textbf{Codashop} & \textbf{Gift Card Shop (Đồ án)} \\
+\hline
+\endhead
+Nhóm sản phẩm & Game bản quyền, thẻ nạp, phần mềm & Thẻ game, tài khoản giải trí & Nạp trực tiếp vào ID game & 36 thẻ game, dịch vụ số và e-voucher VN \\
+\hline
+Lưu trữ mã sau mua & Lịch sử đơn hàng cá nhân & Gửi email và trang đơn hàng & Nạp thẳng vào game (không có Key Vault) & Mở khóa ngay ở Orders và kho tập trung Key Vault \\
+\hline
+Ví nội bộ \& Khuyến mãi & Có nạp số dư ví và mã giảm giá & Có mã giảm giá theo sự kiện & Không dùng ví nội bộ cố định & Có Store Wallet (sổ cái giao dịch) và Coupon \\
+\hline
+Thanh toán QR nội địa & VietQR, MoMo, thẻ ATM (cổng thật) & Chuyển khoản ngân hàng, ví điện tử & MoMo, ZaloPay, thẻ ngân hàng & EMVCo VietQR/MoMo dựng SVG offline + ký HMAC-SHA512 \\
+\hline
+Quản trị \& Kiểm soát kho & Hệ thống thương mại đóng & Hệ thống thương mại đóng & Kết nối trực tiếp nhà phát hành & Mã nguồn mở Java/Spring Boot, \texttt{@Version}, tự hủy đơn 15p \\
+\hline
+\end{longtable}
+}
+
+\section{Phân tích nghiệp vụ theo mô hình Input -- Process -- Output (IPO)}
+
+Để làm rõ luồng dữ liệu vào, cách xử lý và kết quả đầu ra của từng nhóm chức năng theo quy trình phân tích hệ thống phần mềm~\cite{sommerville}, Bảng~\ref{tab:ipo} tổng hợp mô hình IPO cho 5 phân hệ nghiệp vụ chính của hệ thống.
+
+{\small
+\begin{longtable}{|p{0.8cm}|p{2.7cm}|p{3.4cm}|p{4.3cm}|p{3.3cm}|}
+\caption{Bảng phân tích Input -- Process -- Output (IPO) cho 5 nhóm nghiệp vụ chính} \label{tab:ipo} \\
+\hline
+\textbf{STT} & \textbf{Nhóm nghiệp vụ} & \textbf{Đầu vào (Input)} & \textbf{Xử lý (Process)} & \textbf{Đầu ra (Output)} \\
+\hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Nhóm nghiệp vụ} & \textbf{Đầu vào (Input)} & \textbf{Xử lý (Process)} & \textbf{Đầu ra (Output)} \\
+\hline
+\endhead
+1 & Xác thực và Hồ sơ tài khoản & Email, mật khẩu, họ tên, số điện thoại, token JWT & Chuẩn hóa email chữ thường, kiểm tra trùng, băm mật khẩu bằng BCrypt, ép cứng vai trò \texttt{ROLE\_\allowbreak USER} khi đăng ký, sinh/xác thực JWT (HMAC-SHA). & Tài khoản mới + giỏ hàng mặc định, chuỗi Bearer JWT, thông tin hồ sơ đã cập nhật. \\
+\hline
+2 & Danh mục, Tìm kiếm và Đánh giá & Từ khóa \texttt{q}, danh mục, nền tảng, khu vực, khoảng giá, sắp xếp, số trang, điểm sao (1--5), nhận xét & Lọc theo cây danh mục 3 cấp và điều kiện giá/nền tảng/khu vực, phân trang \texttt{Page<Product>}, kiểm tra ràng buộc duy nhất cặp \texttt{(user, product)} khi chấm điểm. & Danh sách thẻ khớp bộ lọc, trang chi tiết kèm tùy chọn mệnh giá, điểm trung bình và danh sách bình luận. \\
+\hline
+3 & Giỏ hàng và Danh sách yêu thích & Bearer JWT, \texttt{productId}, \texttt{size} (mệnh giá), \texttt{quantity} ($\ge 1$) & Kiểm tra sản phẩm và số lượng hợp lệ, tính lại tổng tiền gốc, tổng tiền sau giảm và mức tiết kiệm của giỏ hàng; khử trùng lặp khi lưu Wishlist. & Đối tượng \texttt{Cart} cập nhật tổng tiền, danh sách \texttt{WishlistItem} của người dùng. \\
+\hline
+4 & Đặt hàng, Thanh toán QR/Ví và Cấp mã & Thông tin người nhận (tên, email, SĐT), mã Coupon, kênh thanh toán (VietQR, MoMo, Ví, VNPay), chữ ký callback & Kiểm tra điều kiện Coupon, giữ chỗ tồn kho bằng khóa lạc quan \texttt{@Version}, tạo đơn \texttt{PENDING} (TTL 15 phút), sinh chuỗi EMVCo QR hoặc trừ số dư Ví, xác thực HMAC-SHA512, cập nhật thanh toán \texttt{COMPLETED} và sinh mã thẻ. & Đơn hàng trạng thái \texttt{CONFIRMED}, bản ghi \texttt{wallet\_\allowbreak transaction}, mã thẻ lưu tại \texttt{delivered\_\allowbreak codes} và hiển thị ở Key Vault. \\
+\hline
+5 & Quản trị OMS và Thống kê & Bearer JWT (\texttt{ROLE\_\allowbreak ADMIN}), thông tin sản phẩm/SKU, mã đơn hàng, cấu hình Coupon & Kiểm tra quyền quản trị qua Spring Security, cập nhật/tạo/xóa sản phẩm (chặn xóa nếu đã có đơn), chuyển trạng thái đơn hàng (chốt trừ tồn kho thực tại bước \texttt{SHIPPED}), tổng hợp doanh thu 12 tháng và Top 5 bán chạy. & Dữ liệu KPI Dashboard, danh sách đơn hàng/sản phẩm/Coupon đã cập nhật. \\
+\hline
+\end{longtable}
+}
+
+\section{Biểu đồ phân cấp chức năng (BFD) và Đánh giá tính khả thi}
+
+Dựa trên phân tích nghiệp vụ, toàn bộ chức năng của hệ thống được phân rã theo cấu trúc cây thành hai phân hệ chính là Phân hệ Khách hàng (Storefront) và Phân hệ Quản trị (Back-office OMS), thể hiện ở Hình~\ref{fig:bfd}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{fig_bfd.png}
+    \caption{Biểu đồ phân cấp chức năng (BFD) của hệ thống Gift Card Shop}
+    \label{fig:bfd}
+\end{figure}
+
+Trước khi bước vào giai đoạn thiết kế và lập trình, em đánh giá tính khả thi của đề tài trên ba khía cạnh chính như Bảng~\ref{tab:feasibility}.
+
+\begin{table}[H]
+\centering
+\caption{Đánh giá tính khả thi của đề tài}
+\label{tab:feasibility}
+\small
+\begin{tabular}{|p{2.7cm}|p{3.0cm}|p{6.8cm}|p{2.1cm}|}
+\hline
+\textbf{Khía cạnh} & \textbf{Tiêu chí} & \textbf{Phân tích thực tế} & \textbf{Đánh giá} \\
+\hline
+Khả thi kỹ thuật & Công nghệ và bảo mật & Sử dụng Java 17, Spring Boot 4.1.3~\cite{springboot}, Spring Security/JWT, JPA/Hibernate và MySQL 8/H2; Frontend HTML5/CSS3/JS thuần gọn nhẹ, không phụ thuộc bundler phức tạp. & Khả thi cao \\
+\hline
+Khả thi kỹ thuật & Đồng bộ tồn kho & Hỗ trợ khóa lạc quan \texttt{@Version} ở tầng JPA/Hibernate~\cite{hibernate} kết hợp tác vụ định kỳ \texttt{OrderScheduler} thu hồi đơn quá hạn, tránh âm kho. & Khả thi cao \\
+\hline
+Khả thi chi phí & Triển khai và vận hành & Toàn bộ thư viện, công cụ xây dựng (Maven, Docker) và CSDL đều là mã nguồn mở, có thể chạy trực tiếp trên máy cá nhân hoặc gói miễn phí của Render/Vercel. & Khả thi cao \\
+\hline
+Khả thi vận hành & Trải nghiệm người dùng & Tách rõ giao diện mua hàng và cổng quản trị; hỗ trợ chế độ demo tự nạp 36 sản phẩm, 3 mã Coupon và ví mẫu giúp kiểm thử và trình diễn thuận tiện. & Khả thi cao \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Kế hoạch thực hiện và Quản lý rủi ro}
+
+\subsection{Kế hoạch triển khai theo giai đoạn}
+
+Quá trình thực hiện đồ án trong học kỳ được chia thành 5 giai đoạn nối tiếp, bám sát lịch sử phát triển trên kho mã nguồn Git (Bảng~\ref{tab:schedule}).
+
+\begin{table}[H]
+\centering
+\caption{Kế hoạch tiến độ thực hiện đồ án Project I}
+\label{tab:schedule}
+\small
+\begin{tabular}{|p{2.3cm}|p{2.1cm}|p{6.5cm}|p{3.7cm}|}
+\hline
+\textbf{Giai đoạn} & \textbf{Thời lượng} & \textbf{Nội dung công việc chính} & \textbf{Sản phẩm đầu ra} \\
+\hline
+Giai đoạn 1 & Tuần 1--2 & Khảo sát đề tài, xây dựng ý tưởng cửa hàng thẻ quà tặng, thiết kế ERD sơ bộ (\texttt{SQL.mwb}) và danh sách sản phẩm mẫu. & Slide ý tưởng, sơ đồ ERD cơ sở. \\
+\hline
+Giai đoạn 2 & Tuần 3--5 & Dựng giao diện cửa hàng cơ bản (HTML/CSS/JS), kết nối dữ liệu mẫu và hoàn thiện luồng duyệt sản phẩm, giỏ hàng. & Giao diện Storefront bản đầu, bản demo cục bộ. \\
+\hline
+Giai đoạn 3 & Tuần 6--8 & Kế thừa và cấu hình lại Backend Spring Boot 4.1.3, tách cấu hình H2 demo và MySQL dev, bổ sung dữ liệu thẻ game và cấp mã thẻ tự động. & Backend REST API chạy ổn định, file \texttt{schema.sql}. \\
+\hline
+Giai đoạn 4 & Tuần 9--11 & Nâng cấp bản V2: bỏ giao hàng vật lý, thêm \texttt{Catalog}, \texttt{Payment} (VietQR/MoMo SVG offline), \texttt{Wallet}, \texttt{Profile} (Key Vault), Coupon, Wishlist và vá lỗ hổng bảo mật. & 13 trang HTML, 15 REST Controller, bộ dữ liệu 36 sản phẩm. \\
+\hline
+Giai đoạn 5 & Tuần 12--13 & Viết 24 kiểm thử JUnit 5, bộ 42 request Postman/Newman, kịch bản smoke test, đóng gói Docker/Render và hoàn thiện báo cáo, slide bảo vệ. & Báo cáo LaTeX, slide thuyết trình, mã nguồn hoàn chỉnh. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Nhận diện và kiểm soát rủi ro kỹ thuật}
+
+Bảng~\ref{tab:risks} liệt kê các rủi ro kỹ thuật trọng yếu gặp phải trong quá trình xây dựng và phương án xử lý tương ứng.
+
+\begin{table}[H]
+\centering
+\caption{Bảng quản lý rủi ro kỹ thuật của dự án}
+\label{tab:risks}
+\small
+\begin{tabular}{|p{3.0cm}|p{1.8cm}|p{4.3cm}|p{5.5cm}|}
+\hline
+\textbf{Rủi ro} & \textbf{Mức độ} & \textbf{Tác động} & \textbf{Biện pháp xử lý đã áp dụng} \\
+\hline
+Bán vượt tồn kho khi nhiều người đặt cùng lúc & Cao & Số lượng khả dụng bị âm, phát hành thiếu hoặc trùng mã thẻ. & Gắn \texttt{@Version} trên \texttt{Product} và \texttt{Sku}; bắt \texttt{Optimistic\-Locking\-Failure\-Exception} trả HTTP \texttt{409 Conflict}. \\
+\hline
+Giữ chỗ kho vô thời hạn do khách không trả tiền & Trung bình & Sản phẩm bị khóa ở trạng thái \texttt{reserved\_\allowbreak quantity}, khách khác không mua được. & Cài đặt \texttt{OrderScheduler} chạy mỗi 60 giây tự hủy đơn \texttt{PENDING} quá 15 phút và hoàn kho. \\
+\hline
+Leo thang đặc quyền qua API đăng ký & Cao & Kẻ tấn công gửi \texttt{"role":"ROLE\_\allowbreak ADMIN"} để truy cập trang quản trị. & Ép cứng \texttt{createdUser.setRole("ROLE\_\allowbreak USER")} trong \texttt{AuthController} và kiểm chứng bằng JUnit test. \\
+\hline
+Giả mạo đường dẫn xác nhận thanh toán QR & Cao & Tự gọi \texttt{mock-\allowbreak callback} để lấy mã thẻ miễn phí. & Ký tham số \texttt{orderId} bằng khóa ngẫu nhiên và \texttt{HMAC-SHA512}, so sánh bằng \texttt{MessageDigest.isEqual}. \\
+\hline
+Lỗi khóa ngoại khi xóa sản phẩm đã bán & Trung bình & Gây lỗi 500 trên trang Admin và làm hỏng lịch sử đơn hàng cũ. & Kiểm tra \texttt{orderItemRepository.\allowbreak existsByProductId} trước khi xóa; từ chối xóa nếu đã có đơn và dọn giỏ/Wishlist trước khi xóa sản phẩm chưa bán. \\
+\hline
+\end{tabular}
+\end{table}

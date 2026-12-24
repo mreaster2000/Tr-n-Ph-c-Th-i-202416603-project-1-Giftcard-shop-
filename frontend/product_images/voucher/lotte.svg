@@ -1,7 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240">
-<rect width="400" height="240" rx="22" fill="#7b2cbf"/>
-<path d="M0 190h400v50H0z" fill="#000" opacity=".10"/>
-<text x="200" y="132" text-anchor="middle" dominant-baseline="middle"
- font-family="Arial, Helvetica, sans-serif" font-size="44"
- font-weight="700" letter-spacing="1.5" fill="#ffffff">LOTTE CINEMA</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+  <defs>
+    <radialGradient id="lbg" cx="50%" cy="42%" r="74%"><stop offset="0%" stop-color="#e0293e"/><stop offset="52%" stop-color="#3a0d26"/><stop offset="100%" stop-color="#11071a"/></radialGradient>
+    <linearGradient id="lens1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff4d6d"/><stop offset="100%" stop-color="#a80024"/></linearGradient>
+    <linearGradient id="lens2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38d9ff"/><stop offset="100%" stop-color="#0052cc"/></linearGradient>
+  </defs>
+  <rect width="360" height="480" fill="url(#lbg)"/>
+  <!-- Cinema clapperboard -->
+  <g transform="translate(56,92)">
+    <g transform="rotate(-12 10 34)">
+      <rect x="4" y="0" width="240" height="36" rx="6" fill="#181828" stroke="#fff" stroke-width="2" stroke-opacity=".25"/>
+      <polygon points="28,0 56,0 38,36 10,36" fill="#ff3b57"/>
+      <polygon points="88,0 116,0 98,36 70,36" fill="#ff3b57"/>
+      <polygon points="148,0 176,0 158,36 130,36" fill="#ff3b57"/>
+      <polygon points="208,0 236,0 218,36 190,36" fill="#ff3b57"/>
+    </g>
+    <rect x="4" y="42" width="240" height="154" rx="14" fill="#161626" stroke="#ffffff" stroke-width="2" stroke-opacity=".22"/>
+    <line x1="24" y1="90" x2="224" y2="90" stroke="#ffffff" stroke-width="2" opacity=".2"/>
+    <line x1="24" y1="138" x2="224" y2="138" stroke="#ffffff" stroke-width="2" opacity=".2"/>
+    <polygon points="112,98 112,132 146,115" fill="#ff4d6d"/>
+  </g>
+  <!-- 3D Cinema Glasses -->
+  <g transform="translate(48,318)">
+    <path d="M10 12 H254 A12 12 0 0 1 266 24 V78 A22 22 0 0 1 244 100 H164 L144 74 H120 L100 100 H20 A22 22 0 0 1 -2 78 V24 A12 12 0 0 1 10 12 Z" fill="#f2f4fa"/>
+    <rect x="18" y="28" width="94" height="54" rx="10" fill="url(#lens1)"/>
+    <rect x="152" y="28" width="94" height="54" rx="10" fill="url(#lens2)"/>
+    <line x1="30" y1="38" x2="54" y2="38" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".5"/>
+    <line x1="164" y1="38" x2="188" y2="38" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".5"/>
+  </g>
 </svg>

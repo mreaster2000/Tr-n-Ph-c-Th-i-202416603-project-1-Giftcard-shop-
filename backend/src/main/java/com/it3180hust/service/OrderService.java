@@ -6,9 +6,12 @@ import com.it3180hust.exception.OrderException;
 import com.it3180hust.model.Address;
 import com.it3180hust.model.Order;
 import com.it3180hust.model.User;
+import com.it3180hust.request.CheckoutRequest;
 
 public interface OrderService {
     public Order createOrder(User user, Address shippingAddress) throws OrderException;
+
+    public Order createDigitalOrder(User user, CheckoutRequest request) throws OrderException;
 
     public Order findOrderById(Long orderId) throws OrderException;
 
@@ -29,4 +32,6 @@ public interface OrderService {
     public void deleteOrder(Long OrderId) throws OrderException;
 
     public Order completeVnpayPayment(Long orderId, String transactionNo) throws OrderException;
+
+    public Order completePayment(Long orderId, String paymentMethod, String transactionNo) throws OrderException;
 }

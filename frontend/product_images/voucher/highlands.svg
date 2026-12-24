@@ -1,7 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240">
-<rect width="400" height="240" rx="22" fill="#7b1e16"/>
-<path d="M0 190h400v50H0z" fill="#000" opacity=".10"/>
-<text x="200" y="132" text-anchor="middle" dominant-baseline="middle"
- font-family="Arial, Helvetica, sans-serif" font-size="58"
- font-weight="700" letter-spacing="1.5" fill="#ffffff">HIGHLANDS</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="70%"><stop offset="0%" stop-color="#8b1d2c"/><stop offset="60%" stop-color="#4a0d17"/><stop offset="100%" stop-color="#1f0509"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffe7a3"/><stop offset="50%" stop-color="#e5a93c"/><stop offset="100%" stop-color="#9e6712"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#ffffff" stop-opacity=".32"/><stop offset="40%" stop-color="#ffffff" stop-opacity=".08"/><stop offset="100%" stop-color="#ffffff" stop-opacity=".22"/></linearGradient>
+    <linearGradient id="coffee" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2b1206"/><stop offset="58%" stop-color="#4f2410"/><stop offset="78%" stop-color="#d8b589"/><stop offset="100%" stop-color="#f6e6cd"/></linearGradient>
+  </defs>
+  <rect width="360" height="480" fill="url(#bg)"/>
+  <circle cx="180" cy="235" r="145" fill="#d97b2b" opacity=".16"/>
+  <!-- Golden lotus petals backdrop -->
+  <g fill="url(#gold)" opacity=".22">
+    <path d="M180 80 C215 140 215 190 180 230 C145 190 145 140 180 80Z"/>
+    <path d="M115 120 C165 145 180 190 180 230 C135 205 105 165 115 120Z"/>
+    <path d="M245 120 C195 145 180 190 180 230 C225 205 255 165 245 120Z"/>
+  </g>
+  <!-- Iced milk coffee glass -->
+  <path d="M112 218 L248 218 L230 392 Q228 408 210 408 L150 408 Q132 408 130 392 Z" fill="url(#coffee)" stroke="#f6d594" stroke-width="2.5" stroke-opacity=".55"/>
+  <!-- Ice cubes -->
+  <rect x="134" y="238" width="38" height="36" rx="8" transform="rotate(-11 153 256)" fill="#fff" opacity=".24"/>
+  <rect x="184" y="246" width="40" height="38" rx="8" transform="rotate(14 204 265)" fill="#fff" opacity=".2"/>
+  <rect x="155" y="286" width="36" height="34" rx="7" transform="rotate(7 173 303)" fill="#fff" opacity=".18"/>
+  <!-- Glass highlight -->
+  <path d="M122 225 L140 225 L149 396 L136 396 Z" fill="url(#glass)"/>
+  <!-- Vietnamese silver Phin dripper on top -->
+  <rect x="96" y="206" width="168" height="14" rx="7" fill="url(#gold)"/>
+  <path d="M126 146 L234 146 L224 206 L136 206 Z" fill="#d8dde6" stroke="#ffffff" stroke-width="2" stroke-opacity=".6"/>
+  <path d="M126 146 L160 146 L156 206 L136 206 Z" fill="#ffffff" opacity=".32"/>
+  <rect x="118" y="136" width="124" height="12" rx="6" fill="url(#gold)"/>
+  <circle cx="180" cy="128" r="9" fill="url(#gold)"/>
+  <!-- Coffee drop & sparkles -->
+  <path d="M180 222 C185 231 185 238 180 238 C175 238 175 231 180 222 Z" fill="#2c1206"/>
+  <g fill="#ffe8a6">
+    <circle cx="88" cy="180" r="3"/><circle cx="276" cy="165" r="4"/><circle cx="268" cy="312" r="2.5"/><circle cx="92" cy="330" r="3"/>
+  </g>
+  <ellipse cx="180" cy="422" rx="92" ry="12" fill="#000" opacity=".45"/>
 </svg>

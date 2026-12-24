@@ -112,7 +112,11 @@ function imageFromBackend(url) {
 
 function fromBackend(product) {
     if (!product || product.id == null) throw new Error('The backend returned a product without an ID.');
-    const price = Number(product.discountedPrice) > 0 ? Number(product.discountedPrice) : Number(product.price);
+    const originalPrice = Number(product.price) || 0;
+    const price = Number(product.discountedPrice) > 0 ? Number(product.discountedPrice) : originalPrice;
+    const discountPercent = originalPrice > price
+        ? Math.round((1 - price / originalPrice) * 100)
+        : (Number(product.discountedPercent) || 0);
     const category = product.category && product.category.name
         ? String(product.category.name)
         : '';
@@ -123,12 +127,41 @@ function fromBackend(product) {
         id: product.id,
         name: product.title || 'Untitled product',
         price: Number.isFinite(price) ? price : 0,
+        originalPrice: originalPrice > price ? originalPrice : 0,
+        discountPercent,
+        platform: product.platform || '',
+        region: product.region || '',
         rating: averageRating(product),
         img: imageFromBackend(product.imageUrl),
         category,
         parentCategory
     };
 }
+
+/* ---------- promo code pills ---------- */
+document.querySelectorAll('.promo-pill[data-code]').forEach(pill => {
+    pill.addEventListener('click', async () => {
+        const code = pill.dataset.code;
+        try {
+            await navigator.clipboard.writeText(code);
+        } catch {
+            const tmp = document.createElement('textarea');
+            tmp.value = code;
+            document.body.appendChild(tmp);
+            tmp.select();
+            document.execCommand('copy');
+            tmp.remove();
+        }
+        const badge = pill.querySelector('span');
+        const orig = badge ? badge.textContent : '';
+        pill.classList.add('copied');
+        if (badge) badge.textContent = 'Copied!';
+        setTimeout(() => {
+            pill.classList.remove('copied');
+            if (badge) badge.textContent = orig;
+        }, 1500);
+    });
+});
 
 let allProducts = [];
 let activeFilter = 'suggested';
@@ -142,11 +175,19 @@ if (productGrid) {
     function renderProducts(list) {
         productGrid.innerHTML = list.map(product => `
             <a href="${esc(productUrl(product))}" class="product-card">
+                ${product.discountPercent > 0 ? `<span class="card-disc-badge">-${product.discountPercent}%</span>` : ''}
                 <img src="${esc(product.img)}" alt="${esc(product.name)}" onerror="this.onerror=null;this.src='product_images/testing.png'">
                 <div class="product-info">
                     <h4>${esc(product.name)}</h4>
-                    <p class="price">${money(product.price)}</p>
-                    <div class="stars" style="--rating: ${product.rating}">★★★★★</div>
+                    ${(product.platform || product.region) ? `<div class="card-meta-row">
+                        ${product.platform ? `<span class="card-tag">${esc(product.platform)}</span>` : ''}
+                        ${product.region ? `<span class="card-tag">${esc(product.region)}</span>` : ''}
+                    </div>` : ''}
+                    <div class="price-row">
+                        <p class="price">${money(product.price)}</p>
+                        ${product.originalPrice > 0 ? `<span class="price-old">${money(product.originalPrice)}</span>` : ''}
+                    </div>
+                    <div class="stars" style="--rating: ${product.rating || 4.8}">★★★★★</div>
                 </div>
             </a>
         `).join('');
@@ -243,33 +284,41 @@ async function loadLimitedTimeOffers() {
     if (!grid) return;
 
     try {
-        const page = await apiFetch('/api/products?pageNumber=0&pageSize=100');
-        if (!page || !Array.isArray(page.content) || page.content.length === 0) return;
+        // Real top-discounted products straight from the backend database (never made-up prices)
+        const page = await apiFetch('/api/products?discountedOnly=true&sort=discount&pageNumber=0&pageSize=12');
+        const list = (page && Array.isArray(page.content) && page.content.length)
+            ? page.content
+            : ((await apiFetch('/api/products?pageNumber=0&pageSize=12')).content || []);
+        if (!list.length) return;
 
-        const shuffled = [...page.content];
-        for (let i = shuffled.length - 1; i > 0; i--) {
-            const randomIndex = Math.floor(Math.random() * (i + 1));
-            [shuffled[i], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[i]];
+        // Pick top 3 distinct brands for variety
+        const picked = [];
+        const seenBrands = new Set();
+        for (const p of list) {
+            const b = String(p.brand || p.title || '').toLowerCase();
+            if (seenBrands.has(b)) continue;
+            seenBrands.add(b);
+            picked.push(p);
+            if (picked.length === 3) break;
         }
-
-        const offers = shuffled.slice(0, 3).map(product => {
-            const originalPrice = Number(product.price) > 0
-                ? Number(product.price)
-                : Number(product.discountedPrice) || 0;
-            const discountPercent = Math.floor(Math.random() * 31) + 20;
-            const discountedPrice = Math.max(1, Math.round(originalPrice * (100 - discountPercent) / 100));
+        const offers = (picked.length ? picked : list.slice(0, 3)).map(product => {
+            const originalPrice = Number(product.price) || 0;
+            const discountedPrice = Number(product.discountedPrice) > 0 ? Number(product.discountedPrice) : originalPrice;
+            const discountPercent = originalPrice > discountedPrice
+                ? Math.round((1 - discountedPrice / originalPrice) * 100)
+                : (Number(product.discountedPercent) || 0);
             return { product, originalPrice, discountedPrice, discountPercent };
         });
 
         grid.innerHTML = offers.map(({ product, originalPrice, discountedPrice, discountPercent }) => `
             <a href="products/products.html?id=${encodeURIComponent(product.id)}&name=${encodeURIComponent(product.title)}"
                class="deal-card">
-                <span class="deal-badge">-${discountPercent}%</span>
+                ${discountPercent > 0 ? `<span class="deal-badge">-${discountPercent}%</span>` : ''}
                 <img src="${esc(imageFromBackend(product.imageUrl))}" alt="${esc(product.title)}"
                      onerror="this.onerror=null;this.src='product_images/testing.png'">
                 <div class="deal-info">
                     <h4>${esc(product.title)}</h4>
-                    <p><span class="old">${esc(money(originalPrice))}</span>
+                    <p>${originalPrice > discountedPrice ? `<span class="old">${esc(money(originalPrice))}</span>` : ''}
                        <span class="new">${esc(money(discountedPrice))}</span></p>
                 </div>
             </a>
@@ -280,30 +329,9 @@ async function loadLimitedTimeOffers() {
 }
 loadLimitedTimeOffers();
 
-/* ---------- deal-of-the-week cards ---------- */
-document.querySelectorAll('.deal-card').forEach(card => {
-    const text = selector => {
-        const element = card.querySelector(selector);
-        return element ? element.textContent.trim() : '';
-    };
-    const image = card.querySelector('img');
-    const target = productUrl({
-        name: text('h4'),
-        price: text('.new') || text('.price'),
-        img: image ? image.getAttribute('src') : ''
-    });
-
-    if (card.tagName === 'A') {
-        card.href = target;
-    } else {
-        card.style.cursor = 'pointer';
-        card.addEventListener('click', () => { window.location.href = target; });
-    }
-});
-
 /* ---------- voucher images ----------
    Order tried: the product's own imageUrl (unless it is the shared placeholder),
-   then product_images/voucher/<brand>.svg, then a generic icon, then testing.png. */
+   then product_images/voucher/<brand>.webp, then <brand>.svg, then generic icon, then testing.png. */
 const VOUCHER_ICON = { starbucks: 'coffee', highlands: 'coffee', kfc: 'food', grab: 'ride', agoda: 'hotel',
                        traveloka: 'flight', cgv: 'cinema', lotte: 'cinema', karaoke: 'karaoke' };
 function voucherImages(product) {
@@ -311,6 +339,7 @@ function voucherImages(product) {
     const own = product.imageUrl && !/voucher images/i.test(product.imageUrl) ? [imageFromBackend(product.imageUrl)] : [];
     return [
         ...own,
+        brand ? 'product_images/voucher/' + brand + '.webp' : null,
         brand ? 'product_images/voucher/' + brand + '.svg' : null,
         VOUCHER_ICON[brand] ? 'product_images/voucher/' + VOUCHER_ICON[brand] + '.svg' : null,
         'product_images/testing.png'
@@ -345,7 +374,7 @@ async function loadVoucherProducts() {
                 <div class="voucher-panel">
                     <div class="panel-head">
                         <h3>${esc(categoryName)}</h3>
-                        <a href="#featured" class="view-more">View more</a>
+                        <a href="Catalog.html?category=Vouchers" class="view-more">View more</a>
                     </div>
                     ${items.map(product => `
                         <a href="products/products.html?id=${encodeURIComponent(product.id)}&name=${encodeURIComponent(product.title)}"
@@ -356,7 +385,7 @@ async function loadVoucherProducts() {
                             <div class="info">
                                 <h4>${esc(product.title)}</h4>
                                 <p class="price">${esc(money(product.discountedPrice > 0 ? product.discountedPrice : product.price))}</p>
-                                <p class="stars">★★★★★</p>
+                                <p class="stars" style="--rating: ${averageRating(product) || 4.8}">★★★★★</p>
                             </div>
                         </a>
                     `).join('')}
@@ -390,17 +419,17 @@ loadVoucherProducts();
             const items = matching.filter(Boolean);
 
             const groups = [
-                { title: 'Streaming', items: items.filter(product => ['Netflix Gift Card', 'Spotify Premium Card', 'Disney+ Gift Card'].includes(product.title)) },
-                { title: 'Shopping', items: items.filter(product => ['Amazon Gift Card', 'Google Play Gift Card', 'Apple Gift Card'].includes(product.title)) },
-                { title: 'Chat & Social', items: items.filter(product => ['Discord Nitro', 'Telegram Premium', 'Twitch Gift Card'].includes(product.title)) },
-                { title: 'Software', items: items.filter(product => ['Microsoft 365', 'Adobe Creative Cloud', 'NordVPN Subscription'].includes(product.title)) }
+                { title: 'Streaming', cat: 'Streaming', items: items.filter(product => ['Netflix Gift Card', 'Spotify Premium Card', 'Disney+ Gift Card'].includes(product.title)) },
+                { title: 'Shopping', cat: 'Shopping', items: items.filter(product => ['Amazon Gift Card', 'Google Play Gift Card', 'Apple Gift Card'].includes(product.title)) },
+                { title: 'Chat & Social', cat: 'Chat & Social', items: items.filter(product => ['Discord Nitro', 'Telegram Premium', 'Twitch Gift Card'].includes(product.title)) },
+                { title: 'Software', cat: 'Software', items: items.filter(product => ['Microsoft 365', 'Adobe Creative Cloud', 'NordVPN Subscription'].includes(product.title)) }
             ];
 
             servicesTrack.innerHTML = groups.map(group => `
                 <div class="svc-panel">
                     <div class="svc-panel-head">
                         <h3>${esc(group.title)}</h3>
-                        <a href="site.html#featured" class="svc-more">View more</a>
+                        <a href="Catalog.html?category=${encodeURIComponent(group.cat)}" class="svc-more">View more</a>
                     </div>
                     ${group.items.map(product => `
                         <a href="products/products.html?id=${encodeURIComponent(product.id)}&name=${encodeURIComponent(product.title)}" class="svc-row">
@@ -409,7 +438,7 @@ loadVoucherProducts();
                             <div class="svc-info">
                                 <h4>${esc(product.title)}</h4>
                                 <p class="svc-price">${esc(money(product.discountedPrice > 0 ? product.discountedPrice : product.price))}</p>
-                                <div class="stars" style="--rating: 4.5">★★★★★</div>
+                                <div class="stars" style="--rating: ${averageRating(product) || 4.8}">★★★★★</div>
                             </div>
                         </a>
                     `).join('')}

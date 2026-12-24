@@ -1,0 +1,378 @@
+\chapter{Đặc tả yêu cầu}
+
+\section{Xác định tác nhân và danh sách Use Case}
+
+Hệ thống xác định 4 tác nhân chính tương tác trực tiếp với các chức năng của phần mềm:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Khách vãng lai (Guest):} Người dùng chưa đăng nhập, có thể xem trang chủ, danh mục, tìm kiếm/lọc sản phẩm, xem chi tiết thẻ, xem khuyến mãi đang mở và thực hiện đăng ký hoặc đăng nhập.
+    \item \textbf{Khách hàng (\texttt{ROLE\_\allowbreak USER}):} Kế thừa toàn bộ quyền của Khách vãng lai và có thêm các nghiệp vụ cá nhân sau khi đăng nhập bằng JWT như quản lý hồ sơ, giỏ hàng, danh sách yêu thích, đặt hàng áp mã Coupon, thanh toán QR/Ví, theo dõi đơn, xem kho mã Key Vault và đánh giá sản phẩm.
+    \item \textbf{Quản trị viên (\texttt{ROLE\_\allowbreak ADMIN}):} Người vận hành cửa hàng, sử dụng cổng quản trị \texttt{Admin.html} để xem thống kê doanh thu, quản lý danh mục sản phẩm/mệnh giá, xử lý trạng thái đơn hàng và quản lý mã giảm giá.
+    \item \textbf{Hệ thống Thanh toán QR và Bộ lập lịch (\texttt{OrderScheduler}):} Tác nhân hệ thống phụ trách sinh payload QR chuẩn EMVCo, xác thực chữ ký callback HMAC-SHA512, tự động cấp mã thẻ khi thanh toán hoàn tất và tự động hủy các đơn quá hạn 15 phút.
+\end{itemize}
+
+Bảng~\ref{tab:uc-list} tổng hợp đầy đủ 16 Use Case (\texttt{UC01}--\texttt{UC16}) đã được cài đặt và kiểm chứng trong mã nguồn hệ thống.
+
+{\small
+\begin{longtable}{|p{1.3cm}|p{4.3cm}|p{2.7cm}|p{6.2cm}|}
+\caption{Danh sách tổng hợp 16 Use Case của hệ thống} \label{tab:uc-list} \\
+\hline
+\textbf{Mã UC} & \textbf{Tên Use Case} & \textbf{Tác nhân chính} & \textbf{Controller / Giao diện tương ứng} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Mã UC} & \textbf{Tên Use Case} & \textbf{Tác nhân chính} & \textbf{Controller / Giao diện tương ứng} \\
+\hline
+\endhead
+UC01 & Xem trang chủ, Flash Sale và danh mục thẻ số & Khách vãng lai & \texttt{Product\-Controller}, \texttt{CouponController}; \texttt{site.html}, \texttt{Guide.html} \\
+\hline
+UC02 & Tìm kiếm, lọc đa tiêu chí và xem chi tiết sản phẩm & Khách vãng lai & \texttt{Product\-Controller}, \texttt{Rating/\allowbreak ReviewController}; \texttt{Catalog.html}, \texttt{products.html} \\
+\hline
+UC03 & Đăng ký tài khoản và Đăng nhập (JWT) & Khách vãng lai & \texttt{AuthController}; \texttt{Auth.html} \\
+\hline
+UC04 & Xem và cập nhật thông tin hồ sơ cá nhân & Khách hàng & \texttt{UserController}; \texttt{Profile.html} \\
+\hline
+UC05 & Quản lý Giỏ hàng và Danh sách yêu thích (Wishlist) & Khách hàng & \texttt{CartController}, \texttt{CartItem\-Controller}, \texttt{Wishlist\-Controller}; \texttt{Cart.html}, \texttt{Profile.html} \\
+\hline
+UC06 & Đặt hàng Digital và áp dụng mã giảm giá Coupon & Khách hàng & \texttt{OrderController}, \texttt{CouponController}; \texttt{Checkout.html} \\
+\hline
+UC07 & Thanh toán bằng VietQR, MoMo QR hoặc VNPay & Khách hàng & \texttt{Payment\-Controller}; \texttt{Payment.html}, \texttt{payment-\allowbreak result.html} \\
+\hline
+UC08 & Nạp tiền và thanh toán 1 chạm bằng Ví Store Wallet & Khách hàng & \texttt{WalletController}, \texttt{Payment\-Controller}; \texttt{Wallet.html}, \texttt{Checkout.html} \\
+\hline
+UC09 & Xem đơn hàng, hủy đơn PENDING, mở Key Vault và đánh giá & Khách hàng & \texttt{OrderController}, \texttt{Rating/\allowbreak ReviewController}; \texttt{Orders.html}, \texttt{Profile.html} \\
+\hline
+UC10 & Xem tổng quan KPI, doanh thu 12 tháng và Top 5 & Quản trị viên & \texttt{AdminAnalytics\-Controller}; \texttt{Admin.html} (tab Dashboard) \\
+\hline
+UC11 & Quản lý sản phẩm, mệnh giá SKU và tồn kho & Quản trị viên & \texttt{AdminProduct\-Controller}; \texttt{Admin.html} (tab Products) \\
+\hline
+UC12 & Quản lý đơn hàng (Duyệt, Giao, Hoàn tất, Hủy, Xóa) & Quản trị viên & \texttt{AdminOrder\-Controller}; \texttt{Admin.html} (tab Orders) \\
+\hline
+UC13 & Quản lý mã khuyến mãi (Tạo, Bật/Tắt, Xóa Coupon) & Quản trị viên & \texttt{CouponController} (\texttt{/api/\allowbreak admin/\allowbreak coupons}); \texttt{Admin.html} (tab Coupons) \\
+\hline
+UC14 & Sinh chuỗi QR EMVCo và xác thực callback HMAC-SHA512 & Hệ thống QR & \texttt{PaymentService\-Implementation}, \texttt{qr.js} \\
+\hline
+UC15 & Cấp phát mã thẻ ngẫu nhiên tự động khi thanh toán xong & Hệ thống QR & \texttt{OrderService\-Implementation}, \texttt{GiftCardCode\-Generator} \\
+\hline
+UC16 & Tự động hủy đơn PENDING quá hạn 15 phút và hoàn kho & OrderScheduler & \texttt{OrderScheduler} (\texttt{@Scheduled(fixedRate = 60000)}) \\
+\hline
+\end{longtable}
+}
+
+\section{Biểu đồ Use Case tổng quát}
+
+Hình~\ref{fig:usecase} mô tả mối quan hệ tương tác giữa 4 tác nhân và 16 ca sử dụng trong biên hệ thống. Trong đó, tác nhân Khách hàng kế thừa từ Khách vãng lai; ca sử dụng Thanh toán QR (\texttt{UC07}) bao hàm (\texttt{<<include>>}) việc sinh mã QR kèm xác thực chữ ký (\texttt{UC14}) và cấp phát mã thẻ tự động (\texttt{UC15}); ca sử dụng Thanh toán bằng Ví Store (\texttt{UC08}) cũng trực tiếp kích hoạt \texttt{UC15} ngay khi trừ số dư thành công.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{fig_usecase.png}
+    \caption{Biểu đồ Use Case tổng quát hệ thống Gift Card Shop}
+    \label{fig:usecase}
+\end{figure}
+
+\section{Đặc tả chi tiết các Use Case trọng tâm}
+
+Dưới đây là đặc tả chi tiết cho 8 nhóm Use Case cốt lõi phản ánh đầy đủ luồng nghiệp vụ, ràng buộc dữ liệu và xử lý ngoại lệ của hệ thống~\cite{sommerville}.
+
+\subsection{UC03 -- Đăng ký tài khoản và Đăng nhập (JWT)}
+
+\begin{table}[H]
+\centering
+\caption{Đặc tả chi tiết UC03 -- Đăng ký và Đăng nhập}
+\small
+\begin{tabular}{|p{3.4cm}|p{11.2cm}|}
+\hline
+\textbf{Mục} & \textbf{Nội dung đặc tả} \\
+\hline
+Mã và tên UC & UC03 -- Đăng ký tài khoản và Đăng nhập hệ thống \\
+\hline
+Tác nhân & Khách vãng lai (và Quản trị viên khi đăng nhập) \\
+\hline
+Tiền điều kiện & Người dùng đang ở trang \texttt{Auth.html} và chưa có phiên đăng nhập hợp lệ. \\
+\hline
+Dữ liệu đầu vào và ràng buộc &
+\begin{itemize}[nosep, leftmargin=0.5cm]
+    \item \texttt{email}: chuỗi không rỗng, được chuẩn hóa bỏ khoảng trắng và chuyển chữ thường; duy nhất trong bảng \texttt{users} (ví dụ: \texttt{user@giftcard.com}).
+    \item \texttt{password}: chuỗi không rỗng (ví dụ: \texttt{user123}), lưu dạng băm BCrypt.
+    \item \texttt{firstName}, \texttt{lastName}, \texttt{mobile}: chuỗi tùy chọn khi đăng ký.
+\end{itemize} \\
+\hline
+Luồng sự kiện chính (Đăng ký) &
+1. Người dùng nhập thông tin tại tab Sign Up và gửi \texttt{POST /\allowbreak auth/\allowbreak signup}. \newline
+2. \texttt{AuthController} kiểm tra email và mật khẩu không rỗng, chuẩn hóa email chữ thường và kiểm tra chưa tồn tại trong \texttt{UserRepository}. \newline
+3. Hệ thống băm mật khẩu bằng \texttt{BCryptPasswordEncoder}, gán cứng \texttt{role = "ROLE\_\allowbreak USER"} (bỏ qua mọi trường \texttt{role} do client gửi lên), lưu người dùng mới và tự tạo giỏ hàng trống tương ứng. \newline
+4. \texttt{JwtProvider} sinh JWT ký HMAC-SHA (tối thiểu 256-bit theo độ dài khóa bí mật; khóa mặc định demo chọn HS384)~\cite{rfc7519} và trả mã \texttt{201 Created}. \\
+\hline
+Luồng sự kiện chính (Đăng nhập) &
+1. Người dùng nhập email, mật khẩu (hoặc bấm nút Demo nhanh) và gửi \texttt{POST /\allowbreak auth/\allowbreak login}. \newline
+2. Hệ thống đối chiếu mật khẩu qua \texttt{BCryptPasswordEncoder.matches}, sinh JWT và trả \texttt{200 OK}. Frontend lưu token vào \texttt{localStorage}. \\
+\hline
+Luồng ngoại lệ &
+- Thiếu email/mật khẩu hoặc email đã tồn tại: ném \texttt{UserException}, trả \texttt{400 Bad Request} kèm thông báo JSON. \newline
+- Sai mật khẩu hoặc email không tồn tại khi đăng nhập: trả \texttt{401 Unauthorized}. \\
+\hline
+Hậu điều kiện & Phiên xác thực phi trạng thái được thiết lập ở trình duyệt; bản ghi mới tồn tại trong \texttt{users} và \texttt{cart}. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{UC02 -- Tìm kiếm, lọc đa tiêu chí và xem chi tiết sản phẩm}
+
+\begin{table}[H]
+\centering
+\caption{Đặc tả chi tiết UC02 -- Tìm kiếm, lọc đa tiêu chí và xem chi tiết}
+\small
+\begin{tabular}{|p{3.4cm}|p{11.2cm}|}
+\hline
+\textbf{Mục} & \textbf{Nội dung đặc tả} \\
+\hline
+Mã và tên UC & UC02 -- Tìm kiếm, lọc đa tiêu chí và xem chi tiết sản phẩm \\
+\hline
+Tác nhân & Khách vãng lai, Khách hàng \\
+\hline
+Tiền điều kiện & Cơ sở dữ liệu có danh mục sản phẩm (36 sản phẩm được nạp sẵn từ \texttt{DataInitializer}). \\
+\hline
+Dữ liệu đầu vào và ràng buộc &
+\begin{itemize}[nosep, leftmargin=0.5cm]
+    \item \texttt{q}: từ khóa tìm theo tiêu đề, thương hiệu, mô tả, nền tảng hoặc cây danh mục (ví dụ: \texttt{steam}).
+    \item \texttt{category}, \texttt{platform}, \texttt{region}: bộ lọc chuỗi (ví dụ: \texttt{Vouchers}, \texttt{PC /\allowbreak  Steam}, \texttt{Vietnam}).
+    \item \texttt{minPrice}, \texttt{maxPrice}, \texttt{minDiscount}: số nguyên không âm; \texttt{sort}: \texttt{price\_\allowbreak low}, \texttt{price\_\allowbreak high}, \texttt{discount\_\allowbreak high}, \texttt{newest}; \texttt{pageNumber} ($\ge 0$), \texttt{pageSize} ($\ge 1$).
+\end{itemize} \\
+\hline
+Luồng sự kiện chính &
+1. Người dùng mở \texttt{Catalog.html}, nhập từ khóa hoặc chọn các bộ lọc và sắp xếp. \newline
+2. Trình duyệt gửi \texttt{GET /\allowbreak api/\allowbreak products} kèm tham số lọc. \texttt{ProductService\-Implementation} đối chiếu đệ quy theo cây danh mục 3 cấp, lọc giá/nền tảng/khu vực và trả về đối tượng phân trang \texttt{Page<Product>}. \newline
+3. Khi người dùng chọn một thẻ, trang \texttt{products/\allowbreak products.html} gọi \texttt{GET /api/products/id/\{id\}}, \texttt{GET /api/ratings/product/\{id\}} và \texttt{GET /api/reviews/product/\{id\}} để hiển thị tùy chọn mệnh giá, tồn kho khả dụng, hướng dẫn nạp và đánh giá. \\
+\hline
+Luồng ngoại lệ &
+- Không có sản phẩm khớp bộ lọc: trả trang rỗng và hiển thị nút xóa bộ lọc. \newline
+- \texttt{productId} không tồn tại: ném \texttt{ProductException}, trả \texttt{400 Bad Request}. \\
+\hline
+Hậu điều kiện & Người dùng xem được đầy đủ giá niêm yết, giá giảm, mệnh giá và trạng thái còn hàng để quyết định thêm vào giỏ hoặc Wishlist. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{UC05 -- Quản lý Giỏ hàng và Danh sách yêu thích (Wishlist)}
+
+\begin{table}[H]
+\centering
+\caption{Đặc tả chi tiết UC05 -- Quản lý Giỏ hàng và Wishlist}
+\small
+\begin{tabular}{|p{3.4cm}|p{11.2cm}|}
+\hline
+\textbf{Mục} & \textbf{Nội dung đặc tả} \\
+\hline
+Mã và tên UC & UC05 -- Quản lý Giỏ hàng và Danh sách yêu thích \\
+\hline
+Tác nhân & Khách hàng (\texttt{ROLE\_\allowbreak USER}) \\
+\hline
+Tiền điều kiện & Khách hàng đã đăng nhập và có Bearer JWT hợp lệ. \\
+\hline
+Dữ liệu đầu vào và ràng buộc &
+\begin{itemize}[nosep, leftmargin=0.5cm]
+    \item \texttt{productId}: mã sản phẩm tồn tại; \texttt{size}: tên mệnh giá (ví dụ: \texttt{200.000 VND}).
+    \item \texttt{quantity}: số nguyên dương ($\ge 1$); hệ thống từ chối mọi giá trị $\le 0$.
+\end{itemize} \\
+\hline
+Luồng sự kiện chính &
+1. Tại trang chi tiết thẻ, khách chọn mệnh giá và số lượng rồi bấm \textit{Add to Cart} (\texttt{PUT /\allowbreak api/\allowbreak cart/\allowbreak add}). \newline
+2. Hệ thống kiểm tra \texttt{quantity >= 1}, kiểm tra nếu cùng sản phẩm và mệnh giá đã có trong giỏ thì cộng dồn số lượng, ngược lại tạo dòng \texttt{CartItem} mới và tính lại tổng tiền gốc, tổng tiền sau giảm. \newline
+3. Tại \texttt{Cart.html}, khách có thể tăng/giảm số lượng (\texttt{PUT /api/cart\_items/update/\{id\}}) hoặc xóa dòng (\texttt{DELETE /api/cart\_items/delete/\{id\}}). \newline
+4. Để lưu sản phẩm quan tâm, khách bấm biểu tượng tim gọi \texttt{POST /api/wishlist/\{productId\}} hoặc bỏ lưu qua \texttt{DELETE /api/wishlist/\{productId\}}. \\
+\hline
+Luồng ngoại lệ &
+- Thiếu hoặc sai JWT: trả \texttt{401 Unauthorized}. \newline
+- Gửi \texttt{quantity <= 0}: trả \texttt{400 Bad Request}. \newline
+- Bấm lưu Wishlist nhiều lần cho cùng sản phẩm: ràng buộc duy nhất \texttt{uq\_\allowbreak wishlist\_\allowbreak user\_\allowbreak product} ngăn lưu trùng bản ghi. \\
+\hline
+Hậu điều kiện & Dữ liệu \texttt{cart}, \texttt{cart\_\allowbreak item} hoặc \texttt{wishlist\_\allowbreak item} được đồng bộ trong CSDL. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{UC06 -- Đặt hàng Digital và áp dụng mã giảm giá Coupon}
+
+\begin{table}[H]
+\centering
+\caption{Đặc tả chi tiết UC06 -- Đặt hàng Digital và áp dụng mã Coupon}
+\small
+\begin{tabular}{|p{3.4cm}|p{11.2cm}|}
+\hline
+\textbf{Mục} & \textbf{Nội dung đặc tả} \\
+\hline
+Mã và tên UC & UC06 -- Đặt hàng Digital (\texttt{INSTANT\_\allowbreak DIGITAL}) và áp mã giảm giá Coupon \\
+\hline
+Tác nhân & Khách hàng (\texttt{ROLE\_\allowbreak USER}) \\
+\hline
+Tiền điều kiện & Giỏ hàng của khách có ít nhất 1 sản phẩm còn tồn kho khả dụng (\texttt{physicalQuantity - reservedQuantity >= quantity}). \\
+\hline
+Dữ liệu đầu vào và ràng buộc &
+\begin{itemize}[nosep, leftmargin=0.5cm]
+    \item \texttt{recipientName}, \texttt{recipientEmail} (định dạng email hợp lệ), \texttt{recipientPhone}, \texttt{giftNote} (tùy chọn).
+    \item \texttt{couponCode} (tùy chọn, ví dụ: \texttt{WELCOME10} cho đơn $\ge 100.000$đ; \texttt{GAMER50K} cho đơn $\ge 300.000$đ).
+    \item \texttt{paymentMethod}: \texttt{VIETQR}, \texttt{MOMO}, \texttt{WALLET} hoặc \texttt{VNPAY}.
+\end{itemize} \\
+\hline
+Luồng sự kiện chính &
+1. Tại \texttt{Checkout.html}, khách điền thông tin người nhận mã điện tử và kiểm tra thử mã khuyến mãi qua \texttt{POST /\allowbreak api/\allowbreak coupons/\allowbreak validate} (\texttt{CouponService.previewCoupon}). \newline
+2. Khách xác nhận đặt hàng (\texttt{POST /\allowbreak api/\allowbreak orders}). \texttt{OrderService\-Implementation.buildOrder} kiểm tra tồn kho khả dụng trên từng \texttt{Product}, tăng \texttt{reservedQuantity} và cập nhật \texttt{quantity = physicalQuantity - reservedQuantity}. \newline
+3. Nếu có mã khuyến mãi, hệ thống gọi \texttt{CouponService.consumeCoupon} để trừ tiền và tăng \texttt{usedCount}; sau đó lưu \texttt{Order} ở trạng thái \texttt{PENDING} (chưa cấp mã thẻ), thiết lập \texttt{deliveryType = "INSTANT\_\allowbreak DIGITAL"} và làm rỗng giỏ hàng. \\
+\hline
+Luồng ngoại lệ &
+- Hai khách đặt cùng lúc chiếc thẻ cuối cùng: Hibernate phát hiện sai lệch \texttt{@Version}~\cite{hibernate}, ném \texttt{Optimistic\-Locking\-Failure\-Exception} và trả \texttt{409 Conflict}. \newline
+- Mã Coupon hết hạn, bị tắt, hết lượt hoặc đơn chưa đạt mức tối thiểu: trả \texttt{400 Bad Request}. \\
+\hline
+Hậu điều kiện & Đơn hàng ở trạng thái \texttt{PENDING} (thanh toán \texttt{PENDING}), tồn kho đã được tạm giữ 15 phút và giỏ hàng trở về rỗng. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{UC07 -- Thanh toán VietQR / MoMo QR và xác thực HMAC-SHA512}
+
+\begin{table}[H]
+\centering
+\caption{Đặc tả chi tiết UC07 -- Thanh toán VietQR, MoMo QR và cấp mã thẻ}
+\small
+\begin{tabular}{|p{3.4cm}|p{11.2cm}|}
+\hline
+\textbf{Mục} & \textbf{Nội dung đặc tả} \\
+\hline
+Mã và tên UC & UC07 -- Thanh toán bằng VietQR, MoMo QR hoặc VNPay \\
+\hline
+Tác nhân & Khách hàng (\texttt{ROLE\_\allowbreak USER}), Hệ thống Thanh toán QR \\
+\hline
+Tiền điều kiện & Đơn hàng đang ở trạng thái \texttt{PENDING}, thuộc quyền sở hữu của khách và chưa quá thời hạn 15 phút. \\
+\hline
+Dữ liệu đầu vào và ràng buộc &
+\begin{itemize}[nosep, leftmargin=0.5cm]
+    \item \texttt{orderId}: mã đơn hợp lệ; \texttt{channel}: \texttt{VIETQR} hoặc \texttt{MOMO}.
+    \item Tham số xác nhận \texttt{signature}: chuỗi hex ký bằng \texttt{HMAC-SHA512} theo khóa phiên của máy chủ.
+\end{itemize} \\
+\hline
+Luồng sự kiện chính &
+1. Trình duyệt mở \texttt{Payment.html}, gọi \texttt{GET /api/payment/qr-session?orderId=\{id\}\&channel=VIETQR}. \newline
+2. \texttt{PaymentService\-Implementation} dựng chuỗi TLV chuẩn EMVCo kèm checksum CRC-16/CCITT~\cite{emvco} và đường dẫn \texttt{confirmUrl} ký HMAC-SHA512; thư viện \texttt{qr.js} vẽ mã QR dạng SVG offline kèm đồng hồ đếm ngược 15 phút. \newline
+3. Khi giao dịch được xác nhận qua \texttt{GET /\allowbreak api/\allowbreak payment/\allowbreak mock-\allowbreak callback}, hệ thống kiểm tra chữ ký bằng \texttt{MessageDigest.isEqual}, gọi \texttt{OrderService.completePayment}: đánh dấu \texttt{PaymentDetails.status = "COMPLETED"}, chuyển đơn sang \texttt{CONFIRMED}, sinh mã thẻ vào \texttt{order\_\allowbreak item.delivered\_\allowbreak codes} (vẫn giữ phần \texttt{reservedQuantity} cho đến bước chốt xuất kho \texttt{SHIPPED}) và điều hướng về \texttt{payment-\allowbreak result.html}. \\
+\hline
+Luồng ngoại lệ &
+- Chữ ký callback sai hoặc bị thay đổi \texttt{orderId}: từ chối xác nhận, đơn giữ nguyên \texttt{PENDING}, không cấp mã thẻ. \newline
+- Gọi lại callback trên đơn đã xác nhận: kiểm tra trạng thái và chặn cấp mã trùng lặp. \\
+\hline
+Hậu điều kiện & Thanh toán đạt trạng thái \texttt{COMPLETED}, đơn chuyển \texttt{CONFIRMED} và mã thẻ hiển thị ngay tại \texttt{Orders.html} cùng Key Vault. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{UC08 -- Nạp tiền và thanh toán bằng Ví Store Wallet}
+
+\begin{table}[H]
+\centering
+\caption{Đặc tả chi tiết UC08 -- Ví điện tử nội bộ Store Wallet}
+\small
+\begin{tabular}{|p{3.4cm}|p{11.2cm}|}
+\hline
+\textbf{Mục} & \textbf{Nội dung đặc tả} \\
+\hline
+Mã và tên UC & UC08 -- Nạp tiền và thanh toán 1 chạm qua Ví Store Wallet \\
+\hline
+Tác nhân & Khách hàng (\texttt{ROLE\_\allowbreak USER}) \\
+\hline
+Tiền điều kiện & Khách hàng đã đăng nhập; nếu thanh toán đơn hàng thì đơn phải ở trạng thái \texttt{PENDING} thuộc quyền sở hữu của khách và \texttt{user.balance >= order.totalDiscountedPrice}. \\
+\hline
+Dữ liệu đầu vào và ràng buộc &
+\begin{itemize}[nosep, leftmargin=0.5cm]
+    \item Nạp ví: \texttt{amount} số nguyên dương trong khoảng 10.000đ đến 50.000.000đ, kênh \texttt{VIETQR} hoặc \texttt{MOMO}.
+    \item Thanh toán ví: \texttt{orderId} hợp lệ.
+\end{itemize} \\
+\hline
+Luồng sự kiện chính &
+1. Tại \texttt{Wallet.html}, khách chọn mệnh giá nạp, xem mã QR nạp ví và xác nhận (\texttt{POST /\allowbreak api/\allowbreak wallet/\allowbreak topup}). \texttt{WalletService.topUp} cộng tiền vào \texttt{users.balance} và ghi một dòng lịch sử \texttt{TOPUP} vào bảng \texttt{wallet\_\allowbreak transaction}. \newline
+2. Khi thanh toán đơn hàng bằng ví (\texttt{POST /api/payment/pay-with-wallet?orderId=\{id\}}), phương thức \texttt{WalletService.payOrderWithWallet} kiểm tra quyền sở hữu đơn và số dư đủ, trừ tiền ví, ghi bản ghi \texttt{PURCHASE} (hỗ trợ cả đơn 0đ sau khi áp mã giảm 100\%) và gọi \texttt{completePayment} để cấp mã thẻ ngay lập tức. \\
+\hline
+Luồng ngoại lệ &
+- Số tiền nạp nằm ngoài ngưỡng hợp lệ hoặc số dư ví không đủ: trả \texttt{400 Bad Request}, giao dịch được rollback hoàn toàn. \newline
+- Gọi thanh toán cho đơn của người dùng khác: bị từ chối trả \texttt{400 Bad Request}. \\
+\hline
+Hậu điều kiện & Số dư \texttt{users.balance} cập nhật chính xác, bảng \texttt{wallet\_\allowbreak transaction} lưu vết số dư sau giao dịch (\texttt{balance\_\allowbreak after}) và mã thẻ được phát hành. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{UC09 và UC16 -- Theo dõi đơn, Key Vault, Đánh giá và Tự động hủy đơn quá hạn}
+
+\begin{table}[H]
+\centering
+\caption{Đặc tả chi tiết UC09 và UC16 -- Kho mã Key Vault và Bộ lập lịch \texttt{OrderScheduler}}
+\small
+\begin{tabular}{|p{3.4cm}|p{11.2cm}|}
+\hline
+\textbf{Mục} & \textbf{Nội dung đặc tả} \\
+\hline
+Mã và tên UC & UC09 (Xem đơn, hủy đơn, mở Key Vault \& đánh giá) và UC16 (Tự hủy đơn quá hạn 15 phút) \\
+\hline
+Tác nhân & Khách hàng (\texttt{ROLE\_\allowbreak USER}), \texttt{OrderScheduler} \\
+\hline
+Tiền điều kiện & Khách đã có đơn hàng phát sinh hoặc tồn tại đơn \texttt{PENDING} quá 15 phút kể từ \texttt{created\_\allowbreak at}. \\
+\hline
+Luồng sự kiện chính &
+1. Khách mở \texttt{Orders.html} (\texttt{GET /\allowbreak api/\allowbreak orders/\allowbreak user}) để xem tiến trình đơn, sao chép mã thẻ ở cột \texttt{delivered\_\allowbreak codes}, hoặc hủy đơn đang \texttt{PENDING} qua \texttt{PUT /api/orders/\{id\}/cancel}. \newline
+2. Tại \texttt{Profile.html}, tab \textit{Gift Card Vault} tổng hợp toàn bộ mã đã cấp theo từng thẻ kèm nút sao chép và hướng dẫn nạp; khách có thể gửi điểm sao (\texttt{POST /\allowbreak api/\allowbreak ratings/\allowbreak create}) và bình luận (\texttt{POST /\allowbreak api/\allowbreak reviews/\allowbreak create}). \newline
+3. Ở phía nền, \texttt{OrderScheduler.cancelExpiredOrders} chạy mỗi 60 giây truy vấn các đơn \texttt{PENDING} có \texttt{created\_\allowbreak at < now - 15 phút} và gọi \texttt{orderService.canceledOrder} để giải phóng \texttt{reservedQuantity} và hoàn lại \texttt{quantity}. \\
+\hline
+Luồng ngoại lệ &
+- Khách thử hủy đơn đã giao (\texttt{DELIVERED}) hoặc không phải chủ đơn: hệ thống từ chối trả \texttt{400 Bad Request}. \newline
+- Gửi đánh giá điểm sao lần thứ hai cho cùng sản phẩm: ràng buộc duy nhất trên \texttt{(user\_\allowbreak id, product\_\allowbreak id)} ngăn trùng lặp. \\
+\hline
+Hậu điều kiện & Người mua quản lý tập trung toàn bộ mã đã mua; các đơn bỏ quên không thanh toán không gây khóa tồn kho kéo dài. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{UC10--UC13 -- Quản trị sản phẩm, đơn hàng, Coupon và thống kê}
+
+\begin{table}[H]
+\centering
+\caption{Đặc tả chi tiết nhóm UC10--UC13 -- Phân hệ Quản trị viên}
+\small
+\begin{tabular}{|p{3.4cm}|p{11.2cm}|}
+\hline
+\textbf{Mục} & \textbf{Nội dung đặc tả} \\
+\hline
+Mã và tên UC & UC10--UC13 -- Thống kê doanh thu, CRUD Sản phẩm, Xử lý Đơn hàng và Quản lý Coupon \\
+\hline
+Tác nhân & Quản trị viên (\texttt{ROLE\_\allowbreak ADMIN}) \\
+\hline
+Tiền điều kiện & Đăng nhập bằng tài khoản có quyền \texttt{ROLE\_\allowbreak ADMIN} (ví dụ: \texttt{admin@giftcard.com}). \\
+\hline
+Dữ liệu đầu vào và ràng buộc &
+\begin{itemize}[nosep, leftmargin=0.5cm]
+    \item Sản phẩm: \texttt{title}, \texttt{price} ($> 0$), \texttt{discountedPrice} ($\le$ \texttt{price}), \texttt{quantity} ($\ge 0$), danh mục 3 cấp; hệ thống tự tính \texttt{discountPercent}.
+    \item Coupon: \texttt{code} duy nhất không phân biệt hoa thường, \texttt{discountType} (\texttt{PERCENT}/\texttt{FIXED}), \texttt{discountValue} ($> 0$).
+\end{itemize} \\
+\hline
+Luồng sự kiện chính &
+1. Tab \textit{Dashboard}: gọi 3 API \texttt{/api/\allowbreak admin/\allowbreak analytics/\allowbreak summary}, \texttt{/top-\allowbreak selling}, \texttt{/revenue-\allowbreak by-\allowbreak month} để hiển thị tổng doanh thu (tổng hợp trên các đơn \texttt{DELIVERED}), số đơn thành công/hủy, tổng khách hàng, biểu đồ doanh thu theo tháng và Top 5 bán chạy. \newline
+2. Tab \textit{Products}: xem danh sách sản phẩm kèm nhãn cảnh báo tồn thấp (\texttt{LOW\_\allowbreak STOCK <= 10}), thêm mới, cập nhật giá/tồn kho (giữ nguyên danh sách \texttt{skus} managed của Hibernate) hoặc xóa sản phẩm chưa phát sinh đơn hàng. \newline
+3. Tab \textit{Orders}: lọc đơn theo trạng thái và chuyển trạng thái \texttt{CONFIRMED} $\rightarrow$ \texttt{SHIPPED} (chốt trừ \texttt{physicalQuantity} và \texttt{reservedQuantity}) $\rightarrow$ \texttt{DELIVERED} hoặc \texttt{CANCELLED}. \newline
+4. Tab \textit{Coupons}: tạo mã khuyến mãi mới, bật/tắt trạng thái \texttt{active} hoặc xóa mã. \\
+\hline
+Luồng ngoại lệ &
+- Tài khoản \texttt{ROLE\_\allowbreak USER} truy cập \texttt{/api/\allowbreak admin/\allowbreak **}: Spring Security~\cite{springsecurity} chặn và trả \texttt{403 Forbidden}. \newline
+- Xóa sản phẩm đã xuất hiện trong \texttt{order\_\allowbreak item}: trả \texttt{400 Bad Request} kèm gợi ý đặt tồn kho về 0 thay vì xóa. \newline
+- Xác nhận lại đơn đã ở trạng thái \texttt{CANCELLED}: ném \texttt{OrderException} (\texttt{400 Bad Request}). \\
+\hline
+Hậu điều kiện & Dữ liệu quản trị được cập nhật nhất quán và phản ánh ngay lên trang khách hàng. \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Các yêu cầu phi chức năng}
+
+Ngoài các yêu cầu nghiệp vụ trên, hệ thống cần đáp ứng các yêu cầu phi chức năng sau~\cite{sommerville}:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Bảo mật:} Mật khẩu người dùng được băm một chiều bằng BCrypt; xác thực API dùng JWT phi trạng thái theo chuẩn RFC 7519~\cite{rfc7519} (ký HMAC-SHA với khóa tối thiểu 32 byte, mặc định HS384) truyền qua header \texttt{Authorization: Bearer <token>}; phân quyền chặt theo URL và vai trò qua Spring Security~\cite{springsecurity} (\texttt{/api/\allowbreak admin/\allowbreak **} chỉ cho phép \texttt{ROLE\_\allowbreak ADMIN}); đường dẫn callback thanh toán được xác thực bằng HMAC-SHA512.
+    \item \textbf{Tính nhất quán và kiểm soát đồng thời:} Áp dụng khóa lạc quan \texttt{@Version} của Hibernate~\cite{hibernate} trên \texttt{Product} và \texttt{Sku} cùng giao dịch \texttt{@Transactional} khi tạo đơn, trừ ví và cấp phát mã thẻ nhằm ngăn bán vượt tồn kho hoặc cấp mã trùng lặp.
+    \item \textbf{Độ tin cậy và khả năng tự phục hồi:} Tác vụ nền \texttt{OrderScheduler} định kỳ kiểm tra mỗi 60 giây để hủy đơn \texttt{PENDING} quá 15 phút và hoàn tồn kho; cơ chế khởi tạo \texttt{DataInitializer} đảm bảo môi trường demo luôn có sẵn dữ liệu hợp lệ khi khởi động.
+    \item \textbf{Hiệu năng:} API danh sách sản phẩm hỗ trợ phân trang phía server; các cột hay truy vấn như \texttt{product.category\_\allowbreak id}, \texttt{product.discounted\_\allowbreak price}, \texttt{orders.user\_\allowbreak id}, \texttt{orders.order\_\allowbreak status} và \texttt{wallet\_\allowbreak transaction.user\_\allowbreak id} đều được đánh chỉ mục (Index) trong CSDL.
+    \item \textbf{Tính tương thích và dễ triển khai:} Giao diện web hoạt động ổn định trên các trình duyệt phổ biến (Chrome, Edge, Firefox) ở cả màn hình máy tính và di động; hệ thống chạy được bằng 1 lệnh với H2 In-Memory (chế độ chấm bài), MySQL 8 qua Docker Compose hoặc triển khai đám mây trên Render và Vercel.
+\end{itemize}

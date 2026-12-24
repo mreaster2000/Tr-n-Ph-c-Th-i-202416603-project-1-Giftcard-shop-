@@ -53,6 +53,27 @@ public class Order {
     private Integer discount;
     private int totalItem;
 
+    @Column(name = "recipient_name", length = 120)
+    private String recipientName;
+
+    @Column(name = "recipient_email", length = 160)
+    private String recipientEmail;
+
+    @Column(name = "recipient_phone", length = 40)
+    private String recipientPhone;
+
+    @Column(name = "gift_note", length = 500)
+    private String giftNote;
+
+    @Column(name = "delivery_type", length = 30)
+    private String deliveryType = "INSTANT_DIGITAL";
+
+    @Column(name = "coupon_code", length = 50)
+    private String couponCode;
+
+    @Column(name = "coupon_discount")
+    private Integer couponDiscount = 0;
+
     public Order(){
 
     }
@@ -187,5 +208,61 @@ public class Order {
 
     public void setTotalItem(int totalItem) {
         this.totalItem = totalItem;
+    }
+
+    public String getRecipientName() {
+        return recipientName;
+    }
+
+    public void setRecipientName(String recipientName) {
+        this.recipientName = recipientName;
+    }
+
+    public String getRecipientEmail() {
+        return recipientEmail;
+    }
+
+    public void setRecipientEmail(String recipientEmail) {
+        this.recipientEmail = recipientEmail;
+    }
+
+    public String getRecipientPhone() {
+        return recipientPhone;
+    }
+
+    public void setRecipientPhone(String recipientPhone) {
+        this.recipientPhone = recipientPhone;
+    }
+
+    public String getGiftNote() {
+        return giftNote;
+    }
+
+    public void setGiftNote(String giftNote) {
+        this.giftNote = giftNote;
+    }
+
+    public String getDeliveryType() {
+        return deliveryType != null ? deliveryType : "INSTANT_DIGITAL";
+    }
+
+    public void setDeliveryType(String deliveryType) {
+        this.deliveryType = deliveryType;
+    }
+
+    public String getCouponCode() {
+        return couponCode;
+    }
+
+    public void setCouponCode(String couponCode) {
+        this.couponCode = couponCode;
+    }
+
+    public int getCouponDiscount() {
+        return couponDiscount != null ? couponDiscount : 0;
+    }
+
+    public void setCouponDiscount(Integer couponDiscount) {
+        this.couponDiscount = couponDiscount != null ? couponDiscount : 0;
     }
 }

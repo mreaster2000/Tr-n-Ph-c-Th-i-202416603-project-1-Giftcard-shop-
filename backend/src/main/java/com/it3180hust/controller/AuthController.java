@@ -57,10 +57,15 @@ public class AuthController {
 
     @PostMapping("/signup")
     public ResponseEntity<AuthResponse> createUserHandler(@RequestBody User user) throws UserException{
-        String email = user.getEmail();
+        if (user == null || user.getEmail() == null || user.getEmail().isBlank()
+                || user.getPassword() == null || user.getPassword().isBlank()) {
+            throw new UserException("Email and password are required.");
+        }
+        String email = user.getEmail().trim().toLowerCase();
         String password = user.getPassword();
-        String firstName = user.getFirstName();
-        String lastName = user.getLastName();
+        String firstName = user.getFirstName() != null ? user.getFirstName().trim() : "";
+        String lastName = user.getLastName() != null ? user.getLastName().trim() : "";
+        String mobile = user.getMobile() != null ? user.getMobile().trim() : null;
 
         User isEmailExist = userRepository.findByEmail(email);
 
@@ -73,9 +78,11 @@ public class AuthController {
         createdUser.setEmail(email);
         createdUser.setFirstName(firstName);
         createdUser.setLastName(lastName);
+        createdUser.setMobile(mobile);
+        createdUser.setCreatedAt(java.time.LocalDateTime.now());
 
-        // set role for user
-        createdUser.setRole(user.getRole() != null ? user.getRole() : "ROLE_USER");
+        // Security: self-signup always creates a standard customer account; never trust client role
+        createdUser.setRole("ROLE_USER");
 
         User savedUser = userRepository.save(createdUser);
         cartService.createCart(savedUser);

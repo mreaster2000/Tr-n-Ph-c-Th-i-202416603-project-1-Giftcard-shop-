@@ -1,0 +1,98 @@
+\appendix
+\setcounter{table}{0}
+\renewcommand{\thetable}{PL.\arabic{table}}
+\setcounter{lstlisting}{0}
+\renewcommand{\thelstlisting}{PL.\arabic{lstlisting}}
+\chapter*{Phụ lục}
+\addcontentsline{toc}{chapter}{Phụ lục}
+
+\section*{Phụ lục A: Danh mục đầy đủ 51 điểm cuối REST API (15 Controllers)}
+
+Bảng~\ref{tab:full-api} liệt kê đầy đủ 51 điểm cuối RESTful API hiện có trong gói \texttt{com.it3180hust.controller}.
+
+{\small
+\begin{longtable}{|>{\RaggedRight\arraybackslash}p{3.4cm}|>{\RaggedRight\arraybackslash}p{1.6cm}|>{\RaggedRight\arraybackslash}p{6.2cm}|>{\RaggedRight\arraybackslash}p{3.1cm}|}
+\caption{Danh mục 51 RESTful API theo từng Controller} \label{tab:full-api} \\
+\hline
+\textbf{Controller (SL)} & \textbf{Method} & \textbf{Đường dẫn Endpoint} & \textbf{Phân quyền} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Controller (SL)} & \textbf{Method} & \textbf{Đường dẫn Endpoint} & \textbf{Phân quyền} \\
+\hline
+\endhead
+\texttt{AuthController} (2) & POST & \texttt{/auth/\allowbreak signup}, \texttt{/auth/\allowbreak login} & Public \\
+\hline
+\texttt{UserController} (2) & GET, PUT & \texttt{/api/\allowbreak users/\allowbreak profile} & \texttt{ROLE\_\allowbreak USER} \\
+\hline
+\texttt{Product\-Controller} (4) & GET & \texttt{/api/\allowbreak products}, \texttt{/api/\allowbreak products/\allowbreak id/\allowbreak \{productId\}}, \texttt{/api/\allowbreak products/\allowbreak category/\allowbreak \{categoryName\}}, \texttt{/api/\allowbreak products/\allowbreak search} & Public \\
+\hline
+\texttt{RatingController} (2) & POST, GET & \texttt{/api/\allowbreak ratings/\allowbreak create}, \texttt{/api/\allowbreak ratings/\allowbreak product/\allowbreak \{productId\}} & \texttt{USER} / Public \\
+\hline
+\texttt{ReviewController} (2) & POST, GET & \texttt{/api/\allowbreak reviews/\allowbreak create}, \texttt{/api/\allowbreak reviews/\allowbreak product/\allowbreak \{productId\}} & \texttt{USER} / Public \\
+\hline
+\texttt{CartController} (2) & GET, PUT & \texttt{/api/\allowbreak cart}, \texttt{/api/\allowbreak cart/\allowbreak add} & \texttt{ROLE\_\allowbreak USER} \\
+\hline
+\texttt{CartItem\-Controller} (3) & GET, PUT, DEL & \texttt{/api/\allowbreak cart\_\allowbreak items/\allowbreak id/\allowbreak \{id\}}, \texttt{/update/\allowbreak \{id\}}, \texttt{/delete/\allowbreak \{id\}} & \texttt{ROLE\_\allowbreak USER} \\
+\hline
+\texttt{Wishlist\-Controller} (3) & GET, POST, DEL & \texttt{/api/\allowbreak wishlist}, \texttt{/api/\allowbreak wishlist/\allowbreak \{productId\}} (POST, DEL) & \texttt{ROLE\_\allowbreak USER} \\
+\hline
+\texttt{WalletController} (2) & GET, POST & \texttt{/api/\allowbreak wallet}, \texttt{/api/\allowbreak wallet/\allowbreak topup} & \texttt{ROLE\_\allowbreak USER} \\
+\hline
+\texttt{OrderController} (4) & POST, GET, PUT & \texttt{/api/\allowbreak orders}, \texttt{/user}, \texttt{/\{orderId\}}, \texttt{/\{orderId\}/\allowbreak cancel} & \texttt{ROLE\_\allowbreak USER} \\
+\hline
+\texttt{Payment\-Controller} (5) & GET, POST & \texttt{/api/\allowbreak payment/\allowbreak create-\allowbreak payment-\allowbreak url}, \texttt{/qr-\allowbreak session}, \texttt{/pay-\allowbreak with-\allowbreak wallet}, \texttt{/vnpay-\allowbreak callback}, \texttt{/mock-\allowbreak callback} & \texttt{USER} / Chữ ký HMAC \\
+\hline
+\texttt{CouponController} (6) & GET, POST, PUT, DEL & \texttt{/api/\allowbreak coupons/\allowbreak active}, \texttt{/validate}; \texttt{/api/\allowbreak admin/\allowbreak coupons} (GET, POST), \texttt{/\{id\}/\allowbreak toggle}, \texttt{/\{id\}} (DEL) & Public / \texttt{ROLE\_\allowbreak ADMIN} \\
+\hline
+\texttt{AdminProduct\-Controller} (5) & GET, POST, PUT, DEL & \texttt{/api/\allowbreak admin/\allowbreak products/\allowbreak all}, \texttt{/api/\allowbreak admin/\allowbreak products}, \texttt{/creates}, \texttt{/\{productId\}/\allowbreak update}, \texttt{/\{productId\}/\allowbreak delete} & \texttt{ROLE\_\allowbreak ADMIN} \\
+\hline
+\texttt{AdminOrder\-Controller} (6) & GET, PUT, DEL & \texttt{/api/\allowbreak admin/\allowbreak orders}, \texttt{/\{orderId\}/\allowbreak confirmed}, \texttt{/ship}, \texttt{/deliver}, \texttt{/cancel}, \texttt{/delete} & \texttt{ROLE\_\allowbreak ADMIN} \\
+\hline
+\texttt{AdminAnalytics\-Controller} (3) & GET & \texttt{/api/\allowbreak admin/\allowbreak analytics/\allowbreak summary}, \texttt{/top-\allowbreak selling}, \texttt{/revenue-\allowbreak by-\allowbreak month} & \texttt{ROLE\_\allowbreak ADMIN} \\
+\hline
+\end{longtable}
+}
+
+\section*{Phụ lục B: Cấu hình Docker Compose và Dữ liệu khởi tạo mẫu}
+
+Tệp \texttt{docker-\allowbreak compose.yml} tại thư mục gốc dự án cho phép khởi chạy đồng thời cơ sở dữ liệu MySQL 8.4 và ứng dụng Spring Boot:
+
+\begin{lstlisting}[language=bash, caption={Nội dung tệp docker-compose.yml của dự án}]
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: giftcard_shop
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-giftcard-root}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_PASSWORD:-giftcard-root}"]
+      interval: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DATABASE_URL: jdbc:mysql://mysql:3306/giftcard_shop?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC&characterEncoding=UTF-8
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-giftcard-root}
+      FRONTEND_DIR: /app/frontend
+    volumes:
+      - ./frontend:/app/frontend:ro
+    ports:
+      - "5432:5432"
+\end{lstlisting}
+
+Khi khởi chạy, lớp \texttt{DataInitializer} tự động nạp bộ dữ liệu mẫu gồm:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{36 sản phẩm số} chia thành 3 nhóm lớn: 15 gói thẻ/nạp game (Steam Wallet, PUBG Mobile, Valorant, Genshin Impact, Minecraft, Roblox, PlayStation, Xbox, Nintendo, Free Fire, Mobile Legends), 12 thẻ dịch vụ số (Netflix, Spotify, Disney+, Amazon, Google Play, Apple, Discord Nitro, Telegram Premium, Twitch, Microsoft 365, Adobe Creative Cloud, NordVPN) và 9 e-voucher Việt Nam (Starbucks, KFC, Highlands Coffee, Grab, Agoda, Traveloka, CGV, Lotte Cinema, Karaoke).
+    \item \textbf{3 biến thể SKU mặc định mỗi sản phẩm} (200.000 VND, 500.000 VND, 1.000.000 VND), 3 mã khuyến mãi (\texttt{WELCOME10}, \texttt{GAMER50K}, \texttt{FLASH15}), 4 tài khoản mẫu và 16 đánh giá/nhận xét mẫu trên 8 sản phẩm nổi bật.
+\end{itemize}

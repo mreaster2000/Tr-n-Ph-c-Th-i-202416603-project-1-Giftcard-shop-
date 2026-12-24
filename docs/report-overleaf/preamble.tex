@@ -1,0 +1,118 @@
+% ==============================================================================
+% Cau hinh goi thu vien LaTeX chuan bao cao Project I - DH Bach khoa Ha Noi
+% Tuong thich pdfLaTeX tren Overleaf va TeX Live
+% ==============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{mathptmx} % Phong chu Times chuan bao cao ky thuat HUST
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=3.0cm, right=2.0cm]{geometry}
+
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{amsmath, amssymb}
+\usepackage[table]{xcolor}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{setspace}
+\usepackage[htt]{hyphenat}
+\usepackage{xurl}
+\usepackage{ragged2e}
+\usepackage[hidelinks]{hyperref}
+
+\onehalfspacing
+\setlength{\parindent}{1.0cm}
+\setlength{\parskip}{4pt}
+\setlength{\tabcolsep}{4.5pt}
+\urlstyle{tt}
+
+% Mau trung tinh cho bang va khoi ma nguon (khong dung mau sac loe loet)
+\definecolor{tblheader}{RGB}{240, 240, 240}
+\definecolor{codebg}{RGB}{248, 248, 246}
+\definecolor{codeframe}{RGB}{210, 210, 210}
+\definecolor{codecomment}{RGB}{90, 110, 90}
+\definecolor{codekw}{RGB}{30, 50, 120}
+\definecolor{codestr}{RGB}{130, 40, 40}
+
+% Dinh dang tieu de Chuong / Muc mau den chuan bao cao HUST
+\titleformat{\chapter}[display]
+  {\normalfont\LARGE\bfseries\color{black}}
+  {\chaptertitlename\ \thechapter}{8pt}{\Huge\bfseries\color{black}}
+\titlespacing*{\chapter}{0pt}{-12pt}{18pt}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{black}}{\thesection}{0.8em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{black}}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\color{black}}{\thesubsubsection}{0.8em}{}
+
+% Header / Footer don gian chuan bao cao sinh vien SoICT
+\setlength{\headheight}{15pt}
+\fancypagestyle{frontmatter}{
+  \fancyhf{}
+  \fancyfoot[C]{\small \thepage}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+
+\fancypagestyle{mainbody}{
+  \fancyhf{}
+  \fancyhead[L]{\small Trần Phúc Thái -- 202416603}
+  \fancyhead[R]{\small Báo cáo Project I}
+  \fancyfoot[C]{\small Trang \thepage}
+  \renewcommand{\headrulewidth}{0.4pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[C]{\small Trang \thepage}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+\pagestyle{mainbody}
+
+% Dong bo ten tieng Viet cho danh muc hinh, bang va doan ma
+\addto\captionsvietnamese{%
+  \renewcommand{\listfigurename}{Danh mục hình vẽ}%
+  \renewcommand{\listtablename}{Danh mục bảng biểu}%
+  \renewcommand{\lstlistingname}{Đoạn mã}%
+}
+\renewcommand{\lstlistingname}{Đoạn mã}
+
+% Dinh dang khoi ma nguon (chi dung ky tu ASCII trong than code)
+\lstset{
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecomment}\itshape,
+  stringstyle=\color{codestr},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  stepnumber=1,
+  numbersep=6pt,
+  breaklines=true,
+  breakatwhitespace=false,
+  showstringspaces=false,
+  tabsize=2,
+  captionpos=t
+}
+
+% Dinh dang chu thich hinh va bang
+\captionsetup{font=small, labelfont=bf}
+\renewcommand{\arraystretch}{1.25}
+
+% Ho tro tim anh o ca thu muc goc va thu muc figures/
+\sloppy
+\graphicspath{{./}{figures/}}

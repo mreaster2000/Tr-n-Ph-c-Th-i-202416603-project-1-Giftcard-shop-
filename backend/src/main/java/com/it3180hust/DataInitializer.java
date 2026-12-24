@@ -16,17 +16,25 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.it3180hust.model.Cart;
 import com.it3180hust.model.Category;
+import com.it3180hust.model.Coupon;
 import com.it3180hust.model.Order;
 import com.it3180hust.model.OrderItem;
 import com.it3180hust.model.Product;
+import com.it3180hust.model.Rating;
+import com.it3180hust.model.Review;
 import com.it3180hust.model.Size;
 import com.it3180hust.model.Sku;
 import com.it3180hust.model.User;
+import com.it3180hust.model.WalletTransaction;
 import com.it3180hust.repository.CartRepository;
 import com.it3180hust.repository.CategoryRepository;
+import com.it3180hust.repository.CouponRepository;
 import com.it3180hust.repository.OrderRepository;
 import com.it3180hust.repository.ProductRepository;
+import com.it3180hust.repository.RatingRepository;
+import com.it3180hust.repository.ReviewRepository;
 import com.it3180hust.repository.UserRepository;
+import com.it3180hust.repository.WalletTransactionRepository;
 
 @Component
 public class DataInitializer implements CommandLineRunner {
@@ -36,6 +44,10 @@ public class DataInitializer implements CommandLineRunner {
     private final CategoryRepository categoryRepository;
     private final OrderRepository orderRepository;
     private final CartRepository cartRepository;
+    private final CouponRepository couponRepository;
+    private final WalletTransactionRepository walletTransactionRepository;
+    private final RatingRepository ratingRepository;
+    private final ReviewRepository reviewRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DataInitializer(UserRepository userRepository,
@@ -43,12 +55,20 @@ public class DataInitializer implements CommandLineRunner {
                           CategoryRepository categoryRepository,
                           OrderRepository orderRepository,
                           CartRepository cartRepository,
+                          CouponRepository couponRepository,
+                          WalletTransactionRepository walletTransactionRepository,
+                          RatingRepository ratingRepository,
+                          ReviewRepository reviewRepository,
                           PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.orderRepository = orderRepository;
         this.cartRepository = cartRepository;
+        this.couponRepository = couponRepository;
+        this.walletTransactionRepository = walletTransactionRepository;
+        this.ratingRepository = ratingRepository;
+        this.reviewRepository = reviewRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -58,12 +78,15 @@ public class DataInitializer implements CommandLineRunner {
         // Ensure all existing users have carts
         ensureAllUsersHaveCarts();
 
-        // If products exist, ensure their SKUs are properly initialized with stock quantity & linked spu
+        // If products exist, ensure their SKUs, metadata, and real service/voucher artworks are updated
         fixOrInitSkusForExistingProducts();
 
-        // If some products exists, initialize database, else do nothing.
+        // If some products exist, still ensure extras, coupons, demo wallet, and sample reviews are seeded
         if (productRepository.count() > 0) {
             ensureCatalogExtras();
+            ensureSeedCoupons();
+            ensureDemoWalletBalance();
+            ensureSampleReviews();
             return;
         }
 
@@ -252,6 +275,9 @@ public class DataInitializer implements CommandLineRunner {
         );
 
         ensureCatalogExtras();
+        ensureSeedCoupons();
+        ensureDemoWalletBalance();
+        ensureSampleReviews();
     }
 
     private void ensureCatalogExtras() {
@@ -262,53 +288,146 @@ public class DataInitializer implements CommandLineRunner {
         Category social = createCategory("Chat & Social", digitalServices, 2);
         Category software = createCategory("Software", digitalServices, 2);
 
-        createProductIfNotExists("Netflix Gift Card", "Redeem Netflix Gift Card to add credit to your account.",
-                streaming, 2500000, 2375000, "Netflix", "product_images/testing.png", 500);
-        createProductIfNotExists("Spotify Premium Card", "Add Spotify Premium time to your account.",
-                streaming, 1500000, 1375000, "Spotify", "product_images/testing.png", 500);
-        createProductIfNotExists("Disney+ Gift Card", "Gift card for Disney+ subscription.",
-                streaming, 2500000, 2250000, "Disney+", "product_images/testing.png", 500);
+        createProductIfNotExists("Netflix Gift Card", "Redeem Netflix Gift Card instantly to top up your streaming subscription with no credit card needed.",
+                streaming, 2500000, 2290000, "Netflix", "product_images/services/netflix.webp", 500);
+        createProductIfNotExists("Spotify Premium Card", "Add ad-free Spotify Premium months to your personal account with instant code delivery.",
+                streaming, 1500000, 1350000, "Spotify", "product_images/services/spotify.webp", 500);
+        createProductIfNotExists("Disney+ Gift Card", "Digital gift card for Disney+ movies, Marvel, Pixar, and Star Wars originals.",
+                streaming, 2500000, 2190000, "Disney+", "product_images/services/disney.webp", 500);
 
-        createProductIfNotExists("Amazon Gift Card", "Use Amazon Gift Card for millions of items.",
-                shopping, 12500000, 12000000, "Amazon", "product_images/testing.png", 500);
-        createProductIfNotExists("Google Play Gift Card", "Top up Google Play balance.",
-                shopping, 2500000, 2250000, "Google", "product_images/testing.png", 500);
-        createProductIfNotExists("Apple Gift Card", "Apple Gift Card for apps, games and services.",
-                shopping, 5000000, 4750000, "Apple", "product_images/testing.png", 500);
+        createProductIfNotExists("Amazon Gift Card", "Shop millions of items worldwide with an instant Amazon digital gift card code.",
+                shopping, 12500000, 11800000, "Amazon", "product_images/services/amazon.webp", 500);
+        createProductIfNotExists("Google Play Gift Card", "Top up Google Play balance for Android games, apps, in-app items, and movies.",
+                shopping, 2500000, 2250000, "Google", "product_images/services/google-play.webp", 500);
+        createProductIfNotExists("Apple Gift Card", "All-in-one Apple Gift Card for App Store, Apple Music, iCloud+, and Apple Arcade.",
+                shopping, 5000000, 4690000, "Apple", "product_images/services/apple.webp", 500);
 
-        createProductIfNotExists("Discord Nitro", "Discord Nitro subscription.",
-                social, 2500000, 2250000, "Discord", "product_images/testing.png", 500);
-        createProductIfNotExists("Telegram Premium", "Telegram Premium subscription.",
-                social, 1250000, 1125000, "Telegram", "product_images/testing.png", 500);
-        createProductIfNotExists("Twitch Gift Card", "Twitch Gift Card for subscriptions and purchases.",
-                social, 2500000, 2250000, "Twitch", "product_images/testing.png", 500);
+        createProductIfNotExists("Discord Nitro", "Unlock HD streaming, custom emojis, server boosts, and larger uploads with Discord Nitro.",
+                social, 2500000, 2150000, "Discord", "product_images/services/discord.webp", 500);
+        createProductIfNotExists("Telegram Premium", "Upgrade to Telegram Premium for faster downloads, voice-to-text, and exclusive stickers.",
+                social, 1250000, 1090000, "Telegram", "product_images/services/telegram.webp", 500);
+        createProductIfNotExists("Twitch Gift Card", "Support your favorite streamers with Twitch subscriptions, Turbo, and Bits.",
+                social, 2500000, 2250000, "Twitch", "product_images/services/twitch.webp", 500);
 
-        createProductIfNotExists("Microsoft 365", "Microsoft 365 software subscription.",
-                software, 2500000, 2250000, "Microsoft", "product_images/testing.png", 500);
-        createProductIfNotExists("Adobe Creative Cloud", "Adobe Creative Cloud subscription.",
-                software, 7500000, 6750000, "Adobe", "product_images/testing.png", 500);
-        createProductIfNotExists("NordVPN Subscription", "NordVPN subscription.",
-                software, 3000000, 2700000, "NordVPN", "product_images/testing.png", 500);
+        createProductIfNotExists("Microsoft 365", "Official Microsoft 365 key with Word, Excel, PowerPoint, and 1TB OneDrive cloud storage.",
+                software, 2500000, 2190000, "Microsoft", "product_images/services/microsoft365.webp", 500);
+        createProductIfNotExists("Adobe Creative Cloud", "All-Apps Adobe Creative Cloud digital subscription for Photoshop, Premiere Pro, and Illustrator.",
+                software, 7500000, 6690000, "Adobe", "product_images/services/adobe.webp", 500);
+        createProductIfNotExists("NordVPN Subscription", "High-speed encrypted VPN subscription protecting up to 10 devices worldwide.",
+                software, 3000000, 2590000, "NordVPN", "product_images/services/nordvpn.webp", 500);
 
         Category vouchers = createCategory("Vouchers", digitalServices, 2);
-        createProductIfNotExists("Starbucks Voucher", "Starbucks Vietnam gift voucher.",
-                vouchers, 500000, 450000, "Starbucks", "product_images/voucher/starbucks.svg", 500);
-        createProductIfNotExists("KFC Voucher", "KFC gift voucher.",
-                vouchers, 300000, 270000, "KFC", "product_images/voucher/kfc.svg", 500);
-        createProductIfNotExists("Highlands Coffee Voucher", "Highlands Coffee gift voucher.",
-                vouchers, 200000, 180000, "Highlands", "product_images/voucher/highlands.svg", 500);
-        createProductIfNotExists("Grab Voucher", "Grab ride and food gift voucher.",
+        createProductIfNotExists("Starbucks Voucher", "Starbucks Vietnam digital e-voucher valid at participating stores nationwide.",
+                vouchers, 500000, 450000, "Starbucks", "product_images/voucher/starbucks.webp", 500);
+        createProductIfNotExists("KFC Voucher", "KFC Vietnam meal e-voucher for crispy chicken combos, dine-in or takeaway.",
+                vouchers, 300000, 265000, "KFC", "product_images/voucher/kfc.webp", 500);
+        createProductIfNotExists("Highlands Coffee Voucher", "Highlands Coffee e-voucher for Vietnamese phin coffee, Freeze, and teas.",
+                vouchers, 200000, 179000, "Highlands", "product_images/voucher/highlands.svg", 500);
+        createProductIfNotExists("Grab Voucher", "Grab Vietnam e-voucher usable for GrabCar, GrabBike, and GrabFood orders.",
                 vouchers, 500000, 450000, "Grab", "product_images/voucher/grab.svg", 500);
-        createProductIfNotExists("Agoda Voucher", "Agoda hotel booking gift voucher.",
-                vouchers, 2000000, 1800000, "Agoda", "product_images/voucher/agoda.svg", 500);
-        createProductIfNotExists("Traveloka Voucher", "Traveloka travel gift voucher.",
-                vouchers, 1000000, 900000, "Traveloka", "product_images/voucher/traveloka.svg", 500);
-        createProductIfNotExists("CGV Cinema Voucher", "CGV cinema gift voucher.",
-                vouchers, 400000, 360000, "CGV", "product_images/voucher/cgv.svg", 500);
-        createProductIfNotExists("Lotte Cinema Voucher", "Lotte Cinema gift voucher.",
-                vouchers, 400000, 360000, "Lotte", "product_images/voucher/lotte.svg", 500);
-        createProductIfNotExists("Karaoke Voucher", "Karaoke entertainment gift voucher.",
-                vouchers, 600000, 540000, "Karaoke", "product_images/voucher/karaoke.svg", 500);
+        createProductIfNotExists("Agoda Voucher", "Agoda hotel & resort booking discount e-voucher with instant code delivery.",
+                vouchers, 2000000, 1790000, "Agoda", "product_images/voucher/agoda.svg", 500);
+        createProductIfNotExists("Traveloka Voucher", "Traveloka flight, hotel, and Xperience booking e-voucher.",
+                vouchers, 1000000, 890000, "Traveloka", "product_images/voucher/traveloka.svg", 500);
+        createProductIfNotExists("CGV Cinema Voucher", "CGV Vietnam 2D movie ticket & popcorn combo e-voucher.",
+                vouchers, 400000, 350000, "CGV", "product_images/voucher/cgv.svg", 500);
+        createProductIfNotExists("Lotte Cinema Voucher", "Lotte Cinema Vietnam movie ticket & combo e-voucher.",
+                vouchers, 400000, 355000, "Lotte", "product_images/voucher/lotte.svg", 500);
+        createProductIfNotExists("Karaoke Voucher", "VIP karaoke room & beverage e-voucher for weekend group sessions.",
+                vouchers, 600000, 520000, "Karaoke", "product_images/voucher/karaoke.svg", 500);
+    }
+
+    private void ensureSeedCoupons() {
+        createCouponIfNotExists("WELCOME10", "10% off your first digital gift card order (up to 200,000 VND)",
+                "PERCENT", 10, 100000, 200000, null);
+        createCouponIfNotExists("GAMER50K", "Instant 50,000 VND off orders from 300,000 VND",
+                "FIXED", 50000, 300000, null, null);
+        createCouponIfNotExists("FLASH15", "Flash Sale — 15% off orders from 500,000 VND (up to 300,000 VND)",
+                "PERCENT", 15, 500000, 300000, 200);
+    }
+
+    private void createCouponIfNotExists(String code, String description, String type,
+                                         int value, int minOrder, Integer maxDiscount, Integer usageLimit) {
+        if (couponRepository.existsByCodeIgnoreCase(code)) {
+            return;
+        }
+        Coupon c = new Coupon();
+        c.setCode(code);
+        c.setDescription(description);
+        c.setDiscountType(type);
+        c.setDiscountValue(value);
+        c.setMinOrderAmount(minOrder);
+        c.setMaxDiscount(maxDiscount);
+        c.setUsageLimit(usageLimit);
+        c.setActive(true);
+        c.setExpiresAt(LocalDateTime.now().plusMonths(6));
+        c.setCreatedAt(LocalDateTime.now());
+        couponRepository.save(c);
+    }
+
+    private void ensureDemoWalletBalance() {
+        User demoUser = userRepository.findByEmail("user@giftcard.com");
+        if (demoUser == null || walletTransactionRepository.existsByUserId(demoUser.getId())) {
+            return;
+        }
+        if (demoUser.getBalance() == 0L) {
+            demoUser.setBalance(1_500_000L);
+            userRepository.save(demoUser);
+
+            WalletTransaction welcome = new WalletTransaction();
+            welcome.setUser(demoUser);
+            welcome.setType("TOPUP");
+            welcome.setAmount(1_500_000L);
+            welcome.setBalanceAfter(1_500_000L);
+            welcome.setReference("WELCOME-BONUS-DEMO");
+            welcome.setDescription("Initial demo wallet balance for testing 1-click checkout");
+            welcome.setCreatedAt(LocalDateTime.now().minusHours(2));
+            walletTransactionRepository.save(welcome);
+        }
+    }
+
+    private void ensureSampleReviews() {
+        if (ratingRepository.count() > 0) {
+            return;
+        }
+        User reviewer1 = createUserIfNotExists("minh.gamer@giftcard.com", "Minh", "Nguyen", "demo1234", "ROLE_USER", "0901112233");
+        User reviewer2 = createUserIfNotExists("linh.tran@giftcard.com", "Linh", "Tran", "demo1234", "ROLE_USER", "0904445566");
+
+        Map<String, String[]> samples = Map.ofEntries(
+                Map.entry("Steam Wallet 200.000 VND Gift Card", new String[]{"5.0", "Code arrived right after QR confirmation and redeemed on my Steam Vietnam account in 10 seconds!", "4.9", "Best price I found, super smooth digital delivery."}),
+                Map.entry("Valorant 420 VP", new String[]{"5.0", "Instant VP code delivery, got the new bundle right away.", "4.8", "Fast checkout and zero hassle."}),
+                Map.entry("PUBG Mobile 60 UC", new String[]{"4.9", "Smooth and reliable top-up code, worked immediately.", "5.0", "Bought twice already, always instant."}),
+                Map.entry("Genshin Impact 300 Genesis Crystals", new String[]{"5.0", "Super quick digital code for my Welkin & pulls!", "4.7", "Great discount compared to in-app store."}),
+                Map.entry("Roblox Gift Card 200 Robux", new String[]{"5.0", "Gifted this to my little brother — code worked on the first try.", "4.9", "Clean QR checkout and instant delivery."}),
+                Map.entry("PlayStation Store 625.000 VND Gift Card", new String[]{"5.0", "Redeemed on PSN Vietnam with zero region issues.", "4.8", "Cheaper than buying direct with card."}),
+                Map.entry("Netflix Gift Card", new String[]{"5.0", "Applied straight to my Netflix account, no bank card needed.", "4.9", "Instant delivery and great support."}),
+                Map.entry("Spotify Premium Card", new String[]{"4.9", "Easy to redeem, saved 10% with WELCOME10 promo code.", "5.0", "Fast and legit!"})
+        );
+
+        for (Product product : productRepository.findAll()) {
+            String[] pair = samples.get(product.getTitle());
+            if (pair == null) continue;
+            addSeedFeedback(product, reviewer1, Double.parseDouble(pair[0]), pair[1]);
+            addSeedFeedback(product, reviewer2, Double.parseDouble(pair[2]), pair[3]);
+            product.setNumRatings(2);
+            productRepository.save(product);
+        }
+    }
+
+    private void addSeedFeedback(Product product, User user, double score, String comment) {
+        Rating r = new Rating();
+        r.setProduct(product);
+        r.setUser(user);
+        r.setRating(score);
+        r.setCreatedAt(LocalDateTime.now().minusDays(2));
+        ratingRepository.save(r);
+
+        Review rev = new Review();
+        rev.setProduct(product);
+        rev.setUser(user);
+        rev.setReview(comment);
+        rev.setCreatedAt(LocalDateTime.now().minusDays(2));
+        reviewRepository.save(rev);
     }
 
     private Category createCategory(String name, Category parent, int level) {
@@ -437,6 +556,34 @@ public class DataInitializer implements CommandLineRunner {
         };
     }
 
+    private String upgradedImageFor(String brand, String currentUrl) {
+        if (brand == null) return null;
+        String key = brand.trim().toLowerCase();
+        boolean needsUpgrade = currentUrl == null || currentUrl.isBlank()
+                || currentUrl.contains("testing.png")
+                || currentUrl.contains("voucher images")
+                || currentUrl.endsWith("/starbucks.svg")
+                || currentUrl.endsWith("/kfc.svg");
+        if (!needsUpgrade) return null;
+        return switch (key) {
+            case "netflix" -> "product_images/services/netflix.webp";
+            case "spotify" -> "product_images/services/spotify.webp";
+            case "disney+" -> "product_images/services/disney.webp";
+            case "amazon" -> "product_images/services/amazon.webp";
+            case "google" -> "product_images/services/google-play.webp";
+            case "apple" -> "product_images/services/apple.webp";
+            case "discord" -> "product_images/services/discord.webp";
+            case "telegram" -> "product_images/services/telegram.webp";
+            case "twitch" -> "product_images/services/twitch.webp";
+            case "microsoft" -> "product_images/services/microsoft365.webp";
+            case "adobe" -> "product_images/services/adobe.webp";
+            case "nordvpn" -> "product_images/services/nordvpn.webp";
+            case "starbucks" -> "product_images/voucher/starbucks.webp";
+            case "kfc" -> "product_images/voucher/kfc.webp";
+            default -> null;
+        };
+    }
+
     private Set<Size> buildSizes(int totalQuantity) {
         Set<Size> tiers = new HashSet<>();
 
@@ -482,6 +629,11 @@ public class DataInitializer implements CommandLineRunner {
             }
             if (product.getRegion() == null || product.getRegion().isBlank()) {
                 product.setRegion(defaultRegionFor(product.getBrand(), product.getCategory()));
+                changed = true;
+            }
+            String upgradedImage = upgradedImageFor(product.getBrand(), product.getImageUrl());
+            if (upgradedImage != null && !upgradedImage.equals(product.getImageUrl())) {
+                product.setImageUrl(upgradedImage);
                 changed = true;
             }
             if (product.getPhysicalQuantity() == 0 && product.getReservedQuantity() == 0) {

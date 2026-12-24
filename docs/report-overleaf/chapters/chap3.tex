@@ -1,0 +1,93 @@
+\chapter{Phân tích yêu cầu}
+
+\section{Xác định các lớp phân tích theo mô hình Boundary -- Control -- Entity (BCE)}
+
+Để chuyển đổi từ đặc tả Use Case ở Chương 2 sang kiến trúc phần mềm hướng đối tượng, em phân tích các thành phần tham gia từng nhóm nghiệp vụ theo ba vai trò: lớp Biên (\textit{Boundary} -- các trang giao diện HTML/JS tiếp nhận thao tác người dùng), lớp Điều khiển (\textit{Control} -- các REST Controller, bộ lọc bảo mật và Service điều phối nghiệp vụ) và lớp Thực thể (\textit{Entity} -- các lớp dữ liệu ánh xạ với cơ sở dữ liệu). Bảng~\ref{tab:bce} tổng hợp ánh xạ BCE cho toàn bộ hệ thống.
+
+{\small
+\begin{longtable}{|p{2.9cm}|p{3.2cm}|p{4.7cm}|p{3.8cm}|}
+\caption{Phân tích lớp Boundary -- Control -- Entity (BCE) theo nhóm Use Case} \label{tab:bce} \\
+\hline
+\textbf{Nhóm chức năng} & \textbf{Lớp Biên (Boundary)} & \textbf{Lớp Điều khiển (Control)} & \textbf{Lớp Thực thể (Entity)} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Nhóm chức năng} & \textbf{Lớp Biên (Boundary)} & \textbf{Lớp Điều khiển (Control)} & \textbf{Lớp Thực thể (Entity)} \\
+\hline
+\endhead
+Xác thực \& Hồ sơ (UC03, UC04) & \texttt{Auth.html}, \texttt{Profile.html}, \texttt{api.js} & \texttt{AuthController}, \texttt{UserController}, \texttt{JwtValidator}, \texttt{JwtProvider}, \texttt{UserService} & \texttt{User}, \texttt{Cart}, \texttt{Address} \\
+\hline
+Danh mục \& Đánh giá (UC01, UC02) & \texttt{site.html}, \texttt{Catalog.html}, \texttt{products.html}, \texttt{site.js}, \texttt{products.js} & \texttt{Product\-Controller}, \texttt{RatingController}, \texttt{ReviewController}, \texttt{ProductService} & \texttt{Category}, \texttt{Product}, \texttt{Size}, \texttt{Sku}, \texttt{Rating}, \texttt{Review} \\
+\hline
+Giỏ hàng \& Yêu thích (UC05) & \texttt{Cart.html}, \texttt{Profile.html}, \texttt{api.js} & \texttt{CartController}, \texttt{CartItem\-Controller}, \texttt{Wishlist\-Controller}, \texttt{CartService}, \texttt{WishlistService} & \texttt{Cart}, \texttt{CartItem}, \texttt{Product}, \texttt{Sku}, \texttt{WishlistItem} \\
+\hline
+Đặt hàng, Coupon \& Thanh toán QR (UC06, UC07, UC14--16) & \texttt{Checkout.html}, \texttt{Payment.html}, \texttt{payment-\allowbreak result.html}, \texttt{Orders.html}, \texttt{qr.js} & \texttt{OrderController}, \texttt{CouponController}, \texttt{Payment\-Controller}, \texttt{OrderService}, \texttt{PaymentService}, \texttt{GiftCardCode\-Generator}, \texttt{OrderScheduler} & \texttt{Order}, \texttt{OrderItem}, \texttt{PaymentDetails}, \texttt{Coupon}, \texttt{Product}, \texttt{Sku} \\
+\hline
+Ví Store Wallet (UC08) & \texttt{Wallet.html}, \texttt{Checkout.html} & \texttt{WalletController}, \texttt{Payment\-Controller}, \texttt{WalletService}, \texttt{OrderService} & \texttt{User}, \texttt{WalletTransaction}, \texttt{Order} \\
+\hline
+Quản trị OMS \& Thống kê (UC10--UC13) & \texttt{Admin.html}, \texttt{Admin.css} & \texttt{AdminAnalytics\-Controller}, \texttt{AdminProduct\-Controller}, \texttt{AdminOrder\-Controller}, \texttt{CouponController}, \texttt{AdminAnalyticsService} & \texttt{Product}, \texttt{Sku}, \texttt{Order}, \texttt{OrderItem}, \texttt{Coupon}, \texttt{User} \\
+\hline
+\end{longtable}
+}
+
+\section{Biểu đồ hoạt động và biểu đồ tuần tự}
+
+\subsection{Biểu đồ hoạt động quy trình mua thẻ và cấp mã tự động}
+
+Hình~\ref{fig:activity} mô tả luồng xử lý nghiệp vụ xuyên suốt của quá trình đặt mua sản phẩm số qua 3 làn xử lý (Swimlanes): phía Khách hàng (Frontend), tầng xử lý đơn hàng và tồn kho (Backend), và thành phần Thanh toán QR / Ví / Bộ lập lịch.
+
+Luồng xử lý làm rõ hai điểm kiểm soát quan trọng: ngay tại bước tạo đơn, hệ thống kiểm tra tồn kho kết hợp khóa lạc quan \texttt{@Version} (trả mã \texttt{409 Conflict} nếu có tranh chấp); sau khi tạo đơn ở trạng thái \texttt{PENDING}, người dùng có thể chọn thanh toán ngay bằng Ví Store Wallet hoặc quét mã VietQR/MoMo trong thời hạn 15 phút trước khi \texttt{OrderScheduler} tự động hủy đơn và hoàn kho.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{fig_activity_purchase.png}
+    \caption{Biểu đồ hoạt động quy trình đặt hàng Digital và cấp phát mã thẻ tự động}
+    \label{fig:activity}
+\end{figure}
+
+\subsection{Biểu đồ tuần tự chức năng Đăng ký, Đăng nhập và Phân quyền RBAC}
+
+Hình~\ref{fig:seq-login} trình bày chi tiết các thông điệp trao đổi giữa trình duyệt, bộ lọc bảo mật \texttt{JwtValidator}, \texttt{AuthController}, \texttt{JwtProvider}/\texttt{BCryptPasswordEncoder} và tầng Repository.
+
+Trong khối rẽ nhánh \texttt{alt} của luồng đăng ký, nếu email đã tồn tại trong cơ sở dữ liệu thì hệ thống dừng lại và trả mã \texttt{400 Bad Request}; nếu hợp lệ, hệ thống luôn gán cố định \texttt{ROLE\_\allowbreak USER} kể cả khi gói tin JSON cố tình đính kèm \texttt{"role":"ROLE\_\allowbreak ADMIN"}. Khối \texttt{alt} phía dưới thể hiện rõ cách bộ lọc \texttt{JwtValidator} và \texttt{SecurityFilterChain} tách biệt hai mã lỗi bảo mật: \texttt{401 Unauthorized} khi thiếu hoặc sai chữ ký JWT, và \texttt{403 Forbidden} khi tài khoản thường gọi API quản trị.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{fig_seq_login.png}
+    \caption{Biểu đồ tuần tự chức năng đăng ký an toàn, đăng nhập JWT và kiểm soát phân quyền RBAC}
+    \label{fig:seq-login}
+\end{figure}
+
+\subsection{Biểu đồ tuần tự chức năng Đặt hàng Digital, Thanh toán QR và Cấp mã}
+
+Hình~\ref{fig:seq-qr} mô tả kịch bản đặt mua thẻ áp mã giảm giá \texttt{WELCOME10}, khởi tạo phiên VietQR chuẩn EMVCo và xử lý đồng thời hai trường hợp: xác nhận thanh toán thành công trong hạn 15 phút hoặc hết hạn bị \texttt{OrderScheduler} thu hồi.
+
+Cần lưu ý rằng tại bước trả về \texttt{201 Created}, đơn hàng mới ở trạng thái \texttt{PENDING} và trường \texttt{delivered\_\allowbreak codes} hoàn toàn trống để đảm bảo người mua chưa thể xem mã khi chưa hoàn tất thanh toán. Chỉ sau khi \texttt{PaymentService.isValidMockSignature} xác nhận đúng chữ ký HMAC-SHA512, phương thức \texttt{completePayment} mới đánh dấu trạng thái thanh toán \texttt{COMPLETED}, sinh chuỗi mã thẻ vào \texttt{delivered\_\allowbreak codes} và chuyển đơn sang \texttt{CONFIRMED}; phần tồn kho giữ chỗ \texttt{reservedQuantity} tiếp tục được giữ cho đến bước chốt xuất kho \texttt{SHIPPED} trong vòng đời quản trị đơn hàng.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{fig_seq_qr_checkout.png}
+    \caption{Biểu đồ tuần tự quy trình đặt hàng Digital, thanh toán VietQR và cấp phát mã thẻ}
+    \label{fig:seq-qr}
+\end{figure}
+
+\section{Phân tích lớp miền theo các phân hệ}
+
+Các lớp thực thể miền trong gói \texttt{com.it3180hust.model} (gồm 14 lớp \texttt{@Entity} và 3 lớp \texttt{@Embeddable}) được tổ chức thành 3 phân hệ logic liên kết chặt chẽ với nhau:
+
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Phân hệ Người dùng và Ví:} Lớp \texttt{User} là thực thể trung tâm lưu thông tin định danh, vai trò và số dư ví (\texttt{balance}). Một \texttt{User} có thể có nhiều \texttt{Address} (1--N), nhiều bản ghi \texttt{PaymentInformation} (nhúng qua \texttt{@ElementCollection}), nhiều dòng lịch sử \texttt{WalletTransaction} (1--N) và liên kết 1--1 với một \texttt{Cart}.
+    \item \textbf{Phân hệ Danh mục, Sản phẩm (SPU--SKU) và Phản hồi:} Lớp \texttt{Category} tự tham chiếu qua \texttt{parentCategory} tạo cây danh mục 3 cấp (cấp 1: nhóm gốc, cấp 2: phân ngành, cấp 3: thương hiệu). Một \texttt{Category} chứa nhiều \texttt{Product} (SPU). Mỗi \texttt{Product} sở hữu nhiều mệnh giá con ở bảng \texttt{product\_\allowbreak sizes} (\texttt{@Embeddable Size}) và nhiều biến thể \texttt{Sku} (\texttt{product\_\allowbreak sku}), cả \texttt{Product} lẫn \texttt{Sku} đều có trường \texttt{@Version} để kiểm soát đồng thời. Người dùng tương tác với sản phẩm qua \texttt{Rating}, \texttt{Review} và \texttt{WishlistItem}.
+    \item \textbf{Phân hệ Giỏ hàng, Đơn hàng, Thanh toán và Khuyến mãi:} Lớp \texttt{Cart} chứa nhiều \texttt{CartItem} (tham chiếu tới \texttt{Product} và tùy chọn \texttt{Sku}). Khi chốt đơn, hệ thống tạo \texttt{Order} (nhúng đối tượng \texttt{@Embeddable PaymentDetails}) gồm nhiều \texttt{OrderItem} lưu giá chốt tại thời điểm mua và cột \texttt{delivered\_\allowbreak codes}. Lớp \texttt{Coupon} hoạt động độc lập để lưu quy tắc giảm giá và lượt sử dụng, được \texttt{Order} tham chiếu qua mã \texttt{couponCode} và giá trị \texttt{couponDiscount}.
+\end{itemize}
+
+\section{Sơ đồ thực thể liên kết (ERD)}
+
+Từ phân tích các lớp miền ở mục 3.3, sơ đồ Thực thể Liên kết (ERD) đầy đủ 16 bảng nghiệp vụ của hệ thống được trình bày ở Hình~\ref{fig:erd}. Toàn bộ tên bảng, tên cột, khóa chính (PK), khóa ngoại (FK) và ràng buộc duy nhất (UQ) trong sơ đồ đều khớp 1:1 với tập lệnh khởi tạo \texttt{database/\allowbreak schema.sql} và các ánh xạ JPA Hibernate.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{fig_erd.png}
+    \caption{Sơ đồ Thực thể Liên kết (ERD) đầy đủ 16 bảng nghiệp vụ của hệ thống}
+    \label{fig:erd}
+\end{figure}

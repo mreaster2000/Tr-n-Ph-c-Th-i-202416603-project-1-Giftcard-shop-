@@ -1,0 +1,31 @@
+\chapter*{Kết luận và Hướng phát triển}
+\addcontentsline{toc}{chapter}{Kết luận và Hướng phát triển}
+
+\section*{Kết quả đạt được}
+
+Trong phạm vi học phần Project I, em đã hoàn thành việc xây dựng và kiểm thử ứng dụng web cửa hàng thẻ quà tặng và e-voucher trực tuyến theo kiến trúc Client--Server RESTful. Các kết quả chính đạt được bao gồm:
+\begin{itemize}[leftmargin=1.2cm]
+    \item Hoàn thiện tầng Backend bằng Java 17 và Spring Boot 4.1.3 gồm 97 tệp mã nguồn, 15 REST Controllers (51 điểm cuối API), 16 bảng cơ sở dữ liệu đồng bộ giữa Hibernate JPA và \texttt{database/\allowbreak schema.sql}, có tài liệu hóa tự động bằng Swagger OpenAPI.
+    \item Xây dựng giao diện đa trang (13 tệp HTML) bám sát nghiệp vụ phân phối mã thẻ số: bỏ hoàn toàn phần giao nhận vật lý, tích hợp danh mục 36 sản phẩm, bộ lọc đa tiêu chí, giỏ hàng chọn mệnh giá, Wishlist, 3 mã khuyến mãi Coupon, Ví nội bộ Store Wallet, màn hình quét mã VietQR/MoMo vẽ SVG offline bằng \texttt{qr.js}, kho lưu trữ Key Vault và bảng điều khiển quản trị Admin Analytics.
+    \item Xử lý được các bài toán kỹ thuật quan trọng về bảo mật và toàn vẹn dữ liệu: ép cứng quyền \texttt{ROLE\_\allowbreak USER} khi đăng ký công khai, phân quyền RBAC chặt chẽ, kiểm soát đồng thời bằng khóa lạc quan \texttt{@Version} chống bán vượt tồn kho, tự động hủy đơn quá hạn 15 phút bằng \texttt{OrderScheduler} và chặn xóa sản phẩm đã phát sinh đơn hàng.
+    \item Kiểm chứng chất lượng phần mềm thông qua 24/24 ca kiểm thử JUnit 5 thành công, 42/42 yêu cầu Postman/Newman (57 assertions) đạt và 28/28 bước kiểm thử smoke test hoạt động ổn định.
+\end{itemize}
+
+\section*{Hạn chế và nợ kỹ thuật còn tồn tại}
+
+Bên cạnh các kết quả trên, hệ thống vẫn còn một số hạn chế cần ghi nhận khách quan:
+\begin{itemize}[leftmargin=1.2cm]
+    \item Chức năng thanh toán VietQR, MoMo QR và VNPay hiện hoạt động ở chế độ mô phỏng callback có ký bảo mật HMAC-SHA512 để phục vụ trình diễn đồ án, chưa kết nối đối soát biến động số dư thật với ngân hàng.
+    \item Mã thẻ phát hành trong \texttt{order\_\allowbreak item.delivered\_\allowbreak codes} được sinh ngẫu nhiên theo mẫu định dạng của từng thương hiệu thay vì đọc từ bảng kho serial nhập sẵn theo lô từ nhà cung cấp.
+    \item Về thiết kế giá và trừ kho, hệ thống hiện áp dụng đơn giá và kiểm soát tồn kho ở mức sản phẩm gốc SPU (\texttt{Product}), còn bước trừ \texttt{physical\_\allowbreak quantity} được thực hiện ở trạng thái \texttt{SHIPPED} kế thừa từ luồng OMS 5 trạng thái; bảng \texttt{product\_\allowbreak sku} đã chuẩn bị sẵn cấu trúc để mở rộng định giá và trừ kho riêng theo từng mệnh giá SKU.
+    \item Hệ thống chưa gửi bản sao mã thẻ qua dịch vụ email SMTP thực (\texttt{JavaMailSender}), chưa tách riêng vai trò Nhân viên kho (\texttt{ROLE\_\allowbreak WAREHOUSE}), và lớp nhúng \texttt{PaymentDetails} vẫn còn giữ lại 3 trường \texttt{razorpay\_\allowbreak *} cũ từ dự án mẫu ban đầu.
+\end{itemize}
+
+\section*{Hướng phát triển}
+
+Trong các giai đoạn tiếp theo, đề tài có thể được mở rộng theo những hướng cụ thể sau:
+\begin{enumerate}[leftmargin=1.2cm]
+    \item Tích hợp webhook ngân hàng thật (như PayOS, Sepay hoặc VNPay Production) để tự động đối soát giao dịch chuyển khoản 24/7, dọn sạch các trường \texttt{razorpay\_\allowbreak *} cũ và gộp trừ \texttt{physical\_\allowbreak quantity} trực tiếp khi thanh toán số hoàn tất.
+    \item Kích hoạt tính giá và trừ tồn kho độc lập ở mức biến thể \texttt{product\_\allowbreak sku}, đồng thời xây dựng kho mã nhập trước (\textit{Voucher Code Pool}) mã hóa AES-256 kèm chức năng nhập mã theo lô CSV/Excel.
+    \item Tích hợp \texttt{JavaMailSender} hoặc hàng đợi thông báo (RabbitMQ) để tự động gửi hóa đơn kèm mã thẻ qua Email/Zalo, đồng thời bổ sung Redis cache cho các API danh mục có tần suất đọc cao.
+\end{enumerate}

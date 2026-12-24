@@ -1,7 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240">
-<rect width="400" height="240" rx="22" fill="#c2185b"/>
-<path d="M0 190h400v50H0z" fill="#000" opacity=".10"/>
-<text x="200" y="132" text-anchor="middle" dominant-baseline="middle"
- font-family="Arial, Helvetica, sans-serif" font-size="58"
- font-weight="700" letter-spacing="1.5" fill="#ffffff">KARAOKE</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+  <defs>
+    <radialGradient id="kbg" cx="50%" cy="42%" r="72%"><stop offset="0%" stop-color="#3c1361"/><stop offset="58%" stop-color="#190833"/><stop offset="100%" stop-color="#090314"/></radialGradient>
+    <linearGradient id="neonm" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff4fd8"/><stop offset="50%" stop-color="#7c5cff"/><stop offset="100%" stop-color="#00e5ff"/></linearGradient>
+    <linearGradient id="mic" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#c9d6ff"/><stop offset="100%" stop-color="#6b76a8"/></linearGradient>
+  </defs>
+  <rect width="360" height="480" fill="url(#kbg)"/>
+  <!-- Neon concentric sound rings -->
+  <circle cx="180" cy="200" r="145" fill="none" stroke="#ff4fd8" stroke-width="2.5" opacity=".28"/>
+  <circle cx="180" cy="200" r="112" fill="none" stroke="#00e5ff" stroke-width="3" opacity=".38"/>
+  <circle cx="180" cy="200" r="80" fill="#ff4fd8" opacity=".16"/>
+  <!-- Equalizer bars at bottom -->
+  <g fill="url(#neonm)" opacity=".75">
+    <rect x="34" y="388" width="14" height="58" rx="7"/><rect x="58" y="356" width="14" height="90" rx="7"/>
+    <rect x="82" y="372" width="14" height="74" rx="7"/><rect x="106" y="340" width="14" height="106" rx="7"/>
+    <rect x="240" y="344" width="14" height="102" rx="7"/><rect x="264" y="370" width="14" height="76" rx="7"/>
+    <rect x="288" y="352" width="14" height="94" rx="7"/><rect x="312" y="386" width="14" height="60" rx="7"/>
+  </g>
+  <!-- Retro VIP studio microphone -->
+  <g transform="translate(180,210)">
+    <rect x="-46" y="-114" width="92" height="134" rx="46" fill="url(#mic)"/>
+    <g stroke="#2a1d4f" stroke-width="4" opacity=".65">
+      <line x1="-38" y1="-82" x2="38" y2="-82"/><line x1="-42" y1="-62" x2="42" y2="-62"/>
+      <line x1="-42" y1="-42" x2="42" y2="-42"/><line x1="-38" y1="-22" x2="38" y2="-22"/>
+    </g>
+    <rect x="-48" y="-50" width="96" height="12" rx="6" fill="url(#neonm)"/>
+    <!-- U-mount & stand -->
+    <path d="M-64 -26 V10 A64 64 0 0 0 64 10 V-26" fill="none" stroke="url(#neonm)" stroke-width="10" stroke-linecap="round"/>
+    <rect x="-10" y="72" width="20" height="86" rx="8" fill="#c9d6ff"/>
+    <ellipse cx="0" cy="162" rx="58" ry="14" fill="url(#neonm)"/>
+  </g>
+  <!-- Glowing music notes -->
+  <g fill="#00e5ff">
+    <circle cx="72" cy="128" r="11"/><rect x="80" y="82" width="6" height="48"/><path d="M80 82 L112 72 L112 86 L80 96 Z"/>
+  </g>
+  <g fill="#ff4fd8">
+    <circle cx="274" cy="136" r="10"/><rect x="281" y="94" width="6" height="44"/><path d="M281 94 L308 86 L308 98 L281 106 Z"/>
+  </g>
 </svg>

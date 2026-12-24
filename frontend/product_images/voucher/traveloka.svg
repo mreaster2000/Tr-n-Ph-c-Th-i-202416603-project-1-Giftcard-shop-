@@ -1,7 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240">
-<rect width="400" height="240" rx="22" fill="#168bd2"/>
-<path d="M0 190h400v50H0z" fill="#000" opacity=".10"/>
-<text x="200" y="132" text-anchor="middle" dominant-baseline="middle"
- font-family="Arial, Helvetica, sans-serif" font-size="58"
- font-weight="700" letter-spacing="1.5" fill="#ffffff">traveloka</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+  <defs>
+    <linearGradient id="tbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0b3b78"/><stop offset="55%" stop-color="#0d7bd6"/><stop offset="100%" stop-color="#1ecbe1"/></linearGradient>
+    <linearGradient id="plane" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#cbe8ff"/></linearGradient>
+  </defs>
+  <rect width="360" height="480" fill="url(#tbg)"/>
+  <!-- Globe arcs -->
+  <circle cx="180" cy="390" r="195" fill="#074f9e" opacity=".45"/>
+  <circle cx="180" cy="390" r="195" fill="none" stroke="#8de8ff" stroke-width="2" stroke-dasharray="8 8" opacity=".45"/>
+  <!-- Flight trail -->
+  <path d="M24 358 Q135 280 236 168" fill="none" stroke="#ffffff" stroke-width="4" stroke-dasharray="10 10" stroke-linecap="round" opacity=".75"/>
+  <!-- Clouds -->
+  <g fill="#ffffff" opacity=".25">
+    <ellipse cx="75" cy="130" rx="54" ry="20"/><ellipse cx="105" cy="122" rx="34" ry="18"/>
+    <ellipse cx="290" cy="276" rx="58" ry="22"/><ellipse cx="262" cy="268" rx="36" ry="18"/>
+    <ellipse cx="78" cy="392" rx="64" ry="24"/>
+  </g>
+  <!-- Crisp angled airplane -->
+  <g transform="translate(185,180) rotate(-32)">
+    <path d="M-92 0 L84 -10 C96 -10 104 -5 104 0 C104 5 96 10 84 10 L-92 0 Z" fill="url(#plane)"/>
+    <path d="M12 -6 L-26 -78 L-4 -78 L46 -7 Z" fill="#ffffff"/>
+    <path d="M12 6 L-26 78 L-4 78 L46 7 Z" fill="#d7efff"/>
+    <path d="M-66 -3 L-90 -36 L-76 -36 L-48 -3 Z" fill="#ffffff"/>
+    <path d="M-66 3 L-90 36 L-76 36 L-48 3 Z" fill="#b7e2ff"/>
+    <ellipse cx="64" cy="-2" rx="14" ry="4" fill="#0b5fb8"/>
+  </g>
+  <!-- Floating boarding ticket silhouette -->
+  <rect x="74" y="328" width="212" height="92" rx="16" fill="#062854" fill-opacity=".68" stroke="#7fe4ff" stroke-width="2" stroke-opacity=".6"/>
+  <line x1="158" y1="336" x2="158" y2="412" stroke="#7fe4ff" stroke-width="2" stroke-dasharray="5 5" opacity=".6"/>
+  <rect x="94" y="352" width="46" height="12" rx="6" fill="#7fe4ff"/>
+  <rect x="94" y="374" width="34" height="8" rx="4" fill="#ffffff" opacity=".5"/>
+  <rect x="178" y="352" width="84" height="12" rx="6" fill="#ffffff"/>
+  <rect x="178" y="374" width="60" height="8" rx="4" fill="#7fe4ff" opacity=".7"/>
+  <rect x="178" y="392" width="76" height="8" rx="4" fill="#ffffff" opacity=".4"/>
 </svg>

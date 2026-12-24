@@ -25,19 +25,26 @@ Then open:
 
 | URL | What |
 |---|---|
-| http://localhost:5432/site.html | Shop |
-| http://localhost:5432/Admin.html | Admin portal |
-| http://localhost:5432/swagger-ui.html | API docs (try requests in the browser) |
+| http://localhost:5432/site.html | Homepage (Deals, Featured Cards, Digital Services, Vietnam E-Vouchers) |
+| http://localhost:5432/Catalog.html | Full Catalog with search, category/platform/region/price filters & sorting |
+| http://localhost:5432/Payment.html | VietQR & MoMo QR Payment screen (reached automatically from Digital Checkout) |
+| http://localhost:5432/Wallet.html | Store Wallet balance, QR top-up, and transaction ledger |
+| http://localhost:5432/Profile.html | Customer Profile, Gift Card Key Vault & Persistent Wishlist |
+| http://localhost:5432/Guide.html | Platform Redemption Guides & FAQ |
+| http://localhost:5432/Admin.html | Admin Portal (Analytics, Digital Orders, Products, Promo Coupons) |
+| http://localhost:5432/swagger-ui.html | Interactive Swagger / OpenAPI docs |
 | http://localhost:5432/h2-console | Demo database (JDBC `jdbc:h2:mem:giftcard`, user `sa`, no password) |
 
-Demo accounts:
+Demo accounts & promo codes:
 
-| Role | Email | Password |
-|---|---|---|
-| Customer | `user@giftcard.com` | `user123` |
-| Admin | `admin@giftcard.com` | `admin123` |
+| Role | Email | Password | Notes |
+|---|---|---|---|
+| Customer | `user@giftcard.com` | `user123` | Starts with `1,500,000₫` demo Store Wallet balance |
+| Admin | `admin@giftcard.com` | `admin123` | Full Dashboard, Orders, Products, and Coupons management |
 
-Demo data resets every time the app restarts. In demo mode, checkout with **VNPay** goes through a mock payment page and returns to `payment-result.html` with status success.
+Seeded promo codes: `WELCOME10` (-10%, max 200k), `GAMER50K` (-50k from 300k), `FLASH15` (-15% from 500k).
+
+Demo data resets every time the app restarts. Checkout uses **Instant Digital Delivery** (no shipping address or COD) and transitions to a live **VietQR / MoMo QR** screen (or 1-click **Store Wallet** checkout) that unlocks gift card redemption codes immediately upon confirmation.
 
 ---
 

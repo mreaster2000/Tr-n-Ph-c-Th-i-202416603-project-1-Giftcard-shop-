@@ -42,6 +42,9 @@ public class CartServiceImplementation implements CartService {
 
     @Override
     public String addCartItem(Long userId, AddItemRequest req) throws ProductException {
+        if (req.getQuantity() <= 0) {
+            throw new ProductException("Quantity must be greater than 0.");
+        }
         Cart cart = cartRepository.findByUserId(userId);
         if (cart == null) {
             User user = userRepository.findById(userId).orElse(null);
@@ -60,9 +63,8 @@ public class CartServiceImplementation implements CartService {
             cartItem.setCart(cart);
             cartItem.setUserId(userId);
             cartItem.setQuantity(req.getQuantity());
-
-            int price = req.getQuantity()*product.getDiscountedPrice();
-            cartItem.setPrice(price);
+            cartItem.setPrice(req.getQuantity() * product.getPrice());
+            cartItem.setDiscountedPrice(req.getQuantity() * product.getDiscountedPrice());
             cartItem.setSize(req.getSize());
 
             CartItem createdCartItem = cartItemService.createCartItem(cartItem);

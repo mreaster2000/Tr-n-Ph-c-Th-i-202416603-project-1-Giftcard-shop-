@@ -38,6 +38,9 @@ public class CartItemServiceImplementation implements CartItemService {
 
     @Override
     public CartItem updateCartItem(Long userId, Long id, CartItem cartItems) throws CartItemException, UserException {
+        if (cartItems.getQuantity() <= 0) {
+            throw new CartItemException("Cart item quantity must be at least 1.");
+        }
         CartItem item = findCartItemById(id);
         
         // check if the userID matches the userId from the item

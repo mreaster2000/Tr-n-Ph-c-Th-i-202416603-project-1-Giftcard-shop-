@@ -1,7 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240">
-<rect width="400" height="240" rx="22" fill="#00b14f"/>
-<path d="M0 190h400v50H0z" fill="#000" opacity=".10"/>
-<text x="200" y="132" text-anchor="middle" dominant-baseline="middle"
- font-family="Arial, Helvetica, sans-serif" font-size="58"
- font-weight="700" letter-spacing="1.5" fill="#ffffff">Grab</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+  <defs>
+    <radialGradient id="gbg" cx="50%" cy="45%" r="72%"><stop offset="0%" stop-color="#0ea856"/><stop offset="58%" stop-color="#054f2b"/><stop offset="100%" stop-color="#021f12"/></radialGradient>
+    <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7cffb2"/><stop offset="100%" stop-color="#00d26a"/></linearGradient>
+    <linearGradient id="box" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#22e07a"/><stop offset="100%" stop-color="#008c45"/></linearGradient>
+  </defs>
+  <rect width="360" height="480" fill="url(#gbg)"/>
+  <!-- City skyline glow -->
+  <g fill="#01381d" opacity=".7">
+    <rect x="15" y="195" width="44" height="170" rx="4"/><rect x="68" y="155" width="52" height="210" rx="4"/>
+    <rect x="130" y="130" width="58" height="235" rx="4"/><rect x="198" y="168" width="48" height="197" rx="4"/>
+    <rect x="256" y="140" width="60" height="225" rx="4"/><rect x="322" y="190" width="38" height="175" rx="4"/>
+  </g>
+  <!-- Speed lines -->
+  <g stroke="#58ff9f" stroke-width="3" stroke-linecap="round" opacity=".55">
+    <line x1="22" y1="246" x2="108" y2="246"/><line x1="40" y1="274" x2="116" y2="274"/>
+    <line x1="16" y1="302" x2="88" y2="302"/><line x1="56" y1="218" x2="112" y2="218"/>
+  </g>
+  <!-- Road -->
+  <rect x="0" y="362" width="360" height="118" fill="#042918"/>
+  <line x1="18" y1="408" x2="110" y2="408" stroke="#58ff9f" stroke-width="5" stroke-linecap="round" opacity=".45"/>
+  <line x1="150" y1="408" x2="242" y2="408" stroke="#58ff9f" stroke-width="5" stroke-linecap="round" opacity=".45"/>
+  <line x1="280" y1="408" x2="345" y2="408" stroke="#58ff9f" stroke-width="5" stroke-linecap="round" opacity=".45"/>
+  <!-- Delivery scooter -->
+  <g transform="translate(8,8)">
+    <!-- Delivery box -->
+    <rect x="82" y="216" width="76" height="68" rx="14" fill="url(#box)" stroke="#9affc6" stroke-width="2.5"/>
+    <path d="M98 248 L116 264 L144 234" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Body -->
+    <path d="M100 288 L226 288 C252 288 268 308 268 332 L106 332 C92 332 86 310 100 288 Z" fill="url(#neon)"/>
+    <!-- Front stem & headlight -->
+    <path d="M228 288 L244 226 L266 220" fill="none" stroke="#dfffea" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="268" cy="240" rx="14" ry="12" fill="#fff8b8"/>
+    <polygon points="278,234 352,208 352,272 278,248" fill="#fff6a6" opacity=".2"/>
+    <!-- Wheels -->
+    <circle cx="122" cy="340" r="30" fill="#0d1b15" stroke="#58ff9f" stroke-width="5"/>
+    <circle cx="122" cy="340" r="11" fill="#dfffea"/>
+    <circle cx="246" cy="340" r="30" fill="#0d1b15" stroke="#58ff9f" stroke-width="5"/>
+    <circle cx="246" cy="340" r="11" fill="#dfffea"/>
+  </g>
+  <!-- Location pin halo above -->
+  <path d="M180 62 C154 62 136 82 136 105 C136 136 180 174 180 174 C180 174 224 136 224 105 C224 82 206 62 180 62 Z" fill="url(#neon)"/>
+  <circle cx="180" cy="104" r="18" fill="#033a1f"/>
 </svg>

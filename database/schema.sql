@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS users (
     mobile      VARCHAR(255),
     password    VARCHAR(255),
     role        VARCHAR(255),
+    balance     BIGINT       DEFAULT 0,
     created_at  DATETIME(6),
     PRIMARY KEY (id),
     CONSTRAINT uq_users_email UNIQUE (email)
@@ -198,6 +199,13 @@ CREATE TABLE IF NOT EXISTS orders (
     total_discounted_price       INTEGER,
     discount                     INTEGER,
     total_item                   INTEGER NOT NULL,
+    recipient_name               VARCHAR(120),
+    recipient_email              VARCHAR(160),
+    recipient_phone              VARCHAR(40),
+    gift_note                    VARCHAR(500),
+    delivery_type                VARCHAR(30) DEFAULT 'INSTANT_DIGITAL',
+    coupon_code                  VARCHAR(50),
+    coupon_discount              INTEGER DEFAULT 0,
     payment_method               VARCHAR(255),
     status                       VARCHAR(255),
     payment_id                   VARCHAR(255),
@@ -275,3 +283,49 @@ CREATE TABLE IF NOT EXISTS review_seq (
 
 INSERT INTO review_seq (next_val)
 SELECT 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM review_seq);
+
+-- ----------------------------------------------------------------------------
+-- V2 Digital Storefront: Promo Coupons, Store Wallet Ledger, Persistent Wishlist
+-- ----------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS coupon (
+    id               BIGINT       NOT NULL AUTO_INCREMENT,
+    code             VARCHAR(50)  NOT NULL,
+    description      VARCHAR(255),
+    discount_type    VARCHAR(20)  NOT NULL DEFAULT 'PERCENT',
+    discount_value   INTEGER      NOT NULL,
+    min_order_amount INTEGER      NOT NULL DEFAULT 0,
+    max_discount     INTEGER,
+    usage_limit      INTEGER,
+    used_count       INTEGER      NOT NULL DEFAULT 0,
+    active           BOOLEAN      NOT NULL DEFAULT TRUE,
+    expires_at       DATETIME(6),
+    created_at       DATETIME(6),
+    PRIMARY KEY (id),
+    CONSTRAINT uq_coupon_code UNIQUE (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS wallet_transaction (
+    id            BIGINT       NOT NULL AUTO_INCREMENT,
+    user_id       BIGINT       NOT NULL,
+    tx_type       VARCHAR(20)  NOT NULL,
+    amount        BIGINT       NOT NULL,
+    balance_after BIGINT       NOT NULL,
+    reference     VARCHAR(120),
+    description   VARCHAR(255),
+    created_at    DATETIME(6),
+    PRIMARY KEY (id),
+    INDEX idx_wallet_tx_user_id (user_id),
+    CONSTRAINT fk_wallet_tx_user FOREIGN KEY (user_id) REFERENCES users (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS wishlist_item (
+    id         BIGINT NOT NULL AUTO_INCREMENT,
+    user_id    BIGINT NOT NULL,
+    product_id BIGINT NOT NULL,
+    created_at DATETIME(6),
+    PRIMARY KEY (id),
+    CONSTRAINT uq_wishlist_user_product UNIQUE (user_id, product_id),
+    CONSTRAINT fk_wishlist_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_wishlist_product FOREIGN KEY (product_id) REFERENCES product (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
