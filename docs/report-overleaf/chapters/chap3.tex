@@ -62,7 +62,7 @@ Trong khối rẽ nhánh \texttt{alt} của luồng đăng ký, nếu email đã
 
 Hình~\ref{fig:seq-qr} mô tả kịch bản đặt mua thẻ áp mã giảm giá \texttt{WELCOME10}, khởi tạo phiên VietQR chuẩn EMVCo và xử lý đồng thời hai trường hợp: xác nhận thanh toán thành công trong hạn 15 phút hoặc hết hạn bị \texttt{OrderScheduler} thu hồi.
 
-Cần lưu ý rằng tại bước trả về \texttt{201 Created}, đơn hàng mới ở trạng thái \texttt{PENDING} và trường \texttt{delivered\_\allowbreak codes} hoàn toàn trống để đảm bảo người mua chưa thể xem mã khi chưa hoàn tất thanh toán. Chỉ sau khi \texttt{PaymentService.isValidMockSignature} xác nhận đúng chữ ký HMAC-SHA512, phương thức \texttt{completePayment} mới trừ \texttt{physicalQuantity}, sinh chuỗi mã và chuyển trạng thái sang \texttt{CONFIRMED}.
+Cần lưu ý rằng tại bước trả về \texttt{201 Created}, đơn hàng mới ở trạng thái \texttt{PENDING} và trường \texttt{delivered\_\allowbreak codes} hoàn toàn trống để đảm bảo người mua chưa thể xem mã khi chưa hoàn tất thanh toán. Chỉ sau khi \texttt{PaymentService.isValidMockSignature} xác nhận đúng chữ ký HMAC-SHA512, phương thức \texttt{completePayment} mới đánh dấu trạng thái thanh toán \texttt{COMPLETED}, sinh chuỗi mã thẻ vào \texttt{delivered\_\allowbreak codes} và chuyển đơn sang \texttt{CONFIRMED}; phần tồn kho giữ chỗ \texttt{reservedQuantity} tiếp tục được giữ cho đến bước chốt xuất kho \texttt{SHIPPED} trong vòng đời quản trị đơn hàng.
 
 \begin{figure}[H]
     \centering

@@ -15,7 +15,7 @@ Hệ thống áp dụng kiến trúc phân tầng 4 lớp (Layered Architecture)
 
 \subsection{Máy trạng thái đơn hàng và Mô hình tồn kho 3 trạng thái}
 
-Vòng đời một đơn hàng trong mã nguồn thực tế (\texttt{OrderService\-Implementation.java}) gồm 5 trạng thái chính: \texttt{PENDING}, \texttt{CONFIRMED}, \texttt{SHIPPED}, \texttt{DELIVERED} và \texttt{CANCELLED} (Hình~\ref{fig:state-order}). Khi khách hàng tạo đơn, trạng thái khởi đầu là \texttt{PENDING} và mã thẻ chưa được phát hành. Ngay khi thanh toán hợp lệ qua VietQR/MoMo callback, Ví Store Wallet hoặc khi Quản trị viên xác nhận thủ công, đơn chuyển sang \texttt{CONFIRMED} và tự động sinh mã vào cột \texttt{delivered\_\allowbreak codes}. Các trạng thái \texttt{SHIPPED} và \texttt{DELIVERED} được giữ lại để tương thích với quy trình theo dõi tiến độ hoàn tất trên giao diện quản trị.
+Vòng đời một đơn hàng trong mã nguồn thực tế (\texttt{OrderService\-Implementation.java}) gồm 5 trạng thái chính: \texttt{PENDING}, \texttt{CONFIRMED}, \texttt{SHIPPED}, \texttt{DELIVERED} và \texttt{CANCELLED} (Hình~\ref{fig:state-order}). Khi khách hàng tạo đơn, trạng thái khởi đầu là \texttt{PENDING} và mã thẻ chưa được phát hành. Ngay khi thanh toán hợp lệ qua VietQR/MoMo callback, Ví Store Wallet hoặc khi Quản trị viên xác nhận thủ công, đơn chuyển sang \texttt{CONFIRMED}, trạng thái thanh toán được đánh dấu \texttt{COMPLETED} và hệ thống tự động sinh mã vào cột \texttt{delivered\_\allowbreak codes}. Hai trạng thái \texttt{SHIPPED} và \texttt{DELIVERED} được giữ lại từ kiến trúc quản trị đơn hàng (OMS) để Quản trị viên chốt xuất kho cuối cùng và ghi nhận doanh thu hoàn tất trên Dashboard.
 
 \begin{figure}[H]
     \centering
@@ -24,11 +24,39 @@ Vòng đời một đơn hàng trong mã nguồn thực tế (\texttt{OrderServi
     \label{fig:state-order}
 \end{figure}
 
-Để tránh bán vượt tồn kho trong khoảng thời gian chờ thanh toán, mỗi sản phẩm lưu đồng thời ba đại lượng tồn kho: \texttt{physical\_\allowbreak quantity} (tồn kho thực tế chưa xuất), \texttt{reserved\_\allowbreak quantity} (số lượng đang tạm giữ cho các đơn \texttt{PENDING}) và \texttt{quantity} (tồn kho khả dụng cho khách hàng khác đặt mua), luôn thỏa mãn:
+Để tránh bán vượt tồn kho trong khoảng thời gian chờ thanh toán, mỗi sản phẩm (\texttt{Product}) lưu đồng thời ba đại lượng tồn kho: \texttt{physical\_\allowbreak quantity} (tồn kho thực tế chưa xuất kho cuối cùng), \texttt{reserved\_\allowbreak quantity} (số lượng đang tạm giữ cho các đơn chưa xuất kho) và \texttt{quantity} (tồn kho khả dụng cho khách hàng khác đặt mua), luôn thỏa mãn:
 \[
 \texttt{quantity} = \texttt{physical\_\allowbreak quantity} - \texttt{reserved\_\allowbreak quantity}
 \]
-Khi tạo đơn \texttt{PENDING} với số lượng $q$, hệ thống tăng \texttt{reserved\_\allowbreak quantity} thêm $q$ và giảm \texttt{quantity} đi $q$. Khi thanh toán thành công (\texttt{CONFIRMED}), hệ thống giảm cả \texttt{physical\_\allowbreak quantity} và \texttt{reserved\_\allowbreak quantity} đi $q$. Ngược lại, nếu đơn bị hủy (do khách tự hủy, Admin hủy hoặc \texttt{OrderScheduler} thu hồi sau 15 phút), hệ thống giảm \texttt{reserved\_\allowbreak quantity} và hoàn trả lại \texttt{quantity}.
+Quy tắc biến thiên ba đại lượng theo đúng cài đặt trong \texttt{OrderService\-Implementation} (và được kiểm chứng bởi \texttt{OrderInventory\-ReservationTest}) như sau:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Tạo đơn (\texttt{PENDING}):} Tăng \texttt{reserved\_\allowbreak quantity} thêm $q$, giảm \texttt{quantity} đi $q$, giữ nguyên \texttt{physical\_\allowbreak quantity}.
+    \item \textbf{Thanh toán thành công (\texttt{CONFIRMED}):} Đặt \texttt{PaymentDetails.status = "COMPLETED"}, cấp mã thẻ vào \texttt{delivered\_\allowbreak codes}, vẫn duy trì mức \texttt{reserved\_\allowbreak quantity} cho tới khi chốt xuất kho.
+    \item \textbf{Chốt xuất kho (\texttt{SHIPPED}):} Giảm đồng thời \texttt{physical\_\allowbreak quantity} và \texttt{reserved\_\allowbreak quantity} đi $q$ (giá trị \texttt{quantity} không đổi).
+    \item \textbf{Hủy đơn trước khi xuất kho (\texttt{CANCELLED} từ \texttt{PENDING} hoặc \texttt{CONFIRMED}):} Gọi \texttt{releaseReservedQuantity} để giảm \texttt{reserved\_\allowbreak quantity} đi $q$ và hoàn trả \texttt{quantity} thêm $q$.
+\end{itemize}
+
+\subsection{Các lựa chọn thiết kế kỹ thuật (Design Trade-offs)}
+
+Trong quá trình thiết kế kiến trúc, em cân nhắc và lựa chọn ba giải pháp kỹ thuật trọng tâm phù hợp với đặc thù đồ án cửa hàng thẻ số (Bảng~\ref{tab:tradeoffs}).
+
+\begin{table}[H]
+\centering
+\caption{Phân tích lựa chọn thiết kế kỹ thuật cho các bài toán cốt lõi}
+\label{tab:tradeoffs}
+\small
+\begin{tabular}{|p{2.9cm}|p{3.6cm}|p{3.6cm}|p{4.3cm}|}
+\hline
+\textbf{Bài toán} & \textbf{Phương án lựa chọn} & \textbf{Phương án thay thế} & \textbf{Lý do chọn} \\
+\hline
+Kiểm soát đồng thời tồn kho & Khóa lạc quan \texttt{@Version} (Hibernate JPA)~\cite{hibernate} & Khóa bi quan (\texttt{SELECT FOR UPDATE}) & Tránh nghẽn khóa hàng khi lượng đọc cao; khi xung đột chiếc cuối ném ngoại lệ trả \texttt{409 Conflict} rõ ràng. \\
+\hline
+Xác thực API Client--Server & Stateless Bearer JWT (RFC 7519)~\cite{rfc7519, springsecurity} & Session/Cookie lưu trạng thái phía server & Phù hợp mô hình tách biệt Frontend/Backend (Vercel--Render), dễ kiểm thử bằng Postman/Swagger và mở rộng ngang. \\
+\hline
+Sinh mã QR thanh toán & Dựng EMVCo TLV + CRC-16 ở Backend~\cite{emvco} và vẽ SVG bằng \texttt{qr.js} & Gọi API tạo ảnh QR từ dịch vụ bên thứ ba & Chạy ổn định 100\% khi demo offline, không phụ thuộc hạn mức mạng ngoài, vẫn giữ chuẩn EMVCo quét được thực tế. \\
+\hline
+\end{tabular}
+\end{table}
 
 \section{Thiết kế cơ sở dữ liệu chi tiết (Data Dictionary)}
 
@@ -269,7 +297,16 @@ Mã nguồn Backend gồm 97 tệp Java phân bổ vào 10 package (package gố
 
 \section{Thiết kế chi tiết các lớp xử lý chính}
 
-Bảng~\ref{tab:class-design} tóm tắt trách nhiệm và các phương thức trọng tâm của những lớp điều khiển và nghiệp vụ cốt lõi trong hệ thống. (Danh mục đầy đủ 45 endpoint REST API trên toàn bộ 15 Controller được liệt kê chi tiết tại Phụ lục A.)
+Hình~\ref{fig:class-diagram} trình bày sơ đồ lớp UML (Class Diagram) mô tả mối quan hệ thực thi giao diện (\textit{Realization}), phụ thuộc (\textit{Dependency}), hợp thành (\textit{Composition}) và liên kết (\textit{Association}) giữa các lớp dịch vụ nghiệp vụ trọng tâm và các lớp thực thể miền cốt lõi của hệ thống.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{fig_class_diagram.png}
+    \caption{Sơ đồ lớp UML chi tiết các Service và Thực thể miền cốt lõi}
+    \label{fig:class-diagram}
+\end{figure}
+
+Bảng~\ref{tab:class-design} tóm tắt trách nhiệm và các phương thức trọng tâm (khớp tên trong mã nguồn) của những lớp điều khiển và nghiệp vụ chính. Danh mục đầy đủ 51 điểm cuối REST API trên toàn bộ 15 Controller được liệt kê chi tiết tại Phụ lục A.
 
 {\small
 \begin{longtable}{|p{3.9cm}|p{5.5cm}|p{5.1cm}|}
@@ -284,19 +321,19 @@ Bảng~\ref{tab:class-design} tóm tắt trách nhiệm và các phương thức
 \endhead
 \texttt{AuthController} (\texttt{controller}) & \texttt{createUserHandler}, \texttt{loginUserHandler} & Chuẩn hóa email, kiểm tra trùng, băm mật khẩu BCrypt, ép cứng \texttt{ROLE\_\allowbreak USER} khi đăng ký và sinh JWT. \\
 \hline
-\texttt{JwtValidator} \& \texttt{JwtProvider} (\texttt{config}) & \texttt{doFilterInternal}, \texttt{generateToken}, \texttt{getEmailFromToken} & Lọc mọi request có header \texttt{Authorization}, xác thực chữ ký HS384 và nạp quyền vào \texttt{SecurityContextHolder}. \\
+\texttt{JwtValidator} \& \texttt{JwtProvider} (\texttt{config}) & \texttt{doFilterInternal}, \texttt{generateToken}, \texttt{getEmailFromToken} & Lọc mọi request có header \texttt{Authorization}, xác thực chữ ký HMAC-SHA (tối thiểu 256-bit, mặc định HS384) và nạp quyền vào \texttt{SecurityContextHolder}. \\
 \hline
 \texttt{ProductService\-Implementation} (\texttt{service}) & \texttt{searchAndFilterProducts}, \texttt{createProduct}, \texttt{updateProduct}, \texttt{deleteProduct} & Lọc đa tiêu chí theo cây danh mục 3 cấp, tự tính \texttt{discountPercent}, bảo vệ \texttt{skus} khi cập nhật và chặn xóa sản phẩm đã có đơn hàng. \\
 \hline
-\texttt{OrderService\-Implementation} (\texttt{service}) & \texttt{createOrder}, \texttt{completePayment}, \texttt{canceledOrder}, \texttt{confirmedOrder} & Kiểm soát tồn kho 3 trạng thái, áp Coupon, giao dịch nguyên tử cấp mã thẻ qua \texttt{GiftCardCode\-Generator} và hoàn kho khi hủy. \\
+\texttt{OrderService\-Implementation} (\texttt{service}) & \texttt{createDigitalOrder}, \texttt{completePayment}, \texttt{shippedOrder}, \texttt{canceledOrder}, \texttt{confirmedOrder} & Kiểm soát tồn kho 3 trạng thái, áp Coupon, giao dịch nguyên tử cấp mã thẻ qua \texttt{GiftCardCode\-Generator}, chốt trừ kho thực ở \texttt{shippedOrder} và hoàn kho khi hủy. \\
 \hline
 \texttt{PaymentService\-Implementation} (\texttt{service}) & \texttt{createQrSession}, \texttt{buildEmvPayload}, \texttt{crc16Ccitt}, \texttt{isValidMockSignature}, \texttt{isValidVnpaySignature} & Sinh chuỗi EMVCo QR kèm checksum CRC-16, ký/xác thực HMAC-SHA512 bằng so sánh hằng thời gian \texttt{MessageDigest.isEqual}. \\
 \hline
-\texttt{WalletService} \& \texttt{CouponService} (\texttt{service}) & \texttt{topUp}, \texttt{debit}, \texttt{validateAndPreview}, \texttt{applyCoupon} & Quản lý nạp/trừ số dư ví (ghi sổ cái \texttt{wallet\_\allowbreak transaction}) và kiểm tra điều kiện áp dụng mã khuyến mãi. \\
+\texttt{WalletService} \& \texttt{CouponService} (\texttt{service}) & \texttt{getWalletSummary}, \texttt{topUp}, \texttt{payOrderWithWallet}, \texttt{previewCoupon}, \texttt{consumeCoupon}, \texttt{calculateDiscount} & Quản lý nạp/trừ số dư ví (ghi sổ cái \texttt{wallet\_\allowbreak transaction}) và kiểm tra, áp dụng điều kiện mã khuyến mãi. \\
 \hline
 \texttt{OrderScheduler} (\texttt{scheduler}) & \texttt{cancelExpiredOrders} & Tác vụ \texttt{@Scheduled(fixedRate = 60000)} (tắt ở profile \texttt{test}) tự hủy đơn \texttt{PENDING} quá 15 phút. \\
 \hline
-\texttt{GlobalException\-Handler} (\texttt{exception}) & \texttt{handleOptimisticLock}, \texttt{handleUserException}, \texttt{handleOrderException} & Chuẩn hóa phản hồi lỗi JSON cho các mã \texttt{400}, \texttt{401}, \texttt{403} và \texttt{409 Conflict}. \\
+\texttt{GlobalException\-Handler} (\texttt{exception}) & \texttt{handleOptimistic\-LockingFailure}, \texttt{userExceptionHandler}, \texttt{orderExceptionHandler}, \texttt{accessDenied\-ExceptionHandler} & Chuẩn hóa phản hồi lỗi JSON cho các mã \texttt{400}, \texttt{403} và \texttt{409 Conflict}. \\
 \hline
 \end{longtable}
 }

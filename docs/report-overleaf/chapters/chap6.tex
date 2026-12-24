@@ -2,7 +2,7 @@
 
 \section{Kiểm thử chức năng hộp đen}
 
-Để kiểm chứng các chức năng chính và các điều kiện biên trước khi hoàn thiện đồ án, em xây dựng bộ 18 kịch bản kiểm thử hộp đen trải rộng trên cả giao diện web và REST API (Bảng~\ref{tab:blackbox-tests}). Đối với các ca kiểm thử dữ liệu không hợp lệ hoặc truy cập trái phép (test âm), kết quả được đánh giá là \textbf{Đạt} khi hệ thống chặn đúng yêu cầu và trả về đúng mã trạng thái HTTP cùng thông báo lỗi mong đợi.
+Để kiểm chứng các chức năng chính và các điều kiện biên trước khi hoàn thiện đồ án theo phương pháp kiểm thử hộp đen~\cite{sommerville}, em xây dựng bộ 18 kịch bản kiểm thử trải rộng trên cả giao diện web và REST API (Bảng~\ref{tab:blackbox-tests}). Đối với các ca kiểm thử dữ liệu không hợp lệ hoặc truy cập trái phép (test âm), kết quả được đánh giá là \textbf{Đạt} khi hệ thống chặn đúng yêu cầu và trả về đúng mã trạng thái HTTP cùng thông báo lỗi mong đợi.
 
 {\small
 \begin{longtable}{|p{1.0cm}|p{2.9cm}|p{4.4cm}|p{4.6cm}|p{1.2cm}|}
@@ -39,7 +39,7 @@ TC11 & Sinh phiên VietQR/MoMo & Mở \texttt{Payment.html} cho đơn \texttt{PE
 \hline
 TC12 & Callback sai chữ ký & Gửi \texttt{GET /\allowbreak api/\allowbreak payment/\allowbreak mock-\allowbreak callback} với \texttt{signature} giả mạo & Từ chối xác nhận, đơn vẫn ở \texttt{PENDING}, không sinh mã thẻ. & Đạt \\
 \hline
-TC13 & Callback đúng chữ ký & Gửi \texttt{mock-\allowbreak callback} đúng chữ ký HMAC-SHA512 & Chuyển đơn sang \texttt{CONFIRMED}, trừ \texttt{physical\_\allowbreak quantity}, cấp mã vào \texttt{delivered\_\allowbreak codes}. & Đạt \\
+TC13 & Callback đúng chữ ký & Gửi \texttt{mock-\allowbreak callback} đúng chữ ký HMAC-SHA512 & Chuyển đơn sang \texttt{CONFIRMED}, đặt thanh toán \texttt{COMPLETED}, cấp mã vào \texttt{delivered\_\allowbreak codes}. & Đạt \\
 \hline
 TC14 & Nạp \& thanh toán Ví & Nạp +200.000đ vào ví rồi thanh toán 1 chạm qua \texttt{POST /\allowbreak api/\allowbreak payment/\allowbreak pay-\allowbreak with-\allowbreak wallet} & Cập nhật đúng \texttt{users.balance}, ghi \texttt{wallet\_\allowbreak transaction}, mở khóa mã ngay. & Đạt \\
 \hline
@@ -58,7 +58,7 @@ TC18 & Admin Analytics \& CRUD & Đăng nhập \texttt{admin@giftcard.com}, xem 
 
 \subsection{Bộ kiểm thử đơn vị và tích hợp JUnit 5}
 
-Mã nguồn Backend đi kèm 7 lớp kiểm thử tự động trong \texttt{backend/\allowbreak src/\allowbreak test/\allowbreak java}, chạy qua lệnh \texttt{./\allowbreak mvnw test} trên profile \texttt{test} (H2 In-Memory với rollback giao dịch). Kết quả thực thi đạt \textbf{24/24 ca kiểm thử thành công (0 Failed, 0 Errors, 0 Skipped)}, chi tiết ở Bảng~\ref{tab:junit-results}.
+Mã nguồn Backend đi kèm 7 lớp kiểm thử tự động trong \texttt{backend/\allowbreak src/\allowbreak test/\allowbreak java}, chạy qua lệnh \texttt{./\allowbreak mvnw test} (hoặc \texttt{mvn test}) trên profile \texttt{test} (H2 In-Memory với rollback giao dịch). Kết quả thực thi đạt \textbf{24/24 ca kiểm thử thành công (0 Failed, 0 Errors, 0 Skipped)}, chi tiết ở Bảng~\ref{tab:junit-results}.
 
 \begin{table}[H]
 \centering
@@ -77,7 +77,7 @@ Mã nguồn Backend đi kèm 7 lớp kiểm thử tự động trong \texttt{bac
 \hline
 \texttt{GiftCardDeliveryTest} & 5 & Xác nhận chưa cấp mã khi \texttt{PENDING}, cấp đúng định dạng mã theo thương hiệu khi thanh toán, chống cấp lặp nếu callback gọi lại. \\
 \hline
-\texttt{OrderInventory\-ReservationTest} & 4 & Giữ chỗ \texttt{reservedQuantity} khi đặt đơn, trừ \texttt{physicalQuantity} khi giao/thanh toán và hoàn kho khi hủy đơn. \\
+\texttt{OrderInventory\-ReservationTest} & 4 & Giữ chỗ \texttt{reservedQuantity} khi đặt đơn, chốt trừ \texttt{physicalQuantity} và \texttt{reservedQuantity} khi giao (\texttt{shippedOrder}), và hoàn kho giữ chỗ khi hủy đơn chưa giao. \\
 \hline
 \texttt{ProductUpdateTest} & 1 & Kiểm thử hồi quy lỗi \texttt{orphanRemoval} trên \texttt{Product.skus} khi Admin cập nhật thông tin sản phẩm. \\
 \hline

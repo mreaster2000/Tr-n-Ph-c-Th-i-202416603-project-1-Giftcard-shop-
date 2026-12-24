@@ -56,20 +56,38 @@
   {\normalfont\normalsize\bfseries\color{black}}{\thesubsubsection}{0.8em}{}
 
 % Header / Footer don gian chuan bao cao sinh vien SoICT
-\pagestyle{fancy}
 \setlength{\headheight}{15pt}
-\fancyhf{}
-\fancyhead[L]{\small Trần Phúc Thái -- 202416603}
-\fancyfoot[C]{\small Trang \thepage}
-\renewcommand{\headrulewidth}{0.4pt}
-\renewcommand{\footrulewidth}{0pt}
-
-\fancypagestyle{plain}{
+\fancypagestyle{frontmatter}{
   \fancyhf{}
   \fancyfoot[C]{\small \thepage}
   \renewcommand{\headrulewidth}{0pt}
   \renewcommand{\footrulewidth}{0pt}
 }
+
+\fancypagestyle{mainbody}{
+  \fancyhf{}
+  \fancyhead[L]{\small Trần Phúc Thái -- 202416603}
+  \fancyhead[R]{\small Báo cáo Project I}
+  \fancyfoot[C]{\small Trang \thepage}
+  \renewcommand{\headrulewidth}{0.4pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[C]{\small Trang \thepage}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+\pagestyle{mainbody}
+
+% Dong bo ten tieng Viet cho danh muc hinh, bang va doan ma
+\addto\captionsvietnamese{%
+  \renewcommand{\listfigurename}{Danh mục hình vẽ}%
+  \renewcommand{\listtablename}{Danh mục bảng biểu}%
+  \renewcommand{\lstlistingname}{Đoạn mã}%
+}
+\renewcommand{\lstlistingname}{Đoạn mã}
 
 % Dinh dang khoi ma nguon (chi dung ky tu ASCII trong than code)
 \lstset{
