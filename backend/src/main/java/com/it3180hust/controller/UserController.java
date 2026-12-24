@@ -4,6 +4,7 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -21,10 +22,12 @@ import com.it3180hust.service.UserService;
 public class UserController {
     private final UserService userService;
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserController(UserService userService, UserRepository userRepository){
+    public UserController(UserService userService, UserRepository userRepository, PasswordEncoder passwordEncoder){
         this.userService = userService;
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @GetMapping("/profile")
@@ -51,5 +54,34 @@ public class UserController {
             }
         }
         return ResponseEntity.ok(userRepository.save(user));
+    }
+
+    @PutMapping("/password")
+    public ResponseEntity<Map<String, Object>> changePasswordHandler(
+            @RequestBody Map<String, String> body,
+            @RequestHeader("Authorization") String jwt) throws UserException {
+        User user = userService.findUserProfileByJwt(jwt);
+        String currentPassword = body == null ? null : body.get("currentPassword");
+        String newPassword = body == null ? null : body.get("newPassword");
+
+        if (currentPassword == null || currentPassword.isBlank()) {
+            throw new UserException("Current password is required");
+        }
+        if (newPassword == null || newPassword.trim().length() < 6) {
+            throw new UserException("New password must be at least 6 characters");
+        }
+        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new UserException("Current password is incorrect");
+        }
+        if (passwordEncoder.matches(newPassword, user.getPassword())) {
+            throw new UserException("New password must be different from your current password");
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+        return ResponseEntity.ok(Map.of(
+                "status", true,
+                "message", "Password updated successfully"
+        ));
     }
 }

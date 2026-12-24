@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -240,5 +241,52 @@ class SecurityAndEdgeCaseTest {
         Order paid = walletService.payOrderWithWallet(user, order.getId());
         assertEquals("CONFIRMED", paid.getOrderStatus());
         assertTrue(paid.getOrderItems().get(0).getRedemptionCodes().size() >= 1);
+    }
+
+    @Test
+    void changePasswordValidatesCurrentPasswordAndAllowsNewLogin() throws Exception {
+        String signupPayload = """
+                {
+                  "firstName": "Pwd",
+                  "lastName": "Tester",
+                  "email": "pwdtest@giftcard.com",
+                  "password": "OldPassword1"
+                }
+                """;
+        String signupResp = mockMvc.perform(post("/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(signupPayload))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String jwt = signupResp.replaceAll(".*\"jwt\"\\s*:\\s*\"([^\"]+)\".*", "$1");
+
+        // Wrong current password -> 400
+        mockMvc.perform(put("/api/users/password")
+                .header("Authorization", "Bearer " + jwt)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"currentPassword\":\"WrongPass\",\"newPassword\":\"NewPassword2\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+
+        // Short new password -> 400
+        mockMvc.perform(put("/api/users/password")
+                .header("Authorization", "Bearer " + jwt)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"currentPassword\":\"OldPassword1\",\"newPassword\":\"123\"}"))
+                .andExpect(status().isBadRequest());
+
+        // Valid change -> 200 and login works with new password
+        mockMvc.perform(put("/api/users/password")
+                .header("Authorization", "Bearer " + jwt)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"currentPassword\":\"OldPassword1\",\"newPassword\":\"NewPassword2\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(true));
+
+        mockMvc.perform(post("/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"pwdtest@giftcard.com\",\"password\":\"NewPassword2\"}"))
+                .andExpect(status().is2xxSuccessful())
+                .andExpect(jsonPath("$.jwt").isNotEmpty());
     }
 }

@@ -324,6 +324,13 @@ async function init() {
         baseSubtotal = items.reduce((s, i) => s + lineTotal(i), 0);
         updateSummaryUI();
 
+        const qsCoupon = new URLSearchParams(window.location.search).get('coupon')
+            || sessionStorage.getItem('giftcard_pending_coupon');
+        if (qsCoupon) {
+            try { sessionStorage.removeItem('giftcard_pending_coupon'); } catch {}
+            await applyCoupon(qsCoupon);
+        }
+
         $('#ct-state').hidden = true;
         $('#ct-layout').hidden = false;
     } catch (err) {

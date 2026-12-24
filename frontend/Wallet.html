@@ -276,9 +276,12 @@ function renderWallet(w) {
     $('#wl-balance').textContent = money(w.balance || 0);
     $('#wl-email').textContent = (w.email || '') + ' · Instant 1-click balance checkout enabled';
 
-    // Update navbar wallet chip if rendered
+    // Update navbar wallet chip and user popover balance if rendered
+    const formattedBal = new Intl.NumberFormat('vi-VN').format(w.balance || 0) + '₫';
     const navChip = document.querySelector('.nav-wallet-chip');
-    if (navChip) navChip.textContent = new Intl.NumberFormat('vi-VN').format(w.balance || 0) + '₫';
+    if (navChip) navChip.textContent = formattedBal;
+    const popBal = document.querySelector('#up-bal-text');
+    if (popBal) popBal.textContent = formattedBal;
 
     const txs = Array.isArray(w.transactions) ? w.transactions : [];
     $('#wl-tx-body').innerHTML = txs.length ? txs.map(t => {
