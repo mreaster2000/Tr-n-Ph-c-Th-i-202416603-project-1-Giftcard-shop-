@@ -74,12 +74,12 @@ const slug = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '
 function productUrl(item) {
     const id = String(item.id || slug(item.name));
     const isBackendProduct = /^\d+$/.test(id);
-    const isKnownDemoProduct = typeof PRODUCTS !== 'undefined' &&
+    const isKnownSampleProduct = typeof PRODUCTS !== 'undefined' &&
         Object.prototype.hasOwnProperty.call(PRODUCTS, id);
 
     // Do not route promotional placeholders to a made-up product page.
     // Unknown static names lead to the actual backend-powered catalog instead.
-    if (!isBackendProduct && !isKnownDemoProduct) return 'site.html#featured';
+    if (!isBackendProduct && !isKnownSampleProduct) return 'site.html#featured';
 
     const query = new URLSearchParams({ id, name: item.name || 'Product' });
     ['price', 'rating', 'img'].forEach(key => {

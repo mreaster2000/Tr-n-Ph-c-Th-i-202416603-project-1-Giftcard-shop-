@@ -48,9 +48,6 @@ public class AppConfig{
             // Disable CSRF for stateless APIs
             .csrf(csrf -> csrf.disable())
 
-            // Allow the H2 console (demo profile) to render inside its own frames
-            .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
-
             // Set stateless session policy
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
@@ -68,8 +65,8 @@ public class AppConfig{
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 // Public auth endpoints
                 .requestMatchers("/auth/**").permitAll()
-                // API docs (Swagger UI) and demo database console
-                .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/h2-console/**").permitAll()
+                // API docs (Swagger UI)
+                .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 // Admin endpoints (requires ROLE_ADMIN)
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
 

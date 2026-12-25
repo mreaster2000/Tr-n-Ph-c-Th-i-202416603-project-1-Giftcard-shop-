@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end API smoke test against a running backend (demo or dev profile).
+# End-to-end API smoke test against a running backend (dev profile, MySQL).
 #   Usage: scripts/smoke-test.sh [base-url]     (default http://localhost:5432)
 set -euo pipefail
 BASE="${1:-http://localhost:5432}"
@@ -63,7 +63,7 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "$BASE/api/cart/add" -H "Au
 [[ "$code" == 2?? ]] && pass "add to cart ($SIZE)" || fail "add to cart -> $code"
 
 ORDER=$(curl -s -X POST "$BASE/api/orders" -H "Authorization: Bearer $USER_JWT" -H 'Content-Type: application/json' \
-  -d '{"recipientName":"Demo User","recipientEmail":"user@giftcard.com","recipientPhone":"0912345678","giftNote":"Smoke test","couponCode":"WELCOME10"}')
+  -d '{"recipientName":"Test User","recipientEmail":"user@giftcard.com","recipientPhone":"0912345678","giftNote":"Smoke test","couponCode":"WELCOME10"}')
 OID=$(echo "$ORDER" | jq -r '.id')
 [ "$OID" != null ] && pass "V2 digital checkout order #$OID ($(echo "$ORDER" | jq -r '.orderStatus'), coupon=$(echo "$ORDER" | jq -r '.couponCode'))" || fail "create order: $ORDER"
 PENDING_CODES=$(echo "$ORDER" | jq -r '[.orderItems[].redemptionCodes[]] | length')

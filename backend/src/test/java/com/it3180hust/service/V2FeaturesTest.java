@@ -78,7 +78,7 @@ class V2FeaturesTest {
         cartService.addCartItem(user.getId(), add);
 
         CheckoutRequest req = new CheckoutRequest();
-        req.setRecipientName("Thai Demo");
+        req.setRecipientName("Thai Tran");
         req.setRecipientEmail("thai@hust.edu.vn");
         req.setRecipientPhone("0912345678");
         req.setGiftNote("Happy gaming!");

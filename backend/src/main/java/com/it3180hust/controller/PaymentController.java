@@ -121,7 +121,7 @@ public class PaymentController {
     }
 
     /**
-     * Demo/QR payment callback: enabled when app.payment.mode=mock. The link is created by
+     * QR payment callback: enabled when app.payment.mode=mock. The link is created by
      * {@code /create-payment-url} or {@code /qr-session} and signed with a per-run secret.
      */
     @GetMapping("/mock-callback")
@@ -139,7 +139,7 @@ public class PaymentController {
             return redirectToResult("failed", String.valueOf(orderId), "Order is not pending");
         }
         String method = channel == null || channel.isBlank() ? "VIETQR" : channel.trim().toUpperCase();
-        orderService.completePayment(orderId, method, method + "-DEMO-" + System.currentTimeMillis());
+        orderService.completePayment(orderId, method, method + "-MOCK-" + System.currentTimeMillis());
         return redirectToResult("success", String.valueOf(orderId),
                 "Payment confirmed via " + method + " — your gift card code(s) are ready!");
     }

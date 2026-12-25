@@ -1,7 +1,7 @@
 /*
  * products.js - renders a product detail page.
  * Numeric IDs are loaded from the real backend. Non-numeric IDs are
- * intentional static/demo cards from data.js.
+ * intentional static/sample cards from data.js.
  */
 const $ = selector => document.querySelector(selector);
 const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value) || 0);
@@ -186,7 +186,7 @@ async function loadProduct() {
         throw new Error('This product is not in the catalog. Return to the store and choose an available item.');
     }
     const data = staticProducts[wantedId];
-    return { id: wantedId, ...data, isDemo: true };
+    return { id: wantedId, ...data, isSample: true };
 }
 
 async function loadRelated(product) {
@@ -303,9 +303,9 @@ function initPage(product) {
         favorite.disabled = false;
     });
 
-    if (product.isDemo) {
+    if (product.isSample) {
         const extraNotice = product.notice ? ` ${product.notice.title}: ${product.notice.text}` : '';
-        $('#pp-notice-title').textContent = 'Demo product';
+        $('#pp-notice-title').textContent = 'Sample product';
         $('#pp-notice-text').textContent = 'This is static sample data for display only. It is not stored in the live catalog and cannot be purchased.' + extraNotice;
         $('#pp-notice').hidden = false;
     } else if (product.notice) {
@@ -338,7 +338,7 @@ function initPage(product) {
                         <span class="pp-v-name">${esc(variant.label)}</span>
                         <span class="pp-v-price">${money(variant.price)}${variant.old ? `<s>${money(variant.old)}</s>` : ''}</span>
                         <span class="pp-v-meta">
-                            ${product.isDemo ? '<em class="out">Demo only</em>' : (outOfStock ? '<em class="out">Out of stock</em>' : '<em class="in">In stock</em>')}
+                            ${product.isSample ? '<em class="out">Sample only</em>' : (outOfStock ? '<em class="out">Out of stock</em>' : '<em class="in">In stock</em>')}
                             ${discount ? `<b class="pp-disc">-${discount}%</b>` : ''}
                         </span>
                     </span>
@@ -357,7 +357,7 @@ function initPage(product) {
 
     function updateTotals() {
         const variant = product.variants[state.i];
-        const available = product.isDemo
+        const available = product.isSample
             ? 0
             : Math.max(0, Number(variant.stockQuantity ?? (variant.stock === false ? 0 : 10)) || 0);
         const maxQuantity = Math.min(10, available);
@@ -370,8 +370,8 @@ function initPage(product) {
         $('#pp-orig').textContent = money(original);
         $('#pp-save').textContent = money(original - total);
         $('#pp-total').textContent = money(total);
-        $('#pp-minus').disabled = Boolean(product.isDemo) || state.qty <= 1;
-        $('#pp-plus').disabled = Boolean(product.isDemo) || outOfStock || state.qty >= maxQuantity;
+        $('#pp-minus').disabled = Boolean(product.isSample) || state.qty <= 1;
+        $('#pp-plus').disabled = Boolean(product.isSample) || outOfStock || state.qty >= maxQuantity;
         $('#pp-add').disabled = outOfStock;
         $('#pp-buy').disabled = outOfStock;
     }
@@ -382,7 +382,7 @@ function initPage(product) {
     /* Add to cart: the backend calculates the price from its product record. */
     async function addToCart(goToCart) {
         if (!product.productId) {
-            toast('This is a demo card and is not stored in the database yet.');
+            toast('This is a sample card and is not stored in the database yet.');
             return;
         }
         if (!Auth.isLoggedIn()) {

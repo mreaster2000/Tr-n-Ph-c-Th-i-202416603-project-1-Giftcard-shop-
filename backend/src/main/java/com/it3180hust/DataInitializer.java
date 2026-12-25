@@ -81,11 +81,11 @@ public class DataInitializer implements CommandLineRunner {
         // If products exist, ensure their SKUs, metadata, and real service/voucher artworks are updated
         fixOrInitSkusForExistingProducts();
 
-        // If some products exist, still ensure extras, coupons, demo wallet, and sample reviews are seeded
+        // If some products exist, still ensure extras, coupons, starter wallet, and sample reviews are seeded
         if (productRepository.count() > 0) {
             ensureCatalogExtras();
             ensureSeedCoupons();
-            ensureDemoWalletBalance();
+            ensureStarterWalletBalance();
             ensureSampleReviews();
             return;
         }
@@ -276,7 +276,7 @@ public class DataInitializer implements CommandLineRunner {
 
         ensureCatalogExtras();
         ensureSeedCoupons();
-        ensureDemoWalletBalance();
+        ensureStarterWalletBalance();
         ensureSampleReviews();
     }
 
@@ -365,22 +365,22 @@ public class DataInitializer implements CommandLineRunner {
         couponRepository.save(c);
     }
 
-    private void ensureDemoWalletBalance() {
-        User demoUser = userRepository.findByEmail("user@giftcard.com");
-        if (demoUser == null || walletTransactionRepository.existsByUserId(demoUser.getId())) {
+    private void ensureStarterWalletBalance() {
+        User starterUser = userRepository.findByEmail("user@giftcard.com");
+        if (starterUser == null || walletTransactionRepository.existsByUserId(starterUser.getId())) {
             return;
         }
-        if (demoUser.getBalance() == 0L) {
-            demoUser.setBalance(1_500_000L);
-            userRepository.save(demoUser);
+        if (starterUser.getBalance() == 0L) {
+            starterUser.setBalance(1_500_000L);
+            userRepository.save(starterUser);
 
             WalletTransaction welcome = new WalletTransaction();
-            welcome.setUser(demoUser);
+            welcome.setUser(starterUser);
             welcome.setType("TOPUP");
             welcome.setAmount(1_500_000L);
             welcome.setBalanceAfter(1_500_000L);
-            welcome.setReference("WELCOME-BONUS-DEMO");
-            welcome.setDescription("Initial demo wallet balance for testing 1-click checkout");
+            welcome.setReference("WELCOME-BONUS");
+            welcome.setDescription("Welcome bonus wallet balance for 1-click checkout");
             welcome.setCreatedAt(LocalDateTime.now().minusHours(2));
             walletTransactionRepository.save(welcome);
         }
@@ -390,8 +390,8 @@ public class DataInitializer implements CommandLineRunner {
         if (ratingRepository.count() > 0) {
             return;
         }
-        User reviewer1 = createUserIfNotExists("minh.gamer@giftcard.com", "Minh", "Nguyen", "demo1234", "ROLE_USER", "0901112233");
-        User reviewer2 = createUserIfNotExists("linh.tran@giftcard.com", "Linh", "Tran", "demo1234", "ROLE_USER", "0904445566");
+        User reviewer1 = createUserIfNotExists("minh.gamer@giftcard.com", "Minh", "Nguyen", "reviewer1234", "ROLE_USER", "0901112233");
+        User reviewer2 = createUserIfNotExists("linh.tran@giftcard.com", "Linh", "Tran", "reviewer1234", "ROLE_USER", "0904445566");
 
         Map<String, String[]> samples = Map.ofEntries(
                 Map.entry("Steam Wallet 200.000 VND Gift Card", new String[]{"5.0", "Code arrived right after QR confirmation and redeemed on my Steam Vietnam account in 10 seconds!", "4.9", "Best price I found, super smooth digital delivery."}),

@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
  * Payment settings. Values come from application properties / environment variables
  * instead of being hardcoded:
  * <ul>
- *   <li>app.payment.mode = vnpay | mock (mock = no real gateway, used by the demo profile)</li>
+ *   <li>app.payment.mode = vnpay | mock (mock = no real gateway, built-in QR confirm flow)</li>
  *   <li>app.vnpay.tmn-code / app.vnpay.hash-secret = VNPay sandbox credentials (env VNPAY_TMN_CODE / VNPAY_HASH_SECRET)</li>
  *   <li>app.backend-url = public URL of this backend (used to build callback URLs)</li>
  *   <li>app.frontend-url = URL of the frontend (payment-result.html lives there)</li>

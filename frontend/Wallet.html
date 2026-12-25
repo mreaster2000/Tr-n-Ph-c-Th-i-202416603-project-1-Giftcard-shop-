@@ -239,7 +239,7 @@
     <h3 id="wl-modal-title">Scan QR to Top Up Wallet</h3>
     <div class="wl-qr-box" id="wl-qr-holder"></div>
     <div class="wl-modal-meta" id="wl-modal-meta"></div>
-    <p style="font-size:12px;color:#b5b0e0;margin-bottom:14px;">Demo mode: click Confirm below to credit your wallet balance immediately.</p>
+    <p style="font-size:12px;color:#b5b0e0;margin-bottom:14px;">Click Confirm below to credit your wallet balance immediately.</p>
     <div style="display:flex;gap:10px;">
         <button type="button" class="ct-btn" id="wl-modal-cancel" style="margin-top:0;">Cancel</button>
         <button type="button" class="ct-btn primary" id="wl-modal-confirm" style="margin-top:0;background:#2dd4a7;color:#0f0c29;font-weight:700;">Confirm Top-Up</button>
@@ -349,7 +349,7 @@ $('#wl-open-qr').addEventListener('click', () => {
         fg: isMomo ? '#880e4f' : '#121036'
     });
     $('#wl-modal-meta').innerHTML = `
-        <div>Channel: <b>${isMomo ? 'MoMo E-Wallet (Demo)' : 'MB Bank — VietQR (Demo)'}</b></div>
+        <div>Channel: <b>${isMomo ? 'MoMo E-Wallet' : 'MB Bank — VietQR'}</b></div>
         <div>Account: <b>${isMomo ? '0988 686 826' : '0988 6868 2026'}</b></div>
         <div>Amount: <b style="color:#ffc107;">${money(pendingAmount)}</b></div>
         <div>Memo: <b style="color:#2dd4a7;">${esc(memo)}</b></div>`;

@@ -6,37 +6,30 @@
 \begin{itemize}[leftmargin=1.2cm]
     \item \textbf{Hệ điều hành:} Windows 10/11, Linux (Ubuntu 22.04/24.04) hoặc macOS.
     \item \textbf{Java Development Kit:} JDK 17 trở lên (dự án đi kèm sẵn Maven Wrapper \texttt{mvnw} / \texttt{mvnw.cmd} nên không bắt buộc cài Maven ngoài).
-    \item \textbf{Cơ sở dữ liệu:} Không yêu cầu cài đặt ngoài nếu chạy ở chế độ Demo (dùng H2 In-Memory); cần MySQL 8.0/8.4 hoặc Docker Desktop nếu chạy chế độ lưu dữ liệu bền vững.
+    \item \textbf{Cơ sở dữ liệu:} Cần MySQL 8.0/8.4 (cài trực tiếp hoặc chạy qua Docker Desktop).
     \item \textbf{Trình duyệt:} Google Chrome, Microsoft Edge hoặc Mozilla Firefox phiên bản hiện đại.
 \end{itemize}
 
 \section{Hướng dẫn cài đặt và khởi chạy}
 
-Hệ thống hỗ trợ ba phương án khởi chạy tùy theo nhu cầu kiểm thử nhanh hay vận hành thực tế.
+Hệ thống hỗ trợ ba phương án khởi chạy, tất cả đều dùng MySQL làm cơ sở dữ liệu chính.
 
-\subsection{Phương án 1: Chế độ Demo nhanh với H2 In-Memory (Khuyên dùng khi chấm bài)}
+\subsection{Phương án 1: Chạy cục bộ với MySQL 8}
 
-Đây là cách chạy nhanh nhất vì không cần cài MySQL; khi khởi động, \texttt{DataInitializer} tự động tạo 16 bảng trên H2, nạp sẵn 36 sản phẩm, 3 mã giảm giá, 4 tài khoản và phục vụ luôn toàn bộ trang giao diện từ thư mục \texttt{frontend/\allowbreak }.
+Đây là phương án chính thức của đồ án. Các bước thực hiện:
+\begin{enumerate}[leftmargin=1.2cm]
+    \item Khởi động dịch vụ MySQL 8 (cổng \texttt{3306}).
+    \item Sao chép \texttt{application-local.properties.example} thành \texttt{application-local.properties} trong \texttt{backend/\allowbreak src/\allowbreak main/\allowbreak resources/} và điền mật khẩu MySQL (tệp này được Git bỏ qua).
+    \item Chạy \texttt{run-dev.bat} (Windows) hoặc \texttt{./run-dev.sh} (Git Bash/Linux/macOS), chờ dòng \texttt{Started EcommerceApplication}.
+\end{enumerate}
 
-\begin{lstlisting}[language=bash, caption={Lệnh khởi chạy nhanh ở chế độ Demo (H2 In-Memory)}]
-# Tren Linux / macOS:
-PROFILE=demo ./run-demo.sh
-
-# Tren Windows (Command Prompt / PowerShell):
-run-demo.bat
-
-# Hoac chay truc tiep qua Maven Wrapper trong thu muc backend/:
-./mvnw spring-boot:run -Dspring-boot.run.profiles=demo
-\end{lstlisting}
-
-Sau khi máy chủ khởi động trên cổng \texttt{5432}, mở trình duyệt truy cập:
+Khi khởi động, \texttt{DataInitializer} tự động tạo các bảng, nạp sản phẩm, mã giảm giá và tài khoản mặc định, đồng thời backend phục vụ luôn giao diện từ thư mục \texttt{frontend/\allowbreak }. Sau khi máy chủ chạy trên cổng \texttt{5432}, truy cập:
 \begin{itemize}[leftmargin=1.2cm]
     \item Giao diện cửa hàng: \texttt{http:/\allowbreak /\allowbreak localhost:5432/\allowbreak site.html}
     \item Tài liệu API Swagger UI: \texttt{http:/\allowbreak /\allowbreak localhost:5432/\allowbreak swagger-\allowbreak ui.html}
-    \item Bảng điều khiển H2 Console: \texttt{http:/\allowbreak /\allowbreak localhost:5432/\allowbreak h2-\allowbreak console}
 \end{itemize}
 
-\subsection{Phương án 2: Chạy đầy đủ với MySQL 8.4 bằng Docker Compose}
+\subsection{Phương án 2: Chạy cùng MySQL với MySQL 8.4 bằng Docker Compose}
 
 Nếu muốn lưu bền vững đơn hàng, ví tiền và sản phẩm giữa các lần khởi động lại, chạy lệnh sau tại thư mục gốc dự án (tệp \texttt{docker-\allowbreak compose.yml} ánh xạ MySQL ra cổng \texttt{3307} trên máy host để tránh xung đột với MySQL cài sẵn):
 
@@ -56,7 +49,7 @@ Bảng~\ref{tab:seed-accounts} liệt kê các tài khoản và mã giảm giá 
 
 \begin{table}[H]
 \centering
-\caption{Danh sách tài khoản demo và mã giảm giá nạp sẵn từ \texttt{DataInitializer}}
+\caption{Danh sách tài khoản và mã giảm giá nạp sẵn từ \texttt{DataInitializer}}
 \label{tab:seed-accounts}
 \small
 \begin{tabular}{|p{3.4cm}|p{3.9cm}|p{7.1cm}|}
@@ -65,7 +58,7 @@ Bảng~\ref{tab:seed-accounts} liệt kê các tài khoản và mã giảm giá 
 \hline
 Tài khoản Quản trị & \texttt{admin@giftcard.com} / \texttt{admin123} & \texttt{ROLE\_\allowbreak ADMIN}; truy cập toàn bộ 4 tab tại \texttt{Admin.html}. \\
 \hline
-Tài khoản Khách hàng & \texttt{user@giftcard.com} / \texttt{user123} & \texttt{ROLE\_\allowbreak USER}; nạp sẵn số dư ví demo \texttt{1.500.000đ} để thử thanh toán 1 chạm. \\
+Tài khoản Khách hàng & \texttt{user@giftcard.com} / \texttt{user123} & \texttt{ROLE\_\allowbreak USER}; nạp sẵn số dư ví chào mừng \texttt{1.500.000đ} để thử thanh toán 1 chạm. \\
 \hline
 Mã giảm giá 1 & \texttt{WELCOME10} & Giảm 10\% (tối đa 200.000đ) cho đơn từ 100.000đ. \\
 \hline
@@ -81,10 +74,10 @@ Mã giảm giá 3 & \texttt{FLASH15} & Giảm 15\% (tối đa 300.000đ) cho đ�
 \subsection{Luồng sử dụng dành cho Khách hàng}
 
 \begin{enumerate}[leftmargin=1.2cm]
-    \item \textbf{Đăng nhập:} Truy cập \texttt{Auth.html}, bấm nút \textit{Customer Demo} hoặc đăng ký tài khoản mới.
+    \item \textbf{Đăng nhập:} Truy cập \texttt{Auth.html}, dùng tài khoản \texttt{user@giftcard.com} hoặc đăng ký tài khoản mới.
     \item \textbf{Tìm kiếm và chọn thẻ:} Duyệt sản phẩm ở \texttt{site.html} hoặc dùng bộ lọc danh mục, nền tảng, khu vực, khoảng giá trên \texttt{Catalog.html}. Nhấn vào sản phẩm để mở \texttt{products.html}, chọn mệnh giá SKU phù hợp rồi bấm \textit{Add to Cart} (hoặc bấm biểu tượng tim để lưu vào Wishlist).
     \item \textbf{Đặt hàng và áp mã giảm giá:} Mở \texttt{Cart.html} kiểm tra số lượng, sau đó chuyển sang \texttt{Checkout.html}. Nhập tên và email người nhận mã điện tử, chọn hoặc nhập mã \texttt{WELCOME10}, rồi chọn kênh thanh toán (VietQR, MoMo QR hoặc Ví Store Wallet).
-    \item \textbf{Thanh toán và nhận mã thẻ:} Nếu chọn VietQR/MoMo, màn hình \texttt{Payment.html} hiển thị mã QR kèm nội dung chuyển khoản \texttt{GIFTCARD-ORDER-\{id\}} và đồng hồ đếm ngược 15 phút; nhấn nút xác nhận demo để hoàn tất giao dịch. Nếu chọn Ví Store, tiền được trừ trực tiếp từ số dư ví.
+    \item \textbf{Thanh toán và nhận mã thẻ:} Nếu chọn VietQR/MoMo, màn hình \texttt{Payment.html} hiển thị mã QR kèm nội dung chuyển khoản \texttt{GIFTCARD-ORDER-\{id\}} và đồng hồ đếm ngược 15 phút; nhấn nút xác nhận thanh toán để hoàn tất giao dịch. Nếu chọn Ví Store, tiền được trừ trực tiếp từ số dư ví.
     \item \textbf{Tra cứu mã và quản lý ví:} Xem và sao chép mã kích hoạt tại \texttt{Orders.html} hoặc trang tổng hợp Key Vault trong \texttt{Profile.html}. Nạp thêm tiền vào ví và theo dõi lịch sử giao dịch tại \texttt{Wallet.html}.
 \end{enumerate}
 

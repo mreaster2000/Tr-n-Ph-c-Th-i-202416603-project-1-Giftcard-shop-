@@ -1,7 +1,6 @@
 # Render Blueprint (1-click deploy for Gift Card Shop V2: backend + frontend on 1 HTTPS URL)
-# Note: Free tier defaults to 'demo' profile (in-memory H2, zero external DB setup).
-# To connect persistent Cloud MySQL (e.g., Aiven or TiDB Cloud), set SPRING_PROFILES_ACTIVE=dev
-# and configure DATABASE_URL, MYSQL_USER, MYSQL_PASSWORD in the Render Dashboard.
+# Uses the MySQL (dev) profile. Create a cloud MySQL (e.g. Aiven or TiDB Cloud) and set
+# DATABASE_URL, MYSQL_USER, MYSQL_PASSWORD in the Render Dashboard before deploying.
 services:
   - type: web
     name: giftcard-shop-v2
@@ -11,7 +10,13 @@ services:
     healthCheckPath: /api/products?pageNumber=0&pageSize=1
     envVars:
       - key: SPRING_PROFILES_ACTIVE
-        value: demo
+        value: dev
+      - key: DATABASE_URL
+        sync: false
+      - key: MYSQL_USER
+        sync: false
+      - key: MYSQL_PASSWORD
+        sync: false
       - key: PAYMENT_MODE
         value: mock
       - key: JWT_SECRET

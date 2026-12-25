@@ -25,7 +25,7 @@ public class PaymentServiceImplementation implements PaymentService {
     private final OrderService orderService;
     private final VNPayConfig config;
 
-    /** Random per-run key used to sign mock payment links (demo mode only). */
+    /** Random per-run key used to sign mock payment links (mock mode only). */
     private final byte[] mockKey = new byte[32];
 
     public PaymentServiceImplementation(OrderService orderService, VNPayConfig config) {
@@ -44,7 +44,7 @@ public class PaymentServiceImplementation implements PaymentService {
         }
 
         if (config.isMockMode()) {
-            // Demo: skip the real gateway, send the user to our own mock callback
+            // Mock mode: skip the real gateway, send the user to our own mock callback
             return config.getBackendUrl() + "/api/payment/mock-callback?orderId=" + order.getId()
                     + "&signature=" + hmacHex(mockKey, String.valueOf(order.getId()));
         }
@@ -175,7 +175,7 @@ public class PaymentServiceImplementation implements PaymentService {
 
         String memo = "GIFTCARD-ORDER-" + order.getId();
         boolean isMomo = "MOMO".equals(normalized);
-        String bankName = isMomo ? "MoMo E-Wallet (Demo QR)" : "MB Bank — VietQR Napas 24/7 (Demo)";
+        String bankName = isMomo ? "MoMo E-Wallet" : "MB Bank — VietQR Napas 24/7";
         String bankCode = isMomo ? "MOMO" : "MB";
         String accountNumber = isMomo ? "0988 686 826" : "0988 6868 2026";
         String accountName = "GIFTCARD SHOP DIGITAL VN";

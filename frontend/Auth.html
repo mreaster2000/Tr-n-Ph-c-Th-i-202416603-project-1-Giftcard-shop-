@@ -38,11 +38,7 @@
             <!-- LOGIN -->
             <form id="login-form" novalidate>
                 <h2>Log in</h2>
-                <p class="au-sub">Sign in with your GiftCard email or pick a quick demo account</p>
-                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-                    <button type="button" class="au-demo-btn" data-demo-email="user@giftcard.com" data-demo-pass="user123" style="padding:6px 12px;border-radius:999px;border:1px solid rgba(45,212,167,.45);background:rgba(45,212,167,.12);color:#2dd4a7;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;">Customer Demo</button>
-                    <button type="button" class="au-demo-btn" data-demo-email="admin@giftcard.com" data-demo-pass="admin123" style="padding:6px 12px;border-radius:999px;border:1px solid rgba(255,193,7,.45);background:rgba(255,193,7,.12);color:#ffd54f;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;">Admin Demo</button>
-                </div>
+                <p class="au-sub">Sign in with your GiftCard email and password</p>
 
                 <div class="au-field">
                     <input type="email" id="login-email" placeholder="Email" autocomplete="email" required>
@@ -53,7 +49,7 @@
                     <button type="submit" class="au-go" aria-label="Log in">&#10140;</button>
                 </div>
                 <p class="au-error" id="login-error" role="alert"></p>
-                <span class="au-link" aria-disabled="true" title="Contact support@giftcardshop.vn to reset your demo password">Need help? Contact support@giftcardshop.vn</span>
+                <span class="au-link" aria-disabled="true" title="Contact support@giftcardshop.vn to reset your password">Need help? Contact support@giftcardshop.vn</span>
             </form>
 
             <!-- SIGN UP -->
@@ -85,14 +81,6 @@
 <script src="config.js"></script>
 <script src="api.js"></script>
 <script>
-/* ---------- quick demo credential buttons ---------- */
-document.querySelectorAll(".au-demo-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-        document.getElementById("login-email").value = btn.dataset.demoEmail;
-        document.getElementById("login-password").value = btn.dataset.demoPass;
-    });
-});
-
 /* ---------- eye icon: show / hide password ---------- */
 const EYE = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
 document.querySelectorAll("[data-eye-icon]").forEach(btn => {

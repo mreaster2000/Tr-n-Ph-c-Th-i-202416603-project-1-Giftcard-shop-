@@ -19,6 +19,6 @@
 - `chapters/chap4.tex` — Chương 4: Thiết kế chương trình (Kiến trúc, Máy trạng thái, Design Trade-offs, Data Dictionary, Package, Class Diagram, Chi tiết lớp, Giao diện).
 - `chapters/chap5.tex` — Chương 5: Xây dựng chương trình minh họa (Công cụ, Thống kê mã nguồn, Đoạn mã gốc, Ảnh giao diện thật).
 - `chapters/chap6.tex` — Chương 6: Kiểm thử chương trình (18 ca hộp đen, 24 test JUnit, 42 request Postman/Newman, Phi chức năng).
-- `chapters/chap7.tex` — Chương 7: Hướng dẫn cài đặt và sử dụng (H2 Demo, Docker Compose MySQL, Render/Vercel, Luồng Khách hàng & Admin).
+- `chapters/chap7.tex` — Chương 7: Hướng dẫn cài đặt và sử dụng (MySQL cục bộ, Docker Compose MySQL, Render/Vercel, Luồng Khách hàng & Admin).
 - `chapters/conclusion.tex`, `chapters/refs.tex`, `chapters/appendix.tex` — Kết luận, Tài liệu tham khảo và Phụ lục A (51 API) & B.
 - `figures/` — 11 sơ đồ UML/Draw.io phong cách đơn sắc + 11 ảnh chụp giao diện thực tế + logo HUST.
