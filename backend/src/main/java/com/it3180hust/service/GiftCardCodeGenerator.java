@@ -9,7 +9,7 @@ import java.util.Set;
 import com.it3180hust.model.Product;
 
 /**
- * Generates unique demo/fulfillment gift card redemption codes in the format
+ * Generates unique fulfillment gift card redemption codes in the format
  * {@code <PREFIX>-XXXX-XXXX-XXXX} using an unambiguous uppercase alphabet.
  */
 public final class GiftCardCodeGenerator {

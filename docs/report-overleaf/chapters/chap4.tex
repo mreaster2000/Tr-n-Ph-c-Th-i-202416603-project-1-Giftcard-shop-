@@ -53,7 +53,7 @@ Kiểm soát đồng thời tồn kho & Khóa lạc quan \texttt{@Version} (Hibe
 \hline
 Xác thực API Client--Server & Stateless Bearer JWT (RFC 7519)~\cite{rfc7519, springsecurity} & Session/Cookie lưu trạng thái phía server & Phù hợp mô hình tách biệt Frontend/Backend (Vercel--Render), dễ kiểm thử bằng Postman/Swagger và mở rộng ngang. \\
 \hline
-Sinh mã QR thanh toán & Dựng EMVCo TLV + CRC-16 ở Backend~\cite{emvco} và vẽ SVG bằng \texttt{qr.js} & Gọi API tạo ảnh QR từ dịch vụ bên thứ ba & Chạy ổn định 100\% khi demo offline, không phụ thuộc hạn mức mạng ngoài, vẫn giữ chuẩn EMVCo quét được thực tế. \\
+Sinh mã QR thanh toán & Dựng EMVCo TLV + CRC-16 ở Backend~\cite{emvco} và vẽ SVG bằng \texttt{qr.js} & Gọi API tạo ảnh QR từ dịch vụ bên thứ ba & Chạy ổn định 100\% khi chạy offline, không phụ thuộc hạn mức mạng ngoài, vẫn giữ chuẩn EMVCo quét được thực tế. \\
 \hline
 \end{tabular}
 \end{table}
@@ -366,7 +366,7 @@ Bảng~\ref{tab:screens} tóm tắt mục đích sử dụng và các thành ph�
 \hline
 \texttt{products/\allowbreak products.html} & Công khai & Thông tin chi tiết thẻ, bộ chọn mệnh giá SKU, nút thêm giỏ/mua ngay, nút lưu Wishlist, hướng dẫn nạp và danh sách đánh giá. \\
 \hline
-\texttt{Auth.html} & Công khai & Biểu mẫu đăng nhập/đăng ký và 2 nút điền nhanh tài khoản Demo (Customer / Admin) để tiện kiểm thử. \\
+\texttt{Auth.html} & Công khai & Biểu mẫu đăng nhập/đăng ký\\
 \hline
 \texttt{Cart.html}, \texttt{Checkout.html} & Khách hàng & Điều chỉnh số lượng giỏ hàng; biểu mẫu nhận mã điện tử (tên, email, SĐT, lời nhắn), ô áp mã Coupon và chọn kênh thanh toán. \\
 \hline

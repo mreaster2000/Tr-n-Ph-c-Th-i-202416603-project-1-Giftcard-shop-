@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Gift Card Shop V2 API",
-    "description": "Full V2 digital gift card storefront demo flow.\n\n1. Start backend (run-demo.bat for H2 OR run-dev.bat for MySQL).\n2. Click Run Collection to execute Auth -> Catalog -> Cart & Digital Checkout -> V2 Coupons/Wallet/Wishlist/QR -> Admin -> Security Checks.\n\nTokens and IDs are saved automatically by test scripts.",
+    "description": "Full V2 digital gift card storefront flow.\n\n1. Start backend (run-dev.bat, MySQL).\n2. Click Run Collection to execute Auth -> Catalog -> Cart & Digital Checkout -> V2 Coupons/Wallet/Wishlist/QR -> Admin -> Security Checks.\n\nTokens and IDs are saved automatically by test scripts.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -62,7 +62,7 @@
                 "login"
               ]
             },
-            "description": "Demo user account seeded by DataInitializer.",
+            "description": "User account seeded by DataInitializer.",
             "auth": {
               "type": "noauth"
             },
@@ -611,7 +611,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"recipientName\": \"Demo Buyer\",\n  \"recipientEmail\": \"user@giftcard.com\",\n  \"recipientPhone\": \"0912345678\",\n  \"giftNote\": \"Testing digital checkout from Postman!\",\n  \"couponCode\": \"WELCOME10\"\n}"
+              "raw": "{\n  \"recipientName\": \"Test Buyer\",\n  \"recipientEmail\": \"user@giftcard.com\",\n  \"recipientPhone\": \"0912345678\",\n  \"giftNote\": \"Testing digital checkout from Postman!\",\n  \"couponCode\": \"WELCOME10\"\n}"
             }
           },
           "event": [
@@ -671,7 +671,7 @@
                 "exec": [
                   "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));",
                   "pm.collectionVariables.set('payment_url', pm.response.text());",
-                  "// In demo (mock) mode, open this URL in a browser to complete payment."
+                  "// In mock payment mode, open this URL in a browser to complete payment."
                 ]
               }
             }

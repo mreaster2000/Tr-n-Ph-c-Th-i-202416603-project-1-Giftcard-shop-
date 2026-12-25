@@ -51,15 +51,11 @@
 			<artifactId>mysql-connector-j</artifactId>
 			<scope>runtime</scope>
 		</dependency>
-		<!-- H2 in-memory DB: used by tests AND by the "demo" profile (no MySQL needed) -->
+		<!-- H2 in-memory DB: used ONLY by automated unit tests (the app itself runs on MySQL) -->
 		<dependency>
 			<groupId>com.h2database</groupId>
 			<artifactId>h2</artifactId>
-			<scope>runtime</scope>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-h2console</artifactId>
+			<scope>test</scope>
 		</dependency>
 		
 		<dependency>

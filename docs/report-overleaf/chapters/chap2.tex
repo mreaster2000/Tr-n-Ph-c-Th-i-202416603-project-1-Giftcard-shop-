@@ -100,10 +100,10 @@ Luồng sự kiện chính (Đăng ký) &
 1. Người dùng nhập thông tin tại tab Sign Up và gửi \texttt{POST /\allowbreak auth/\allowbreak signup}. \newline
 2. \texttt{AuthController} kiểm tra email và mật khẩu không rỗng, chuẩn hóa email chữ thường và kiểm tra chưa tồn tại trong \texttt{UserRepository}. \newline
 3. Hệ thống băm mật khẩu bằng \texttt{BCryptPasswordEncoder}, gán cứng \texttt{role = "ROLE\_\allowbreak USER"} (bỏ qua mọi trường \texttt{role} do client gửi lên), lưu người dùng mới và tự tạo giỏ hàng trống tương ứng. \newline
-4. \texttt{JwtProvider} sinh JWT ký HMAC-SHA (tối thiểu 256-bit theo độ dài khóa bí mật; khóa mặc định demo chọn HS384)~\cite{rfc7519} và trả mã \texttt{201 Created}. \\
+4. \texttt{JwtProvider} sinh JWT ký HMAC-SHA (tối thiểu 256-bit theo độ dài khóa bí mật; khóa mặc định chọn HS384)~\cite{rfc7519} và trả mã \texttt{201 Created}. \\
 \hline
 Luồng sự kiện chính (Đăng nhập) &
-1. Người dùng nhập email, mật khẩu (hoặc bấm nút Demo nhanh) và gửi \texttt{POST /\allowbreak auth/\allowbreak login}. \newline
+1. Người dùng nhập email, mật khẩu  và gửi \texttt{POST /\allowbreak auth/\allowbreak login}. \newline
 2. Hệ thống đối chiếu mật khẩu qua \texttt{BCryptPasswordEncoder.matches}, sinh JWT và trả \texttt{200 OK}. Frontend lưu token vào \texttt{localStorage}. \\
 \hline
 Luồng ngoại lệ &
@@ -374,5 +374,5 @@ Ngoài các yêu cầu nghiệp vụ trên, hệ thống cần đáp ứng các 
     \item \textbf{Tính nhất quán và kiểm soát đồng thời:} Áp dụng khóa lạc quan \texttt{@Version} của Hibernate~\cite{hibernate} trên \texttt{Product} và \texttt{Sku} cùng giao dịch \texttt{@Transactional} khi tạo đơn, trừ ví và cấp phát mã thẻ nhằm ngăn bán vượt tồn kho hoặc cấp mã trùng lặp.
     \item \textbf{Độ tin cậy và khả năng tự phục hồi:} Tác vụ nền \texttt{OrderScheduler} định kỳ kiểm tra mỗi 60 giây để hủy đơn \texttt{PENDING} quá 15 phút và hoàn tồn kho; cơ chế khởi tạo \texttt{DataInitializer} đảm bảo môi trường demo luôn có sẵn dữ liệu hợp lệ khi khởi động.
     \item \textbf{Hiệu năng:} API danh sách sản phẩm hỗ trợ phân trang phía server; các cột hay truy vấn như \texttt{product.category\_\allowbreak id}, \texttt{product.discounted\_\allowbreak price}, \texttt{orders.user\_\allowbreak id}, \texttt{orders.order\_\allowbreak status} và \texttt{wallet\_\allowbreak transaction.user\_\allowbreak id} đều được đánh chỉ mục (Index) trong CSDL.
-    \item \textbf{Tính tương thích và dễ triển khai:} Giao diện web hoạt động ổn định trên các trình duyệt phổ biến (Chrome, Edge, Firefox) ở cả màn hình máy tính và di động; hệ thống chạy được bằng 1 lệnh với H2 In-Memory (chế độ chấm bài), MySQL 8 qua Docker Compose hoặc triển khai đám mây trên Render và Vercel.
+    \item \textbf{Tính tương thích và dễ triển khai:} Giao diện web hoạt động ổn định trên các trình duyệt phổ biến (Chrome, Edge, Firefox) ở cả màn hình máy tính và di động; hệ thống chạy được bằng 1 lệnh với MySQL 8 cục bộ, MySQL 8 qua Docker Compose hoặc triển khai đám mây trên Render và Vercel.
 \end{itemize}

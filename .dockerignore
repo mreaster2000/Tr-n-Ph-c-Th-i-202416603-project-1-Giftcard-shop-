@@ -1,7 +1,6 @@
 .git
 backend/target
 **/application-local.properties
-demo
 docs
 postman
 *.zip

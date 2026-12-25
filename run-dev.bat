@@ -8,7 +8,6 @@ if not exist "src\main\resources\application-local.properties" (
     echo.
     echo Copy application-local.properties.example to application-local.properties
     echo and put your local MySQL username and password inside it first.
-    echo Or double-click run-demo.bat for zero-setup H2 classroom demo mode.
     echo ========================================================================
     pause
     exit /b 1
