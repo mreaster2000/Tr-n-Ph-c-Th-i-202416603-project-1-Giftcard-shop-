@@ -42,8 +42,7 @@ public class CartItemServiceImplementation implements CartItemService {
             throw new CartItemException("Cart item quantity must be at least 1.");
         }
         CartItem item = findCartItemById(id);
-        
-        // check if the userID matches the userId from the item
+
         if (item.getUserId().equals(userId)){
             item.setQuantity(cartItems.getQuantity());
             item.setPrice(item.getQuantity()*item.getProduct().getPrice());

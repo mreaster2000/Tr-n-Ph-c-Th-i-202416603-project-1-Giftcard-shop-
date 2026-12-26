@@ -352,7 +352,7 @@ const imgFor = url => {
 };
 const avgRating = p => {
     const r = Array.isArray(p.ratings) ? p.ratings : [];
-    return r.length ? r.reduce((s, x) => s + (Number(x.rating) || 0), 0) / r.length : 4.8;
+    return r.length ? r.reduce((s, x) => s + (Number(x.rating) || 0), 0) / r.length : 0;
 };
 
 const qs = new URLSearchParams(window.location.search);
@@ -423,6 +423,10 @@ async function fetchCatalog() {
             const sale = Number(p.discountedPrice) > 0 ? Number(p.discountedPrice) : orig;
             const disc = orig > sale ? Math.round((1 - sale / orig) * 100) : (Number(p.discountedPercent) || 0);
             const rating = avgRating(p);
+            const ratingCount = Array.isArray(p.ratings) ? p.ratings.length : 0;
+            const ratingTitle = ratingCount
+                ? `${rating.toFixed(1)} / 5 (${ratingCount} rating${ratingCount === 1 ? '' : 's'})`
+                : 'No ratings yet';
             return `
                 <a href="products/products.html?id=${encodeURIComponent(p.id)}&name=${encodeURIComponent(p.title)}" class="cat-card">
                     ${disc > 0 ? `<span class="card-disc-badge">-${disc}%</span>` : ''}
@@ -438,7 +442,10 @@ async function fetchCatalog() {
                                 <span class="price">${money(sale)}</span>
                                 ${orig > sale ? `<span class="price-old">${money(orig)}</span>` : ''}
                             </div>
-                            <div class="stars" style="--rating:${rating};font-size:15px;">★★★★★</div>
+                            <div class="rating-row" title="${esc(ratingTitle)}">
+                                <span class="stars" style="--rating:${rating};font-size:15px;letter-spacing:1.5px;">★★★★★</span>
+                                <span class="rating-label">${ratingCount ? rating.toFixed(1) : 'New'}</span>
+                            </div>
                         </div>
                     </div>
                 </a>`;

@@ -11,11 +11,7 @@ import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/**
- * Serves the static frontend (folder configured by app.frontend-dir, default ../frontend)
- * from the backend itself, so the whole shop runs on http://localhost:5432 with no
- * extra web server and no CORS problems. If the folder does not exist, nothing is served.
- */
+// Mounts static frontend folder (default ../frontend) on the same port as the API
 @Configuration
 public class FrontendWebConfig implements WebMvcConfigurer {
 

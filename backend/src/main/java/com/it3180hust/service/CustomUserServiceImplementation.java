@@ -31,7 +31,6 @@ public class CustomUserServiceImplementation implements UserDetailsService {
 
         List<GrantedAuthority> authorities = new ArrayList<>();
 
-        // check if user's role is null or not to attach their role to authorities
         if (user.getRole() != null && !user.getRole().isEmpty()){
             authorities.add(new SimpleGrantedAuthority(user.getRole()));
         }

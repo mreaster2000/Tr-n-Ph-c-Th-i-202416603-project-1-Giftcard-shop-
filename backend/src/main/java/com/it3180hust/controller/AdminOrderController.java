@@ -51,7 +51,6 @@ public class AdminOrderController {
         return new ResponseEntity<>(order, HttpStatus.OK);
     }
 
-    // 3. Bổ sung endpoint deliver còn thiếu
     @PutMapping("/{orderId}/deliver")
     public ResponseEntity<Order> deliveredOrderHandler(@PathVariable Long orderId) throws OrderException {
         Order order = orderService.deliveredOrder(orderId);
@@ -73,7 +72,7 @@ public class AdminOrderController {
 
         ApiResponse res = new ApiResponse();
         res.setMessage("Order Deleted Successfully");
-        res.setStatus(true); // <--- Bật dòng này lên để trả về trạng thái true (thành công)
+        res.setStatus(true);
 
         return new ResponseEntity<>(res, HttpStatus.OK);
     }

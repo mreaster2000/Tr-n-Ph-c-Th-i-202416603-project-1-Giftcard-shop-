@@ -21,7 +21,7 @@ public class Review {
 
     @ManyToOne 
     @JoinColumn(name="product_id")
-    @JsonIgnore // không tạo thêm info cho json file --> không loop
+    @JsonIgnore // prevent circular JSON serialization with Product
     private Product product;
 
     @ManyToOne 

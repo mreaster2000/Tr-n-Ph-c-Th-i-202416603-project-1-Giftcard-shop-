@@ -25,7 +25,7 @@ public class PaymentServiceImplementation implements PaymentService {
     private final OrderService orderService;
     private final VNPayConfig config;
 
-    /** Random per-run key used to sign mock payment links (mock mode only). */
+    // Ephemeral HMAC key for signing local mock payment callbacks
     private final byte[] mockKey = new byte[32];
 
     public PaymentServiceImplementation(OrderService orderService, VNPayConfig config) {
@@ -44,7 +44,6 @@ public class PaymentServiceImplementation implements PaymentService {
         }
 
         if (config.isMockMode()) {
-            // Mock mode: skip the real gateway, send the user to our own mock callback
             return config.getBackendUrl() + "/api/payment/mock-callback?orderId=" + order.getId()
                     + "&signature=" + hmacHex(mockKey, String.valueOf(order.getId()));
         }
@@ -180,7 +179,7 @@ public class PaymentServiceImplementation implements PaymentService {
         String accountNumber = isMomo ? "0988 686 826" : "0988 6868 2026";
         String accountName = "GIFTCARD SHOP DIGITAL VN";
 
-        // EMVCo-style QR payload string (scannable as a real QR matrix offline)
+        // Build EMVCo QR payload for client-side QR rendering
         String qrPayload = buildEmvPayload(bankCode, accountNumber.replace(" ", ""), amount, memo);
 
         String sig = hmacHex(mockKey, String.valueOf(order.getId()));

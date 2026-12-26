@@ -187,7 +187,10 @@ if (productGrid) {
                         <p class="price">${money(product.price)}</p>
                         ${product.originalPrice > 0 ? `<span class="price-old">${money(product.originalPrice)}</span>` : ''}
                     </div>
-                    <div class="stars" style="--rating: ${product.rating || 4.8}">★★★★★</div>
+                    <div class="rating-row" title="${product.rating > 0 ? `${product.rating.toFixed(1)} / 5` : 'No ratings yet'}">
+                        <span class="stars" style="--rating: ${product.rating || 0}">★★★★★</span>
+                        <span class="rating-label">${product.rating > 0 ? product.rating.toFixed(1) : 'New'}</span>
+                    </div>
                 </div>
             </a>
         `).join('');
@@ -329,19 +332,13 @@ async function loadLimitedTimeOffers() {
 }
 loadLimitedTimeOffers();
 
-/* ---------- voucher images ----------
-   Order tried: the product's own imageUrl (unless it is the shared placeholder),
-   then product_images/voucher/<brand>.webp, then <brand>.svg, then generic icon, then testing.png. */
-const VOUCHER_ICON = { starbucks: 'coffee', highlands: 'coffee', kfc: 'food', grab: 'ride', agoda: 'hotel',
-                       traveloka: 'flight', cgv: 'cinema', lotte: 'cinema', karaoke: 'karaoke' };
+/* ---------- voucher images ---------- */
 function voucherImages(product) {
     const brand = String(product.brand || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const own = product.imageUrl && !/voucher images/i.test(product.imageUrl) ? [imageFromBackend(product.imageUrl)] : [];
     return [
         ...own,
-        brand ? 'product_images/voucher/' + brand + '.webp' : null,
-        brand ? 'product_images/voucher/' + brand + '.svg' : null,
-        VOUCHER_ICON[brand] ? 'product_images/voucher/' + VOUCHER_ICON[brand] + '.svg' : null,
+        brand ? 'product_images/voucher/' + brand + '.png' : null,
         'product_images/testing.png'
     ].filter(Boolean);
 }
@@ -385,7 +382,10 @@ async function loadVoucherProducts() {
                             <div class="info">
                                 <h4>${esc(product.title)}</h4>
                                 <p class="price">${esc(money(product.discountedPrice > 0 ? product.discountedPrice : product.price))}</p>
-                                <p class="stars" style="--rating: ${averageRating(product) || 4.8}">★★★★★</p>
+                                <div class="rating-row" title="${averageRating(product) > 0 ? `${averageRating(product).toFixed(1)} / 5` : 'No ratings yet'}">
+                                    <span class="stars" style="--rating: ${averageRating(product)}">★★★★★</span>
+                                    <span class="rating-label">${averageRating(product) > 0 ? averageRating(product).toFixed(1) : 'New'}</span>
+                                </div>
                             </div>
                         </a>
                     `).join('')}
@@ -438,7 +438,10 @@ loadVoucherProducts();
                             <div class="svc-info">
                                 <h4>${esc(product.title)}</h4>
                                 <p class="svc-price">${esc(money(product.discountedPrice > 0 ? product.discountedPrice : product.price))}</p>
-                                <div class="stars" style="--rating: ${averageRating(product) || 4.8}">★★★★★</div>
+                                <div class="rating-row" title="${averageRating(product) > 0 ? `${averageRating(product).toFixed(1)} / 5` : 'No ratings yet'}">
+                                    <span class="stars" style="--rating: ${averageRating(product)}">★★★★★</span>
+                                    <span class="rating-label">${averageRating(product) > 0 ? averageRating(product).toFixed(1) : 'New'}</span>
+                                </div>
                             </div>
                         </a>
                     `).join('')}

@@ -8,10 +8,7 @@ import java.util.Set;
 
 import com.it3180hust.model.Product;
 
-/**
- * Generates unique fulfillment gift card redemption codes in the format
- * {@code <PREFIX>-XXXX-XXXX-XXXX} using an unambiguous uppercase alphabet.
- */
+// Generates unique <PREFIX>-XXXX-XXXX-XXXX gift card codes
 public final class GiftCardCodeGenerator {
 
     private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

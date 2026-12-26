@@ -1,111 +1,91 @@
-# Gift Card Shop: Project 1 (Trần Phúc Thái, 202416603)
+# Gift Card Shop (Project 1 - IT3150)
 
-A gift card / game top-up e-commerce shop. It has:
+Student: Trần Phúc Thái (202416603) - HUST  
+Web application for selling digital game gift cards, subscription cards, and e-vouchers.
 
-| Folder | What it is |
-|---|---|
-| [`backend/`](backend) | Spring Boot 4 REST API (JWT auth, cart, orders, VNPay/mock payment, admin analytics). Improved version of the team backend from [Cuongverse/ecommerce-and-order-management-web (develop)](https://github.com/Cuongverse/ecommerce-and-order-management-web/tree/develop), snapshot `c44ec9a` |
-| [`frontend/`](frontend) | Storefront + admin portal (HTML/CSS/JS) that talks to the backend |
-| [`database/`](database) | MySQL Workbench ERD (`SQL.mwb`) and executable MySQL 8 DDL ([`schema.sql`](database/schema.sql)) |
-| [`postman/`](postman) | Postman collection [`GiftcardShop.postman_collection.json`](postman/GiftcardShop.postman_collection.json) |
-| [`scripts/smoke-test.sh`](scripts/smoke-test.sh) | End-to-end API check (curl + jq) |
+## Tech stack
 
----
+- Backend: Java 17, Spring Boot 4.1.3, Spring Security (JWT), Spring Data JPA
+- Database: MySQL 8
+- Frontend: HTML, CSS, JavaScript (served directly by Spring Boot on port 5432)
+- API docs & testing: Swagger UI (`/swagger-ui.html`), Postman, JUnit 5
 
-## Quick start (MySQL)
+## Project layout
 
-1. Start **MySQL 8** (service on port 3306).
-2. Copy `backend/src/main/resources/application-local.properties.example` → `application-local.properties` (same folder) and put your MySQL password in it. The file is git-ignored.
-3. Run **`run-dev.bat`** (Windows) or **`./run-dev.sh`** (Git Bash / macOS / Linux). Wait for `Started EcommerceApplication`.
-4. Open http://localhost:5432/site.html
+- `backend/` - Spring Boot REST API (auth, catalog, cart, checkout, QR/VNPay payment, wallet, coupons, wishlist, admin)
+- `frontend/` - Storefront and admin pages (`site.html`, `Catalog.html`, `Payment.html`, `Wallet.html`, `Profile.html`, `Guide.html`, `Admin.html`)
+- `database/` - MySQL schema (`schema.sql`) and Workbench ERD (`SQL.mwb`)
+- `postman/` - Postman collection (`GiftcardShop.postman_collection.json`) for testing all endpoints
+- `docs/` - Project report (LaTeX/PDF) and presentation slides
+- `scripts/` - End-to-end API smoke test script
 
-| URL | What |
-|---|---|
-| http://localhost:5432/site.html | Homepage (Deals, Featured Cards, Digital Services, Vietnam E-Vouchers) |
-| http://localhost:5432/Catalog.html | Full Catalog with search, category/platform/region/price filters & sorting |
-| http://localhost:5432/Payment.html | VietQR & MoMo QR Payment screen (reached automatically from Digital Checkout) |
-| http://localhost:5432/Wallet.html | Store Wallet balance, QR top-up, and transaction ledger |
-| http://localhost:5432/Profile.html | Account Center: profile, Gift Card Key Vault, orders, vouchers, wishlist, security |
-| http://localhost:5432/Guide.html | Platform Redemption Guides & FAQ |
-| http://localhost:5432/Admin.html | Admin Portal (Analytics, Digital Orders, Products, Promo Coupons) |
-| http://localhost:5432/swagger-ui.html | Interactive Swagger / OpenAPI docs |
+## Requirements
 
-Seeded accounts & promo codes (created automatically in MySQL on first start):
+- JDK 17+
+- MySQL 8 running locally on port `3306`
+- Maven wrapper (`mvnw.cmd` / `./mvnw`) is included, so Maven does not need to be installed separately
 
-| Role | Email | Password | Notes |
-|---|---|---|---|
-| Customer | `user@giftcard.com` | `user123` | Starts with a `1,500,000₫` Store Wallet welcome balance |
-| Admin | `admin@giftcard.com` | `admin123` | Full Dashboard, Orders, Products, and Coupons management |
+## Running locally
 
-Seeded promo codes: `WELCOME10` (-10%, max 200k), `GAMER50K` (-50k from 300k), `FLASH15` (-15% from 500k).
-
-Checkout uses **Instant Digital Delivery** (no shipping address or COD) and transitions to a **VietQR / MoMo QR** screen (or 1-click **Store Wallet** checkout) that unlocks gift card redemption codes upon confirmation.
-
----
-
-## Full setup (real MySQL): what you need on your computer
-
-| # | Tool | Notes |
-|---|---|---|
-| 1 | **JDK 17+** | The project targets Java 17. JDK 17 or 21 (LTS) is recommended. Newer JDKs also work, but then IntelliJ must be up to date. In IntelliJ: *File → Project Structure → SDK*. |
-| 2 | **Git** | To clone this repo |
-| 3 | **Maven** | *Nothing to install.* Use the included wrapper `mvnw` / `mvnw.cmd` |
-| 4 | **MySQL 8** + MySQL Workbench | The service must be running on port 3306 |
-| 5 | **IntelliJ IDEA** | Open `backend/pom.xml` as a project |
-| 6 | **Postman** | Import `postman/GiftcardShop.postman_collection.json` |
-| 7 | Docker Desktop *(optional)* | `docker compose up --build` runs MySQL + backend |
-
-### Steps
-
-1. **Create the database** (MySQL Workbench or the `mysql` CLI):
+1. Create the database in MySQL (or import the full schema):
    ```bash
    mysql -u root -p < database/schema.sql
    ```
-   *(Or run `CREATE DATABASE giftcard_shop CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;` — Hibernate also creates/updates tables automatically via `ddl-auto=update`.)*
-2. **Add your password locally (never commit it):**
-   copy `backend/src/main/resources/application-local.properties.example` → `application-local.properties` in the same folder and fill in `spring.datasource.password`.
-   The file is git-ignored. Alternatively, set env vars `MYSQL_USER` / `MYSQL_PASSWORD`.
-3. **Run:** `run-dev.bat` (Windows), `./run-dev.sh` (Git Bash/macOS/Linux), or the IntelliJ config **Backend (dev - MySQL)**.
-4. Open http://localhost:5432/site.html. The accounts above are seeded into MySQL automatically.
+   Hibernate is set to `ddl-auto=update`, so creating an empty `giftcard_shop` database also works.
 
-### Configuration reference (env var → property)
+2. Copy `backend/src/main/resources/application-local.properties.example` to `backend/src/main/resources/application-local.properties` and set your MySQL username/password:
+   ```properties
+   spring.datasource.username=root
+   spring.datasource.password=your_password
+   ```
+   `application-local.properties` is listed in `.gitignore`.
 
-| Env var | Default | Purpose |
+3. Start the server:
+   - Windows: run `run-dev.bat`
+   - macOS / Linux / Git Bash: run `./run-dev.sh`
+   - IntelliJ IDEA: open `backend/pom.xml` and run `Backend (dev - MySQL)`
+   - Docker: `docker compose up --build`
+
+4. Open in browser:
+   - Storefront: `http://localhost:5432/site.html`
+   - Catalog: `http://localhost:5432/Catalog.html`
+   - Admin panel: `http://localhost:5432/Admin.html`
+   - Swagger UI: `http://localhost:5432/swagger-ui.html`
+
+## Default test accounts & coupons
+
+Seeded automatically on first startup:
+
+| Role | Email | Password |
 |---|---|---|
-| `SPRING_PROFILES_ACTIVE` | `dev` | `dev` = MySQL (the only runtime profile) |
-| `PORT` | `5432` | HTTP port |
-| `DATABASE_URL`, `MYSQL_USER`, `MYSQL_PASSWORD` | local `giftcard_shop`, `root`, *(empty)* | MySQL connection |
-| `JWT_SECRET` | dev-only value | JWT signing key (≥ 32 chars). **Set this outside local dev.** |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:*,http://127.0.0.1:*,null` | Frontend origins allowed to call the API |
-| `FRONTEND_DIR` | `../frontend` | Static frontend served by the backend |
-| `PAYMENT_MODE` | `mock` | `mock` or `vnpay` |
-| `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` | *(empty)* | VNPay sandbox credentials (from sandbox.vnpayment.vn) |
+| Customer | `user@giftcard.com` | `user123` |
+| Admin | `admin@giftcard.com` | `admin123` |
 
----
+Sample promo codes: `WELCOME10` (10% off, max 200k), `GAMER50K` (50k off orders from 300k), `FLASH15` (15% off orders from 500k).
+
+## Environment variables
+
+All defaults work for local development; override these when deploying:
+
+| Variable | Default | Notes |
+|---|---|---|
+| `PORT` | `5432` | Server port |
+| `DATABASE_URL` | `jdbc:mysql://localhost:3306/giftcard_shop?...` | MySQL JDBC URL |
+| `MYSQL_USER` / `MYSQL_PASSWORD` | `root` / *(empty)* | Database credentials |
+| `JWT_SECRET` | local dev key | At least 32 characters |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:*,http://127.0.0.1:*,null` | Allowed frontend origins |
+| `PAYMENT_MODE` | `mock` | `mock` (local QR callback) or `vnpay` |
+| `VNPAY_TMN_CODE` / `VNPAY_HASH_SECRET` | *(empty)* | Required only when `PAYMENT_MODE=vnpay` |
 
 ## Testing
 
 ```bash
-cd backend && ./mvnw test           # unit/integration tests (use a throw-away in-memory DB; your MySQL data is untouched)
-scripts/smoke-test.sh               # end-to-end API flow against a running backend
-npx newman run postman/GiftcardShop.postman_collection.json   # or use Postman's Collection Runner
+cd backend
+./mvnw test
 ```
 
----
+For manual/automated API testing, import `postman/GiftcardShop.postman_collection.json` into Postman (with the backend running on `http://localhost:5432`) and click **Run collection**.
 
-## What was improved over the original backend
+## Notes
 
-The backend in [`backend/`](backend) started as a copy of the team repo (the original repo is not modified). Changes:
-
-- **No secrets in code:** the DB password, JWT secret and VNPay keys moved to env vars / git-ignored `application-local.properties`.
-- **Profile:** `dev` (MySQL) with git-ignored local overrides.
-- **Gift card domain fields & code delivery:** added `platform` and `region` metadata to products (and Admin/product detail pages) and automatic, idempotent redemption code delivery (`OrderItem.deliveredCodes` / `redemptionCodes`) when an order is paid or confirmed — rendered with a copy button on `Orders.html`.
-- **Executable MySQL schema:** generated [`database/schema.sql`](database/schema.sql) matching the JPA entities alongside [`database/SQL.mwb`](database/SQL.mwb).
-- **Mock payment mode:** the checkout → payment → result flow works without VNPay credentials. Links are HMAC-signed, so they can't be forged.
-- **VNPay:** signature verification moved into the service. The return URL and frontend URL are configurable (no more hardcoded `127.0.0.1:5500/src_front`).
-- **Security:** CORS uses an explicit origin list instead of `*` with credentials. Invalid/expired tokens return **401** (they used to cause a 500). Unauthenticated → 401 JSON, forbidden → 403 JSON.
-- **Swagger UI works:** springdoc upgraded 2.5 → 3.x (2.x doesn't support Spring Boot 4).
-- **The backend serves the frontend:** one URL, no Live Server and no CORS issues.
-- **Seed data uses the real product images** from `frontend/product_images`.
-- Launchers for Windows/macOS/Linux, IntelliJ run configs, Dockerfile + `docker-compose.yml`, a Postman collection covering the whole flow, and an API smoke test.
-- Small fixes: `CategoryRepostiory` → `CategoryRepository`, SQL logging off by default, explicit OSIV setting.
+The backend structure was adapted from `Cuongverse/ecommerce-and-order-management-web` and reworked for digital gift cards (instant digital checkout, automatic redemption code generation, wallet balance, coupons, wishlist, and QR/VNPay payment handling).

@@ -30,7 +30,6 @@ public class User{
     private String firstName;
     private String lastName;
 
-    // password will NEVER be serialized in JSON responses.
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
     @Column(unique = true, nullable = false)
@@ -41,7 +40,6 @@ public class User{
     @Column(name = "balance")
     private Long balance = 0L;
 
-    // one user can have many addresses
     @OneToMany(mappedBy = "user", cascade=CascadeType.ALL)
     private List<Address> address = new ArrayList<>();
 
@@ -49,7 +47,6 @@ public class User{
     @CollectionTable(name="payment_information", joinColumns = @JoinColumn (name="user_id"))
     private List<PaymentInformation> paymentInformation = new ArrayList<>();
     
-    // one user can rate many products
     @OneToMany(mappedBy="user", cascade=CascadeType.ALL)
     @JsonIgnore 
     private List<Rating> ratings = new ArrayList<>();

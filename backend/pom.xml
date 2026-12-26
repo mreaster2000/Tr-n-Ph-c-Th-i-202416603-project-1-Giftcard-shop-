@@ -12,7 +12,7 @@
 	<artifactId>ecommerce</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>giftcard-shop-backend</name>
-	<description>Gift card shop backend (Spring Boot). Based on Cuongverse/ecommerce-and-order-management-web (develop).</description>
+	<description>Spring Boot REST API for Gift Card Shop (Project 1)</description>
 	<url/>
 	<licenses>
 		<license/>
@@ -51,7 +51,7 @@
 			<artifactId>mysql-connector-j</artifactId>
 			<scope>runtime</scope>
 		</dependency>
-		<!-- H2 in-memory DB: used ONLY by automated unit tests (the app itself runs on MySQL) -->
+		<!-- H2 used for unit/integration tests -->
 		<dependency>
 			<groupId>com.h2database</groupId>
 			<artifactId>h2</artifactId>
@@ -61,7 +61,6 @@
 		<dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-			<!-- springdoc 3.x is required for Spring Boot 4 (2.x only supports Boot 3) -->
 			<version>3.2.1</version>
 		</dependency>
 		

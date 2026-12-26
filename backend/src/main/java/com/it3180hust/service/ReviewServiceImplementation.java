@@ -18,10 +18,7 @@ public class ReviewServiceImplementation implements ReviewService {
     private ReviewRepository reviewRepository;
     private ProductService productService;
 
-    // không để constructor default vì Spring sẽ gọi nó thay vì constructor này
-    // lí do: Khi Spring @Service có nhiều constructor mà không có @Autowired thì sẽ
-    // mặc định gọi constructor default 
-    public ReviewServiceImplementation(ReviewRepository reviewRepository, 
+    public ReviewServiceImplementation(ReviewRepository reviewRepository,
                                     ProductService productService) {
         this.reviewRepository = reviewRepository;
         this.productService = productService;
@@ -42,7 +39,6 @@ public class ReviewServiceImplementation implements ReviewService {
     }
 
     @Override
-    // lấy tất cả review cho sản phẩm với id = productId
     public List<Review> getAllReview(Long productId) {
         return reviewRepository.getAllProductsReview(productId);
     }

@@ -18,6 +18,8 @@ public interface OrderRepository extends JpaRepository<Order, Long>{
 
         long countByOrderStatus(String orderStatus);
 
+        long countByUserId(Long userId);
+
         @Query("SELECT COALESCE(SUM(o.totalDiscountedPrice), 0) FROM Order o WHERE o.orderStatus = :orderStatus")
         long sumDiscountedRevenueByStatus(@Param("orderStatus") String orderStatus);
 

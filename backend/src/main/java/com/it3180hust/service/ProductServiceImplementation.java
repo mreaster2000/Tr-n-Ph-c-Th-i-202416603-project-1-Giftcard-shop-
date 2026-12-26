@@ -284,7 +284,7 @@ public class ProductServiceImplementation implements ProductService{
         Product product = findProductById(productId);
         int reservedQuantity = product.getReservedQuantity();
 
-        // update only properties which are listed on the json file
+        // Copy only non-null incoming fields while preserving stock reservation counters
         String[] ignoredProperties = PropertyUtils.getIgnoredPropertyNames(req);
         String[] protectedStockProperties = java.util.Arrays.copyOf(ignoredProperties, ignoredProperties.length + 2);
         protectedStockProperties[ignoredProperties.length] = "physicalQuantity";

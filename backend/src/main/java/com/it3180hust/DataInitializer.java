@@ -289,52 +289,52 @@ public class DataInitializer implements CommandLineRunner {
         Category software = createCategory("Software", digitalServices, 2);
 
         createProductIfNotExists("Netflix Gift Card", "Redeem Netflix Gift Card instantly to top up your streaming subscription with no credit card needed.",
-                streaming, 2500000, 2290000, "Netflix", "product_images/services/netflix.webp", 500);
+                streaming, 2500000, 2290000, "Netflix", "product_images/services/netflix.png", 500);
         createProductIfNotExists("Spotify Premium Card", "Add ad-free Spotify Premium months to your personal account with instant code delivery.",
-                streaming, 1500000, 1350000, "Spotify", "product_images/services/spotify.webp", 500);
+                streaming, 1500000, 1350000, "Spotify", "product_images/services/spotify.png", 500);
         createProductIfNotExists("Disney+ Gift Card", "Digital gift card for Disney+ movies, Marvel, Pixar, and Star Wars originals.",
-                streaming, 2500000, 2190000, "Disney+", "product_images/services/disney.webp", 500);
+                streaming, 2500000, 2190000, "Disney+", "product_images/services/disney.png", 500);
 
         createProductIfNotExists("Amazon Gift Card", "Shop millions of items worldwide with an instant Amazon digital gift card code.",
-                shopping, 12500000, 11800000, "Amazon", "product_images/services/amazon.webp", 500);
+                shopping, 12500000, 11800000, "Amazon", "product_images/services/amazon.png", 500);
         createProductIfNotExists("Google Play Gift Card", "Top up Google Play balance for Android games, apps, in-app items, and movies.",
-                shopping, 2500000, 2250000, "Google", "product_images/services/google-play.webp", 500);
+                shopping, 2500000, 2250000, "Google", "product_images/services/google-play.png", 500);
         createProductIfNotExists("Apple Gift Card", "All-in-one Apple Gift Card for App Store, Apple Music, iCloud+, and Apple Arcade.",
-                shopping, 5000000, 4690000, "Apple", "product_images/services/apple.webp", 500);
+                shopping, 5000000, 4690000, "Apple", "product_images/services/apple.png", 500);
 
         createProductIfNotExists("Discord Nitro", "Unlock HD streaming, custom emojis, server boosts, and larger uploads with Discord Nitro.",
-                social, 2500000, 2150000, "Discord", "product_images/services/discord.webp", 500);
+                social, 2500000, 2150000, "Discord", "product_images/services/discord.png", 500);
         createProductIfNotExists("Telegram Premium", "Upgrade to Telegram Premium for faster downloads, voice-to-text, and exclusive stickers.",
-                social, 1250000, 1090000, "Telegram", "product_images/services/telegram.webp", 500);
+                social, 1250000, 1090000, "Telegram", "product_images/services/telegram.png", 500);
         createProductIfNotExists("Twitch Gift Card", "Support your favorite streamers with Twitch subscriptions, Turbo, and Bits.",
-                social, 2500000, 2250000, "Twitch", "product_images/services/twitch.webp", 500);
+                social, 2500000, 2250000, "Twitch", "product_images/services/twitch.png", 500);
 
         createProductIfNotExists("Microsoft 365", "Official Microsoft 365 key with Word, Excel, PowerPoint, and 1TB OneDrive cloud storage.",
-                software, 2500000, 2190000, "Microsoft", "product_images/services/microsoft365.webp", 500);
+                software, 2500000, 2190000, "Microsoft", "product_images/services/microsoft365.png", 500);
         createProductIfNotExists("Adobe Creative Cloud", "All-Apps Adobe Creative Cloud digital subscription for Photoshop, Premiere Pro, and Illustrator.",
-                software, 7500000, 6690000, "Adobe", "product_images/services/adobe.webp", 500);
+                software, 7500000, 6690000, "Adobe", "product_images/services/adobe.png", 500);
         createProductIfNotExists("NordVPN Subscription", "High-speed encrypted VPN subscription protecting up to 10 devices worldwide.",
-                software, 3000000, 2590000, "NordVPN", "product_images/services/nordvpn.webp", 500);
+                software, 3000000, 2590000, "NordVPN", "product_images/services/nordvpn.png", 500);
 
         Category vouchers = createCategory("Vouchers", digitalServices, 2);
         createProductIfNotExists("Starbucks Voucher", "Starbucks Vietnam digital e-voucher valid at participating stores nationwide.",
-                vouchers, 500000, 450000, "Starbucks", "product_images/voucher/starbucks.webp", 500);
+                vouchers, 500000, 450000, "Starbucks", "product_images/voucher/starbucks.png", 500);
         createProductIfNotExists("KFC Voucher", "KFC Vietnam meal e-voucher for crispy chicken combos, dine-in or takeaway.",
-                vouchers, 300000, 265000, "KFC", "product_images/voucher/kfc.webp", 500);
+                vouchers, 300000, 265000, "KFC", "product_images/voucher/kfc.png", 500);
         createProductIfNotExists("Highlands Coffee Voucher", "Highlands Coffee e-voucher for Vietnamese phin coffee, Freeze, and teas.",
-                vouchers, 200000, 179000, "Highlands", "product_images/voucher/highlands.svg", 500);
+                vouchers, 200000, 179000, "Highlands", "product_images/voucher/highlands.png", 500);
         createProductIfNotExists("Grab Voucher", "Grab Vietnam e-voucher usable for GrabCar, GrabBike, and GrabFood orders.",
-                vouchers, 500000, 450000, "Grab", "product_images/voucher/grab.svg", 500);
+                vouchers, 500000, 450000, "Grab", "product_images/voucher/grab.png", 500);
         createProductIfNotExists("Agoda Voucher", "Agoda hotel & resort booking discount e-voucher with instant code delivery.",
-                vouchers, 2000000, 1790000, "Agoda", "product_images/voucher/agoda.svg", 500);
+                vouchers, 2000000, 1790000, "Agoda", "product_images/voucher/agoda.png", 500);
         createProductIfNotExists("Traveloka Voucher", "Traveloka flight, hotel, and Xperience booking e-voucher.",
-                vouchers, 1000000, 890000, "Traveloka", "product_images/voucher/traveloka.svg", 500);
+                vouchers, 1000000, 890000, "Traveloka", "product_images/voucher/traveloka.png", 500);
         createProductIfNotExists("CGV Cinema Voucher", "CGV Vietnam 2D movie ticket & popcorn combo e-voucher.",
-                vouchers, 400000, 350000, "CGV", "product_images/voucher/cgv.svg", 500);
+                vouchers, 400000, 350000, "CGV", "product_images/voucher/cgv.png", 500);
         createProductIfNotExists("Lotte Cinema Voucher", "Lotte Cinema Vietnam movie ticket & combo e-voucher.",
-                vouchers, 400000, 355000, "Lotte", "product_images/voucher/lotte.svg", 500);
+                vouchers, 400000, 355000, "Lotte", "product_images/voucher/lotte.png", 500);
         createProductIfNotExists("Karaoke Voucher", "VIP karaoke room & beverage e-voucher for weekend group sessions.",
-                vouchers, 600000, 520000, "Karaoke", "product_images/voucher/karaoke.svg", 500);
+                vouchers, 600000, 520000, "Karaoke", "product_images/voucher/karaoke.png", 500);
     }
 
     private void ensureSeedCoupons() {
@@ -562,26 +562,34 @@ public class DataInitializer implements CommandLineRunner {
         boolean needsUpgrade = currentUrl == null || currentUrl.isBlank()
                 || currentUrl.contains("testing.png")
                 || currentUrl.contains("voucher images")
-                || currentUrl.endsWith("/starbucks.svg")
-                || currentUrl.endsWith("/kfc.svg");
+                || currentUrl.startsWith("product_images/services/")
+                || currentUrl.startsWith("product_images/voucher/");
         if (!needsUpgrade) return null;
-        return switch (key) {
-            case "netflix" -> "product_images/services/netflix.webp";
-            case "spotify" -> "product_images/services/spotify.webp";
-            case "disney+" -> "product_images/services/disney.webp";
-            case "amazon" -> "product_images/services/amazon.webp";
-            case "google" -> "product_images/services/google-play.webp";
-            case "apple" -> "product_images/services/apple.webp";
-            case "discord" -> "product_images/services/discord.webp";
-            case "telegram" -> "product_images/services/telegram.webp";
-            case "twitch" -> "product_images/services/twitch.webp";
-            case "microsoft" -> "product_images/services/microsoft365.webp";
-            case "adobe" -> "product_images/services/adobe.webp";
-            case "nordvpn" -> "product_images/services/nordvpn.webp";
-            case "starbucks" -> "product_images/voucher/starbucks.webp";
-            case "kfc" -> "product_images/voucher/kfc.webp";
+        String target = switch (key) {
+            case "netflix" -> "product_images/services/netflix.png";
+            case "spotify" -> "product_images/services/spotify.png";
+            case "disney+" -> "product_images/services/disney.png";
+            case "amazon" -> "product_images/services/amazon.png";
+            case "google" -> "product_images/services/google-play.png";
+            case "apple" -> "product_images/services/apple.png";
+            case "discord" -> "product_images/services/discord.png";
+            case "telegram" -> "product_images/services/telegram.png";
+            case "twitch" -> "product_images/services/twitch.png";
+            case "microsoft" -> "product_images/services/microsoft365.png";
+            case "adobe" -> "product_images/services/adobe.png";
+            case "nordvpn" -> "product_images/services/nordvpn.png";
+            case "starbucks" -> "product_images/voucher/starbucks.png";
+            case "kfc" -> "product_images/voucher/kfc.png";
+            case "highlands" -> "product_images/voucher/highlands.png";
+            case "grab" -> "product_images/voucher/grab.png";
+            case "agoda" -> "product_images/voucher/agoda.png";
+            case "traveloka" -> "product_images/voucher/traveloka.png";
+            case "cgv" -> "product_images/voucher/cgv.png";
+            case "lotte" -> "product_images/voucher/lotte.png";
+            case "karaoke" -> "product_images/voucher/karaoke.png";
             default -> null;
         };
+        return (target != null && !target.equals(currentUrl)) ? target : null;
     }
 
     private Set<Size> buildSizes(int totalQuantity) {

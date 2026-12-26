@@ -201,7 +201,7 @@ public class OrderServiceImplementation implements OrderService {
             orderItemRepository.save(item);
         }
 
-        // 2. Làm trống giỏ hàng sau khi đặt hàng thành công
+        // Clear user cart after order is persisted
         cart.getCartItems().clear();
         cart.setTotalPrice(0);
         cart.setTotalDiscountedPrice(0);

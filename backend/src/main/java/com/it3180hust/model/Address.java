@@ -34,8 +34,6 @@ public class Address {
     @Column(name="zip_code")
     private String zipCode;
 
-    // many addresses can be mapped to one user
-    // but one address can have only one user
     @ManyToOne
     @JoinColumn(name="user_id")
     @JsonIgnore 
@@ -60,7 +58,6 @@ public class Address {
         this.mobile = mobile;
     }
 
-    // getters
     public Long getId(){
         return id;
     }
@@ -97,7 +94,6 @@ public class Address {
         return mobile;
     }
 
-    // setters
     public void setId(Long id){
         this.id = id;
     }

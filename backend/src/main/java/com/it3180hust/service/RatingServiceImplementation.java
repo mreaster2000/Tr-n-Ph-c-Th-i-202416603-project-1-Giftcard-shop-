@@ -26,29 +26,24 @@ public class RatingServiceImplementation implements RatingService{
         this.productRepository = productRepository ;
     }
 
+    // Upsert rating: update existing score for this user/product, or insert and increment counter
     @Override
     public Rating createRating(RatingRequest req, User user) throws ProductException {
         Product product = productService.findProductById(req.getProductId());
-
-        // Kiểm tra xem người dùng đã đánh giá sản phẩm này trước đó chưa
         Rating existingRating = ratingRepository.findByUserIdAndProductId(user.getId(), product.getId());
 
         if (existingRating != null) {
-            // Nếu đã đánh giá: Cập nhật lại điểm số cũ
             existingRating.setRating(req.getRating());
-            // Nếu có thêm trường nội dung/comment thì cập nhật ở đây
             existingRating.setCreatedAt(LocalDateTime.now());
             return ratingRepository.save(existingRating);
         }
 
-        // Nếu chưa: Tạo đánh giá mới
         Rating rating = new Rating();
         rating.setProduct(product);
         rating.setUser(user);
         rating.setRating(req.getRating());
         rating.setCreatedAt(LocalDateTime.now());
 
-        // Tăng biến đếm tổng số lượng đánh giá của sản phẩm lên 1
         product.setNumRatings(product.getNumRatings() + 1);
         productRepository.save(product);
 

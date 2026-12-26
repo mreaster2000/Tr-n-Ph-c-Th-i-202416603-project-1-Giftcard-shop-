@@ -79,6 +79,7 @@
             <button type="button" class="ad-tab" data-tab="orders">Orders</button>
             <button type="button" class="ad-tab" data-tab="products">Products</button>
             <button type="button" class="ad-tab" data-tab="coupons">Coupons</button>
+            <button type="button" class="ad-tab" data-tab="users">Users</button>
         </div>
         <p class="ct-error" id="ad-msg" role="alert"></p>
 
@@ -132,6 +133,25 @@
                 <table class="ad-table">
                     <thead><tr><th>Code</th><th>Type / Value</th><th>Min Order</th><th>Usage</th><th>Status</th><th>Actions</th></tr></thead>
                     <tbody id="ad-coupons"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ===== users tab ===== -->
+        <section class="ct-card ad-panel" id="panel-users" hidden>
+            <div class="ad-toolbar" style="flex-wrap:wrap;gap:12px;">
+                <div class="ad-chips" id="ad-user-chips">
+                    <button type="button" class="ad-chip active" data-role="">All</button>
+                    <button type="button" class="ad-chip" data-role="ROLE_USER">Customers</button>
+                    <button type="button" class="ad-chip" data-role="ROLE_ADMIN">Admins</button>
+                </div>
+                <input type="text" id="ad-user-search" placeholder="Search name, email, or phone..."
+                       style="height:38px;min-width:240px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:#1e1b4b;color:#fff;font-family:inherit;font-size:13px;outline:none;">
+            </div>
+            <div class="ad-table-wrap">
+                <table class="ad-table">
+                    <thead><tr><th>ID</th><th>Account</th><th>Role</th><th>Wallet</th><th>Orders</th><th>Joined</th><th>Actions</th></tr></thead>
+                    <tbody id="ad-users"></tbody>
                 </table>
             </div>
         </section>
@@ -719,6 +739,101 @@ $('#ad-coupons').addEventListener('click', async e => {
     }
 });
 
+/* =====================================================
+   USERS TAB
+   GET /api/admin/users
+   PUT /api/admin/users/{id}/role
+   PUT /api/admin/users/{id}/balance
+   ===================================================== */
+let adminUsers = [];
+let usersLoaded = false;
+let userRoleFilter = '';
+let userSearch = '';
+let currentAdminEmail = '';
+
+async function loadUsers() {
+    const params = new URLSearchParams();
+    if (userRoleFilter) params.set('role', userRoleFilter);
+    if (userSearch.trim()) params.set('q', userSearch.trim());
+    const qs = params.toString();
+    adminUsers = await apiFetch('/api/admin/users' + (qs ? '?' + qs : ''));
+    usersLoaded = true;
+    renderUsers();
+}
+
+function renderUsers() {
+    $('#ad-users').innerHTML = adminUsers.length ? adminUsers.map(u => {
+        const fullName = `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'Unnamed';
+        const isAdmin = String(u.role || '').toUpperCase() === 'ROLE_ADMIN';
+        const isSelf = currentAdminEmail && String(u.email || '').toLowerCase() === currentAdminEmail.toLowerCase();
+        const roleBadge = isAdmin
+            ? '<span class="ad-pay paid">Admin</span>'
+            : '<span class="ad-pay pending">Customer</span>';
+        const nextRole = isAdmin ? 'ROLE_USER' : 'ROLE_ADMIN';
+        const roleLabel = isAdmin ? 'Set Customer' : 'Make Admin';
+        return `
+        <tr>
+            <td>#${u.id}</td>
+            <td><b>${esc(fullName)}</b><small>${esc(u.email)}${u.mobile ? ' · ' + esc(u.mobile) : ''}</small></td>
+            <td>${roleBadge}</td>
+            <td class="ad-price">${money(u.balance || 0)}</td>
+            <td>${Number(u.orderCount || 0)}</td>
+            <td>${esc(fmt(u.createdAt) || '—')}</td>
+            <td><div class="ad-actions">
+                <button type="button" class="ad-btn ok" data-uact="credit" data-id="${u.id}" data-email="${esc(u.email)}">+ Credit</button>
+                ${isSelf
+                    ? '<span class="ad-hint">Current admin</span>'
+                    : `<button type="button" class="ad-btn" data-uact="role" data-id="${u.id}" data-role="${nextRole}">${roleLabel}</button>`}
+            </div></td>
+        </tr>`;
+    }).join('') : `<tr><td colspan="7" class="ad-hint">No matching accounts.</td></tr>`;
+}
+
+$('#ad-user-chips').addEventListener('click', async e => {
+    const chip = e.target.closest('button[data-role]');
+    if (!chip) return;
+    document.querySelectorAll('#ad-user-chips .ad-chip').forEach(c => c.classList.toggle('active', c === chip));
+    userRoleFilter = chip.dataset.role || '';
+    try { await loadUsers(); } catch (err) { handleError(err); }
+});
+
+let userSearchTimer;
+$('#ad-user-search').addEventListener('input', e => {
+    userSearch = e.target.value;
+    clearTimeout(userSearchTimer);
+    userSearchTimer = setTimeout(() => loadUsers().catch(handleError), 220);
+});
+
+$('#ad-users').addEventListener('click', async e => {
+    const btn = e.target.closest('button[data-uact]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const act = btn.dataset.uact;
+    say('');
+    try {
+        if (act === 'role') {
+            const role = btn.dataset.role;
+            if (!confirm(`Change user #${id} role to ${role}?`)) return;
+            await apiFetch(`/api/admin/users/${id}/role`, { method: 'PUT', body: { role } });
+        } else if (act === 'credit') {
+            const raw = prompt(`Add or subtract wallet VND for ${btn.dataset.email} (e.g. 200000 or -50000):`, '200000');
+            if (raw === null) return;
+            const amount = Number(raw.trim());
+            if (!Number.isInteger(amount) || amount === 0) {
+                say('Enter a valid non-zero whole number in VND.');
+                return;
+            }
+            await apiFetch(`/api/admin/users/${id}/balance`, {
+                method: 'PUT',
+                body: { amount, note: 'Admin dashboard adjustment' }
+            });
+        }
+        await loadUsers();
+    } catch (err) {
+        handleError(err);
+    }
+});
+
 /* ---------- tabs ---------- */
 document.querySelectorAll('.ad-tab').forEach(tab => tab.addEventListener('click', async () => {
     document.querySelectorAll('.ad-tab').forEach(t => t.classList.toggle('active', t === tab));
@@ -726,6 +841,7 @@ document.querySelectorAll('.ad-tab').forEach(tab => tab.addEventListener('click'
     $('#panel-orders').hidden = tab.dataset.tab !== 'orders';
     $('#panel-products').hidden = tab.dataset.tab !== 'products';
     $('#panel-coupons').hidden = tab.dataset.tab !== 'coupons';
+    $('#panel-users').hidden = tab.dataset.tab !== 'users';
     say('');
     if (tab.dataset.tab === 'dashboard' && !dashboardLoaded) {
         try { await loadDashboard(); } catch (err) { handleError(err); }
@@ -736,6 +852,9 @@ document.querySelectorAll('.ad-tab').forEach(tab => tab.addEventListener('click'
     if (tab.dataset.tab === 'coupons' && !couponsLoaded) {
         try { await loadCoupons(); } catch (err) { handleError(err); }
     }
+    if (tab.dataset.tab === 'users' && !usersLoaded) {
+        try { await loadUsers(); } catch (err) { handleError(err); }
+    }
 }));
 
 /* ---------- start ---------- */
@@ -745,6 +864,7 @@ document.querySelectorAll('.ad-tab').forEach(tab => tab.addEventListener('click'
         return;
     }
     try {
+        currentAdminEmail = Auth.emailFromToken();
         await loadOrders();
     } catch (err) {
         if (err.status === 403) { handleError(err); return; }

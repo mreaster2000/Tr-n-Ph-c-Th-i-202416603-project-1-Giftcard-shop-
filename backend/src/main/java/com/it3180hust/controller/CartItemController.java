@@ -56,8 +56,6 @@ public class CartItemController {
         return new ResponseEntity<>(ci, HttpStatus.ACCEPTED);
     }
 
-    // bỏ createCartItemHandler vì không sử dụng.
-
     @PutMapping("/update/{cartItemId}")
     ResponseEntity<CartItem> updateCartItemHandler(@RequestBody CartItem cartItem,
                                                     @PathVariable Long cartItemId,

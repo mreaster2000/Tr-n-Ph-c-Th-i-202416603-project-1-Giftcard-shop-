@@ -68,7 +68,6 @@ public class AdminProductController {
         }
         ApiResponse res = new ApiResponse();
         res.setMessage("Products created successfully");
-        // set status về true nếu tạo thành công
         res.setStatus(true);
         return new ResponseEntity<ApiResponse>(res,HttpStatus.CREATED);
     }

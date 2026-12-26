@@ -2,20 +2,16 @@ package com.it3180hust.request;
 
 import com.it3180hust.model.Address;
 
-/**
- * Unified checkout request supporting both digital delivery fields
- * (recipientName, recipientEmail, recipientPhone, giftNote, couponCode)
- * and legacy Address fields for full backwards compatibility.
- */
+// Accepts digital delivery fields and optional legacy address fields
 public class CheckoutRequest {
-    // Digital delivery fields (preferred for gift cards & vouchers)
+    // Digital delivery fields
     private String recipientName;
     private String recipientEmail;
     private String recipientPhone;
     private String giftNote;
     private String couponCode;
 
-    // Legacy Address fields (optional, backward-compatible with older clients/tests)
+    // Optional legacy address fields
     private String firstName;
     private String lastName;
     private String streetAddress;

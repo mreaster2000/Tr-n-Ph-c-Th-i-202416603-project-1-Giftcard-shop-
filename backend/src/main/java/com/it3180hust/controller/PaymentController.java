@@ -120,10 +120,7 @@ public class PaymentController {
         return redirectToResult("success", String.valueOf(orderId), "Payment successful");
     }
 
-    /**
-     * QR payment callback: enabled when app.payment.mode=mock. The link is created by
-     * {@code /create-payment-url} or {@code /qr-session} and signed with a per-run secret.
-     */
+    // Signed local QR callback (only active when app.payment.mode=mock)
     @GetMapping("/mock-callback")
     public ResponseEntity<Void> mockCallback(@RequestParam Long orderId,
                                              @RequestParam String signature,

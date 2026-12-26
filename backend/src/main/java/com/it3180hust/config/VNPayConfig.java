@@ -3,16 +3,7 @@ package com.it3180hust.config;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-/**
- * Payment settings. Values come from application properties / environment variables
- * instead of being hardcoded:
- * <ul>
- *   <li>app.payment.mode = vnpay | mock (mock = no real gateway, built-in QR confirm flow)</li>
- *   <li>app.vnpay.tmn-code / app.vnpay.hash-secret = VNPay sandbox credentials (env VNPAY_TMN_CODE / VNPAY_HASH_SECRET)</li>
- *   <li>app.backend-url = public URL of this backend (used to build callback URLs)</li>
- *   <li>app.frontend-url = URL of the frontend (payment-result.html lives there)</li>
- * </ul>
- */
+// Payment settings loaded from application.properties / env vars (mock or vnpay)
 @Component
 public class VNPayConfig {
 

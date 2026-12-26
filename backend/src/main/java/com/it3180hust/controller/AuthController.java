@@ -81,14 +81,13 @@ public class AuthController {
         createdUser.setMobile(mobile);
         createdUser.setCreatedAt(java.time.LocalDateTime.now());
 
-        // Security: self-signup always creates a standard customer account; never trust client role
+        // Always assign ROLE_USER on public signup so clients cannot self-promote
         createdUser.setRole("ROLE_USER");
 
         User savedUser = userRepository.save(createdUser);
         cartService.createCart(savedUser);
 
         List<GrantedAuthority> authorities = new ArrayList<>();
-        // grant authority
         authorities.add(new SimpleGrantedAuthority(savedUser.getRole()));
 
         Authentication authentication = new UsernamePasswordAuthenticationToken(savedUser.getEmail(), savedUser.getPassword(), authorities);
@@ -115,7 +114,6 @@ public class AuthController {
         return new ResponseEntity<AuthResponse>(authResponse,HttpStatus.CREATED);
     }
 
-    // the method that actually authenticates requests
     private Authentication authenticate(String username, String password){
         UserDetails userDetails;
         try {
@@ -131,11 +129,10 @@ public class AuthController {
         return new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
     }
 
-    @ExceptionHandler(BadCredentialsException.class) // báo spring hàm này xử lí BadCredentialsException
-    // liên quan tới BadCredentials
+    @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<AuthResponse> handleBadCredentialsException(BadCredentialsException e){
         AuthResponse response = new AuthResponse();
-        response.setMessage(e.getMessage()); // trả về 'invalid password' hoặc 'invalid username'
-        return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED); // trả về '401 Unauthorized'
+        response.setMessage(e.getMessage());
+        return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
     }
 }

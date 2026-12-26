@@ -27,11 +27,6 @@ public class AppConfig{
 
     private final JwtProvider jwtProvider;
 
-    /**
-     * Comma separated list of allowed frontend origins (patterns allowed),
-     * configured via app.cors.allowed-origins / env CORS_ALLOWED_ORIGINS.
-     * "null" is the Origin browsers send for pages opened via file://.
-     */
     @Value("${app.cors.allowed-origins:http://localhost:*,http://127.0.0.1:*,null}")
     private String allowedOrigins;
 
@@ -39,54 +34,41 @@ public class AppConfig{
         this.jwtProvider = jwtProvider;
     }
 
+    // Stateless JWT security filter chain and route-level RBAC rules
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception{
         http
-            // configure CORS
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-
-            // Disable CSRF for stateless APIs
             .csrf(csrf -> csrf.disable())
-
-            // Set stateless session policy
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-
-            // Return JSON 401/403 instead of empty 403 responses
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint((req, res, e) ->
                     writeError(res, HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized", "Login required"))
                 .accessDeniedHandler((req, res, e) ->
                     writeError(res, HttpServletResponse.SC_FORBIDDEN, "Forbidden", "You do not have permission"))
             )
-
-            // Endpoint permissions
             .authorizeHttpRequests(auth -> auth
-                // Allow CORS preflight requests
+                // Public routes: auth, docs, catalog reads, coupon validation, signed payment callbacks
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                // Public auth endpoints
                 .requestMatchers("/auth/**").permitAll()
-                // API docs (Swagger UI)
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                // Admin endpoints (requires ROLE_ADMIN)
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
-
-                // Public read-only endpoints
                 .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/reviews/product/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/ratings/product/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/coupons/active").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/coupons/validate").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/payment/vnpay-callback", "/api/payment/mock-callback").permitAll()
 
-                // Logged in Users endpoints
+                // Admin-only routes
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+
+                // Authenticated user routes
                 .requestMatchers("/api/cart/**", "/api/cart_items/**").authenticated()
                 .requestMatchers("/api/orders/**").authenticated()
                 .requestMatchers("/api/users/**").authenticated()
                 .requestMatchers("/api/wallet/**", "/api/wishlist/**").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/ratings/**", "/api/reviews/**").authenticated()
-                // Payment (callbacks are verified by signature, not by JWT)
-                .requestMatchers(HttpMethod.GET, "/api/payment/vnpay-callback", "/api/payment/mock-callback").permitAll()
                 .requestMatchers("/api/payment/**").authenticated()
-                // Any other API route requires authentication; non-API permitted
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().permitAll()
             );

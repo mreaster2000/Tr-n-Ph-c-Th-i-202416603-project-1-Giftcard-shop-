@@ -13,7 +13,7 @@ import com.it3180hust.response.AuthResponse;
 
 @RestControllerAdvice 
 public class GlobalExceptionHandler {
-    // xử lí lỗi liên quan tới bán vượt
+    // Concurrent checkout stock conflict -> 409 Conflict
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ResponseEntity<AuthResponse> handleOptimisticLockingFailure(OptimisticLockingFailureException ex, WebRequest req){
         AuthResponse response = new AuthResponse();
@@ -22,7 +22,6 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(response, HttpStatus.CONFLICT);
     } 
 
-    // xử lí lỗi liên quan tới UserException (ví dụ email đã tồn tại, dữ liệu không hợp lệ)
     @ExceptionHandler(UserException.class)
     public ResponseEntity<AuthResponse> userExceptionHandler(UserException e){
         AuthResponse response = new AuthResponse();
@@ -54,7 +53,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<AuthResponse> ValidationExceptionHandler(MethodArgumentNotValidException e){
         AuthResponse response = new AuthResponse();
-        // lấy message báo lỗi mà admin viết sẵn, tránh lấy error log của hệ thống
         String erorMsg = e.getBindingResult().getAllErrors().get(0).getDefaultMessage();
         response.setMessage(erorMsg);
         return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);

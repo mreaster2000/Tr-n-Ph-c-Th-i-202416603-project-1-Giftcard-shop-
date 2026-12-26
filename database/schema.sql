@@ -1,19 +1,5 @@
--- ============================================================================
--- Gift Card Shop — MySQL 8 Database Schema
--- ============================================================================
--- Matches the Spring Boot / Hibernate JPA entities in ../backend (1:1),
--- including gift card metadata (product.platform, product.region) and
--- automatic redemption code delivery (order_item.delivered_codes).
---
--- Note: SQL.mwb in this folder is the original conceptual ERD from Project 1.
--- This file is the executable MySQL schema used by the Spring Boot backend.
---
--- Usage:
---   mysql -u root -p < database/schema.sql
---
--- (You can also just run `CREATE DATABASE giftcard_shop;` and let Hibernate
--- create/update tables automatically via spring.jpa.hibernate.ddl-auto=update.)
--- ============================================================================
+-- Gift Card Shop MySQL 8 schema
+-- Usage: mysql -u root -p < database/schema.sql
 
 CREATE DATABASE IF NOT EXISTS giftcard_shop
     CHARACTER SET utf8mb4
