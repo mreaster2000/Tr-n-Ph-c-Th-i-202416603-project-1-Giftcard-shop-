@@ -1,21 +1,30 @@
 /* admin.css - admin page. Loaded AFTER site.css, cart.css and orders.css. Prefixed ad- */
 
-.ad-tabs{ display: flex; gap: 10px; margin-bottom: 24px; }
+.ad-tabs{ display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
 .ad-tab{
     padding: 10px 26px;
-    border: none;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 30px;
     background: #27235f;
     color: #c9c6ee;
     font-family: inherit;
     font-size: 15px;
+    font-weight: 500;
     cursor: pointer;
-    transition: background 0.2s;
+    transition: background 0.2s, color 0.2s, transform 0.2s, box-shadow 0.2s;
 }
-.ad-tab:hover{ background: #2c2870; }
-.ad-tab.active{ background: #ff523b; color: #fff; }
+.ad-tab:hover{ background: #2c2870; color: #fff; transform: translateY(-1px); }
+.ad-tab.active{
+    background: linear-gradient(135deg, #ff523b, #ff7a45);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(255, 82, 59, 0.35);
+}
 
-.ad-panel{ padding-bottom: 60px; }
+.ad-panel{
+    padding-bottom: 60px;
+    animation: fadeUpIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 .ad-toolbar{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
 
 /* status filter chips */
@@ -49,6 +58,8 @@
     white-space: nowrap;
 }
 .ad-table td{ padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); vertical-align: middle; }
+.ad-table tbody tr{ transition: background 0.16s ease; }
+.ad-table tbody tr:hover{ background: rgba(255, 255, 255, 0.04); }
 .ad-table tr:last-child td{ border-bottom: none; }
 .ad-table small{ display: block; color: #8f8bb8; }
 .ad-table b{ color: #fff; font-weight: 500; }
@@ -108,9 +119,19 @@ dialog.ad-modal::backdrop{ background: rgba(5, 4, 20, 0.75); }
 .ad-hint{ color: #8f8bb8; font-size: 12px; }
 /* dashboard */
 .ad-kpis{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-bottom: 24px; }
-.ad-kpi{ display: flex; flex-direction: column; gap: 10px; border-left: 4px solid #4c4872; }
+.ad-kpi{
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-left: 4px solid #4c4872;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+.ad-kpi:hover{
+    transform: translateY(-4px);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.3);
+}
 .ad-kpi span{ color: #8f8bb8; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
-.ad-kpi strong{ color: #fff; font-size: 26px; font-weight: 600; }
+.ad-kpi strong{ color: #fff; font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ad-kpi.gold{ border-left-color: #ffc107; } .ad-kpi.gold strong{ color: #ffc107; }
 .ad-kpi.green{ border-left-color: #2dd4a7; }
 .ad-kpi.red{ border-left-color: #ff523b; }
@@ -123,13 +144,37 @@ dialog.ad-modal::backdrop{ background: rgba(5, 4, 20, 0.75); }
 .ad-top-main{ flex: 1; min-width: 0; color: #fff; font-size: 14px; }
 .ad-top-main b{ display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .ad-bar{ height: 6px; margin-top: 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
-.ad-bar i{ display: block; height: 100%; border-radius: 6px; background: #ff523b; }
+@keyframes barSlideX{
+    from{ transform: scaleX(0); }
+    to  { transform: scaleX(1); }
+}
+.ad-bar i{
+    display: block;
+    height: 100%;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #ff523b, #ff9f43);
+    transform-origin: left center;
+    animation: barSlideX 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 .ad-sold{ color: #ffc107; font-size: 13px; white-space: nowrap; }
 
 .ad-chart{ display: flex; align-items: flex-end; gap: 8px; height: 180px; margin-bottom: 20px; }
 .ad-col{ flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; gap: 6px; }
 .ad-col-bar{ flex: 1; display: flex; align-items: flex-end; }
-.ad-col-bar i{ display: block; width: 100%; border-radius: 6px 6px 0 0; background: linear-gradient(#ff523b, #3b6cff); }
+@keyframes barGrowY{
+    from{ transform: scaleY(0); }
+    to  { transform: scaleY(1); }
+}
+.ad-col-bar i{
+    display: block;
+    width: 100%;
+    border-radius: 6px 6px 0 0;
+    background: linear-gradient(#ff523b, #3b6cff);
+    transform-origin: bottom center;
+    animation: barGrowY 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transition: filter 0.2s ease, transform 0.2s ease;
+}
+.ad-col:hover .ad-col-bar i{ filter: brightness(1.18); }
 .ad-col span{ text-align: center; color: #8f8bb8; font-size: 11px; }
 
 /* stock + payment badges */

@@ -15,17 +15,17 @@
 \textbf{Nhóm chức năng} & \textbf{Lớp Biên (Boundary)} & \textbf{Lớp Điều khiển (Control)} & \textbf{Lớp Thực thể (Entity)} \\
 \hline
 \endhead
-Xác thực \& Hồ sơ (UC03, UC04) & \texttt{Auth.html}, \texttt{Profile.html}, \texttt{api.js} & \texttt{AuthController}, \texttt{UserController}, \texttt{JwtValidator}, \texttt{JwtProvider}, \texttt{UserService} & \texttt{User}, \texttt{Cart}, \texttt{Address} \\
+Xác thực, Hồ sơ \& OTP (UC03, UC04) & \texttt{Auth.html}, \texttt{Profile.html}, \texttt{api.js} & \texttt{AuthController}, \texttt{UserController}, \texttt{JwtValidator}, \texttt{JwtProvider}, \texttt{UserService} & \texttt{User}, \texttt{PasswordResetToken}, \texttt{Cart}, \texttt{Address} \\
 \hline
-Danh mục \& Đánh giá (UC01, UC02) & \texttt{site.html}, \texttt{Catalog.html}, \texttt{products.html}, \texttt{site.js}, \texttt{products.js} & \texttt{Product\-Controller}, \texttt{RatingController}, \texttt{ReviewController}, \texttt{ProductService} & \texttt{Category}, \texttt{Product}, \texttt{Size}, \texttt{Sku}, \texttt{Rating}, \texttt{Review} \\
+Danh mục \& Đánh giá (UC01, UC02) & \texttt{site.html}, \texttt{Catalog.html}, \texttt{products.html}, \texttt{site.js}, \texttt{products.js} & \texttt{Product\-Controller}, \texttt{RatingController}, \texttt{ReviewController}, \texttt{ProductService} & \texttt{Category}, \texttt{Product}, \texttt{Size}, \texttt{Rating}, \texttt{Review} \\
 \hline
-Giỏ hàng \& Yêu thích (UC05) & \texttt{Cart.html}, \texttt{Profile.html}, \texttt{api.js} & \texttt{CartController}, \texttt{CartItem\-Controller}, \texttt{Wishlist\-Controller}, \texttt{CartService}, \texttt{WishlistService} & \texttt{Cart}, \texttt{CartItem}, \texttt{Product}, \texttt{Sku}, \texttt{WishlistItem} \\
+Giỏ hàng \& Yêu thích (UC05) & \texttt{Cart.html}, \texttt{Profile.html}, \texttt{api.js} & \texttt{CartController}, \texttt{CartItem\-Controller}, \texttt{Wishlist\-Controller}, \texttt{CartService}, \texttt{WishlistService} & \texttt{Cart}, \texttt{CartItem}, \texttt{Product}, \texttt{WishlistItem} \\
 \hline
-Đặt hàng, Coupon \& Thanh toán QR (UC06, UC07, UC14--16) & \texttt{Checkout.html}, \texttt{Payment.html}, \texttt{payment-\allowbreak result.html}, \texttt{Orders.html}, \texttt{qr.js} & \texttt{OrderController}, \texttt{CouponController}, \texttt{Payment\-Controller}, \texttt{OrderService}, \texttt{PaymentService}, \texttt{GiftCardCode\-Generator}, \texttt{OrderScheduler} & \texttt{Order}, \texttt{OrderItem}, \texttt{PaymentDetails}, \texttt{Coupon}, \texttt{Product}, \texttt{Sku} \\
+Đặt hàng, Coupon \& Thanh toán QR (UC06, UC07, UC14--16) & \texttt{Checkout.html}, \texttt{Payment.html}, \texttt{payment-\allowbreak result.html}, \texttt{Orders.html}, \texttt{qr.js} & \texttt{OrderController}, \texttt{CouponController}, \texttt{Payment\-Controller}, \texttt{OrderService}, \texttt{PaymentService}, \texttt{GiftCardCode\-Generator}, \texttt{OrderScheduler} & \texttt{Order}, \texttt{OrderItem}, \texttt{PaymentDetails}, \texttt{Coupon}, \texttt{Product} \\
 \hline
 Ví Store Wallet (UC08) & \texttt{Wallet.html}, \texttt{Checkout.html} & \texttt{WalletController}, \texttt{Payment\-Controller}, \texttt{WalletService}, \texttt{OrderService} & \texttt{User}, \texttt{WalletTransaction}, \texttt{Order} \\
 \hline
-Quản trị OMS \& Thống kê (UC10--UC13) & \texttt{Admin.html}, \texttt{Admin.css} & \texttt{AdminAnalytics\-Controller}, \texttt{AdminProduct\-Controller}, \texttt{AdminOrder\-Controller}, \texttt{CouponController}, \texttt{AdminAnalyticsService} & \texttt{Product}, \texttt{Sku}, \texttt{Order}, \texttt{OrderItem}, \texttt{Coupon}, \texttt{User} \\
+Quản trị OMS, User \& Xuất CSV (UC10--13, UC17--18) & \texttt{Admin.html}, \texttt{Admin.css} & \texttt{AdminAnalytics\-Controller}, \texttt{AdminProduct\-Controller}, \texttt{AdminOrder\-Controller}, \texttt{AdminUser\-Controller}, \texttt{AdminExport\-Controller}, \texttt{CouponController} & \texttt{Product}, \texttt{Order}, \texttt{OrderItem}, \texttt{Coupon}, \texttt{User}, \texttt{WalletTransaction} \\
 \hline
 \end{longtable}
 }
@@ -73,21 +73,21 @@ Cần lưu ý rằng tại bước trả về \texttt{201 Created}, đơn hàng 
 
 \section{Phân tích lớp miền theo các phân hệ}
 
-Các lớp thực thể miền trong gói \texttt{com.it3180hust.model} (gồm 14 lớp \texttt{@Entity} và 3 lớp \texttt{@Embeddable}) được tổ chức thành 3 phân hệ logic liên kết chặt chẽ với nhau:
+Các lớp thực thể miền trong gói \texttt{com.it3180hust.model} (gồm 14 lớp \texttt{@Entity} và 2 lớp \texttt{@Embeddable} là \texttt{Size} và \texttt{PaymentDetails}) được tổ chức thành 3 phân hệ logic liên kết chặt chẽ với nhau:
 
 \begin{itemize}[leftmargin=1.2cm]
-    \item \textbf{Phân hệ Người dùng và Ví:} Lớp \texttt{User} là thực thể trung tâm lưu thông tin định danh, vai trò và số dư ví (\texttt{balance}). Một \texttt{User} có thể có nhiều \texttt{Address} (1--N), nhiều bản ghi \texttt{PaymentInformation} (nhúng qua \texttt{@ElementCollection}), nhiều dòng lịch sử \texttt{WalletTransaction} (1--N) và liên kết 1--1 với một \texttt{Cart}.
-    \item \textbf{Phân hệ Danh mục, Sản phẩm (SPU--SKU) và Phản hồi:} Lớp \texttt{Category} tự tham chiếu qua \texttt{parentCategory} tạo cây danh mục 3 cấp (cấp 1: nhóm gốc, cấp 2: phân ngành, cấp 3: thương hiệu). Một \texttt{Category} chứa nhiều \texttt{Product} (SPU). Mỗi \texttt{Product} sở hữu nhiều mệnh giá con ở bảng \texttt{product\_\allowbreak sizes} (\texttt{@Embeddable Size}) và nhiều biến thể \texttt{Sku} (\texttt{product\_\allowbreak sku}), cả \texttt{Product} lẫn \texttt{Sku} đều có trường \texttt{@Version} để kiểm soát đồng thời. Người dùng tương tác với sản phẩm qua \texttt{Rating}, \texttt{Review} và \texttt{WishlistItem}.
-    \item \textbf{Phân hệ Giỏ hàng, Đơn hàng, Thanh toán và Khuyến mãi:} Lớp \texttt{Cart} chứa nhiều \texttt{CartItem} (tham chiếu tới \texttt{Product} và tùy chọn \texttt{Sku}). Khi chốt đơn, hệ thống tạo \texttt{Order} (nhúng đối tượng \texttt{@Embeddable PaymentDetails}) gồm nhiều \texttt{OrderItem} lưu giá chốt tại thời điểm mua và cột \texttt{delivered\_\allowbreak codes}. Lớp \texttt{Coupon} hoạt động độc lập để lưu quy tắc giảm giá và lượt sử dụng, được \texttt{Order} tham chiếu qua mã \texttt{couponCode} và giá trị \texttt{couponDiscount}.
+    \item \textbf{Phân hệ Người dùng, Khôi phục mật khẩu và Ví:} Lớp \texttt{User} là thực thể trung tâm lưu thông tin định danh, vai trò và số dư ví (\texttt{balance}). Một \texttt{User} có thể có nhiều \texttt{Address} (1--N), nhiều dòng lịch sử \texttt{WalletTransaction} (1--N) và liên kết 1--1 với một \texttt{Cart}. Lớp \texttt{PasswordResetToken} lưu mã OTP 6 chữ số (kèm thời điểm hết hạn 15 phút và cờ \texttt{used}) phục vụ khôi phục mật khẩu theo email.
+    \item \textbf{Phân hệ Danh mục, Sản phẩm và Phản hồi:} Lớp \texttt{Category} tự tham chiếu qua \texttt{parentCategory} tạo cây danh mục 3 cấp (cấp 1: nhóm gốc, cấp 2: phân ngành, cấp 3: thương hiệu). Một \texttt{Category} chứa nhiều \texttt{Product}; mỗi \texttt{Product} sở hữu các tùy chọn giao mã lưu tại bảng \texttt{product\_\allowbreak sizes} (\texttt{@Embeddable Size}) và có trường \texttt{@Version} để kiểm soát đồng thời. Người dùng tương tác với sản phẩm qua \texttt{Rating}, \texttt{Review} và \texttt{WishlistItem}.
+    \item \textbf{Phân hệ Giỏ hàng, Đơn hàng, Thanh toán và Khuyến mãi:} Lớp \texttt{Cart} chứa nhiều \texttt{CartItem} tham chiếu tới \texttt{Product}. Khi chốt đơn, hệ thống tạo \texttt{Order} (nhúng đối tượng \texttt{@Embeddable PaymentDetails} gồm phương thức, trạng thái và mã giao dịch) gồm nhiều \texttt{OrderItem} lưu giá chốt tại thời điểm mua và cột \texttt{delivered\_\allowbreak codes}. Lớp \texttt{Coupon} hoạt động độc lập để lưu quy tắc giảm giá và lượt sử dụng, được \texttt{Order} tham chiếu qua mã \texttt{couponCode} và giá trị \texttt{couponDiscount}.
 \end{itemize}
 
 \section{Sơ đồ thực thể liên kết (ERD)}
 
-Từ phân tích các lớp miền ở mục 3.3, sơ đồ Thực thể Liên kết (ERD) đầy đủ 16 bảng nghiệp vụ của hệ thống được trình bày ở Hình~\ref{fig:erd}. Toàn bộ tên bảng, tên cột, khóa chính (PK), khóa ngoại (FK) và ràng buộc duy nhất (UQ) trong sơ đồ đều khớp 1:1 với tập lệnh khởi tạo \texttt{database/\allowbreak schema.sql} và các ánh xạ JPA Hibernate.
+Từ phân tích các lớp miền ở mục 3.3, sơ đồ Thực thể Liên kết (ERD) đầy đủ 15 bảng nghiệp vụ của hệ thống được trình bày ở Hình~\ref{fig:erd}. Toàn bộ tên bảng, tên cột, khóa chính (PK), khóa ngoại (FK) và ràng buộc duy nhất (UQ) trong sơ đồ đều khớp 1:1 với tập lệnh khởi tạo \texttt{database/\allowbreak schema.sql} và các ánh xạ JPA Hibernate.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=1.0\textwidth]{fig_erd.png}
-    \caption{Sơ đồ Thực thể Liên kết (ERD) đầy đủ 16 bảng nghiệp vụ của hệ thống}
+    \caption{Sơ đồ Thực thể Liên kết (ERD) đầy đủ 15 bảng nghiệp vụ của hệ thống}
     \label{fig:erd}
 \end{figure}

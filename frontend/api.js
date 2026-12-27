@@ -271,7 +271,7 @@
         const email = Auth.emailFromToken() || 'Account';
         const shortName = email.split('@')[0];
 
-        // Wrap avatar into a MuaKey-style dropdown trigger + 2-column popover
+        // Wrap avatar into an account dropdown trigger + 2-column popover
         const menu = document.createElement('div');
         menu.className = 'nav-user-menu';
 
@@ -393,25 +393,199 @@
 
         // Show live cart item count badge on the Cart button
         if (cartButton) {
-            apiFetch('/api/cart').then(cart => {
-                const count = Number(cart && cart.totalItem) || (Array.isArray(cart && cart.cartItems) ? cart.cartItems.reduce((s, i) => s + (Number(i.quantity) || 0), 0) : 0);
-                if (count > 0) {
-                    const wrap = document.createElement('span');
-                    wrap.className = 'nav-cart-wrap';
-                    cartButton.replaceWith(wrap);
-                    wrap.appendChild(cartButton);
-                    const badge = document.createElement('span');
-                    badge.className = 'nav-cart-badge';
-                    badge.textContent = count > 99 ? '99+' : String(count);
-                    wrap.appendChild(badge);
-                }
-            }).catch(() => {});
+            updateCartBadge(false);
         }
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', renderAuthNav, { once: true });
-    } else {
+    function ensureCartBadgeWrap() {
+        const cartButton = document.querySelector('.icon-btn[aria-label="Cart"]');
+        if (!cartButton) return null;
+        let wrap = cartButton.closest('.nav-cart-wrap');
+        if (!wrap) {
+            wrap = document.createElement('span');
+            wrap.className = 'nav-cart-wrap';
+            cartButton.replaceWith(wrap);
+            wrap.appendChild(cartButton);
+        }
+        return wrap;
+    }
+
+    async function updateCartBadge(pulse) {
+        if (!Auth.isLoggedIn()) return;
+        const wrap = ensureCartBadgeWrap();
+        if (!wrap) return;
+        try {
+            const cart = await apiFetch('/api/cart');
+            const count = Number(cart && cart.totalItem) || (Array.isArray(cart && cart.cartItems)
+                ? cart.cartItems.reduce((s, i) => s + (Number(i.quantity) || 0), 0) : 0);
+            let badge = wrap.querySelector('.nav-cart-badge');
+            if (count > 0) {
+                if (!badge) {
+                    badge = document.createElement('span');
+                    badge.className = 'nav-cart-badge';
+                    wrap.appendChild(badge);
+                }
+                badge.textContent = count > 99 ? '99+' : String(count);
+                if (pulse) {
+                    badge.classList.remove('pop');
+                    void badge.offsetWidth;
+                    badge.classList.add('pop');
+                }
+            } else if (badge) {
+                badge.remove();
+            }
+        } catch { /* ignore when cart cannot be read */ }
+    }
+
+    // Shared UI polish helpers: toast, scroll reveals, staggered entrances, progress bar & back-to-top
+    let revealObserver = null;
+    function getRevealObserver() {
+        if (revealObserver || typeof IntersectionObserver === 'undefined') return revealObserver;
+        revealObserver = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    revealObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+        return revealObserver;
+    }
+
+    function observeReveals(root) {
+        const nodes = (root || document).querySelectorAll('.reveal:not(.is-visible)');
+        if (!nodes.length) return;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const obs = reduced ? null : getRevealObserver();
+        nodes.forEach(node => {
+            if (!obs) {
+                node.classList.add('is-visible');
+            } else {
+                obs.observe(node);
+            }
+        });
+    }
+
+    function stagger(container, selector) {
+        if (!container) return;
+        const items = selector ? container.querySelectorAll(selector) : container.children;
+        Array.from(items).forEach((el, idx) => {
+            el.style.setProperty('--stagger-delay', Math.min(idx, 10) * 38 + 'ms');
+            el.classList.remove('stagger-in');
+            void el.offsetWidth;
+            el.classList.add('stagger-in');
+        });
+    }
+
+    function toast(message, type) {
+        if (!message) return;
+        let stack = document.getElementById('ui-toast-stack');
+        if (!stack) {
+            stack = document.createElement('div');
+            stack.id = 'ui-toast-stack';
+            stack.className = 'ui-toast-stack';
+            stack.setAttribute('role', 'status');
+            stack.setAttribute('aria-live', 'polite');
+            document.body.appendChild(stack);
+        }
+        const el = document.createElement('div');
+        el.className = 'ui-toast' + (type ? ' ' + type : '');
+        const dot = document.createElement('span');
+        dot.className = 'ui-toast-dot';
+        const text = document.createElement('span');
+        text.textContent = String(message);
+        el.append(dot, text);
+        stack.appendChild(el);
+        requestAnimationFrame(() => el.classList.add('show'));
+        setTimeout(() => {
+            el.classList.remove('show');
+            setTimeout(() => el.remove(), 300);
+        }, 2600);
+    }
+
+    function animateCounter(el, target, formatFn) {
+        if (!el) return;
+        const end = Number(target) || 0;
+        const fmt = formatFn || (v => String(Math.round(v)));
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced || end === 0) {
+            el.textContent = fmt(end);
+            return;
+        }
+        const duration = 560;
+        const start = performance.now();
+        function frame(now) {
+            const p = Math.min(1, (now - start) / duration);
+            const eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = fmt(end * eased);
+            if (p < 1) requestAnimationFrame(frame);
+            else el.textContent = fmt(end);
+        }
+        requestAnimationFrame(frame);
+    }
+
+    function highlightActiveNav() {
+        const path = (window.location.pathname || '').split('/').pop().toLowerCase() || 'site.html';
+        document.querySelectorAll('.navbar nav ul li a').forEach(link => {
+            const href = (link.getAttribute('href') || '').split('#')[0].split('/').pop().toLowerCase();
+            if (!href) return;
+            const isHashLink = (link.getAttribute('href') || '').includes('#');
+            if (!isHashLink && href === path) {
+                link.classList.add('nav-active');
+            }
+        });
+    }
+
+    function initScrollChrome() {
+        if (document.getElementById('ui-scroll-progress')) return;
+        const bar = document.createElement('div');
+        bar.id = 'ui-scroll-progress';
+        bar.className = 'scroll-progress';
+        document.body.appendChild(bar);
+
+        const topBtn = document.createElement('button');
+        topBtn.type = 'button';
+        topBtn.className = 'back-to-top';
+        topBtn.setAttribute('aria-label', 'Back to top');
+        topBtn.title = 'Back to top';
+        topBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
+        topBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+        document.body.appendChild(topBtn);
+
+        let ticking = false;
+        function onScroll() {
+            if (ticking) return;
+            ticking = true;
+            requestAnimationFrame(() => {
+                const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+                const y = window.scrollY || window.pageYOffset || 0;
+                bar.style.width = max > 40 ? Math.min(100, (y / max) * 100) + '%' : '0';
+                topBtn.classList.toggle('show', y > 420);
+                ticking = false;
+            });
+        }
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+    }
+
+    window.UI = {
+        toast,
+        stagger,
+        observeReveals,
+        animateCounter,
+        refreshCartBadge: pulse => updateCartBadge(pulse !== false)
+    };
+
+    function bootSharedUI() {
         renderAuthNav();
+        highlightActiveNav();
+        initScrollChrome();
+        observeReveals();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootSharedUI, { once: true });
+    } else {
+        bootSharedUI();
     }
 })();

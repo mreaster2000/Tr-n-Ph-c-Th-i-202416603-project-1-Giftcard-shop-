@@ -68,6 +68,14 @@
         <span id="ct-count"></span>
     </div>
 
+    <div class="ct-funnel" aria-label="Checkout progress">
+        <div class="ct-fstep active"><span class="ct-fnum">1</span><span>Review Cart</span></div>
+        <div class="ct-fline"></div>
+        <div class="ct-fstep"><span class="ct-fnum">2</span><span>Digital Checkout</span></div>
+        <div class="ct-fline"></div>
+        <div class="ct-fstep"><span class="ct-fnum">3</span><span>QR Payment &amp; Keys</span></div>
+    </div>
+
     <!-- shown for: logged out, empty cart, load error -->
     <div class="ct-state" id="ct-state"><p>Loading your cart...</p></div>
 
@@ -184,6 +192,7 @@ function render() {
             <button type="button" class="ct-del" data-act="del" data-id="${i.id}" aria-label="Remove">🗑</button>
         </div>`;
     }).join('');
+    if (window.UI) window.UI.stagger($('#ct-list'), '.ct-item');
 
     // totals are worked out from the lines, so they always match what is on screen
     const original = items.reduce((s, i) => s + lineOriginal(i), 0);
@@ -204,7 +213,10 @@ $('#ct-list').addEventListener('click', async e => {
     $('#ct-msg').textContent = '';
     try {
         if (btn.dataset.act === 'del') {
+            const row = btn.closest('.ct-item');
+            if (row) row.classList.add('removing');
             await apiFetch('/api/cart_items/delete/' + item.id, { method: 'DELETE' });
+            if (window.UI) window.UI.toast('Removed from cart', 'info');
         } else {
             const quantity = item.quantity + (btn.dataset.act === 'plus' ? 1 : -1);
             if (quantity < 1 || quantity > maxQuantityFor(item)) {
@@ -216,6 +228,7 @@ $('#ct-list').addEventListener('click', async e => {
             await apiFetch('/api/cart_items/update/' + item.id, { method: 'PUT', body: { quantity, size: item.size } });
         }
         await loadCart();
+        if (window.UI) window.UI.refreshCartBadge(true);
     } catch (err) {
         $('#ct-msg').textContent = err.message;
     }

@@ -18,11 +18,23 @@
             padding-bottom: 60px;
         }
         .wl-balance-card{
+            position: relative;
+            overflow: hidden;
             background: linear-gradient(135deg, #2d2576 0%, #1d184d 60%, #141038 100%);
             border: 1px solid rgba(255, 193, 7, 0.35);
             box-shadow: 0 18px 36px rgba(0, 0, 0, 0.35);
             margin-bottom: 20px;
         }
+        .wl-balance-card::after{
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(115deg, transparent 35%, rgba(255, 213, 79, 0.1) 50%, transparent 65%);
+            transform: translateX(-120%);
+            transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .wl-balance-card:hover::after{ transform: translateX(120%); }
         .wl-eyebrow{
             color: #ffd54f;
             font-size: 12px;
@@ -33,6 +45,7 @@
         .wl-amount{
             font-size: 38px;
             font-weight: 800;
+            font-variant-numeric: tabular-nums;
             color: #fff;
             margin: 10px 0 6px;
         }
@@ -83,6 +96,8 @@
             border-bottom: 1px solid rgba(255, 255, 255, 0.12);
         }
         .wl-table td{ padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+        .wl-table tbody tr{ transition: background 0.16s ease; }
+        .wl-table tbody tr:hover{ background: rgba(255, 255, 255, 0.04); }
         .wl-pos{ color: #2dd4a7; font-weight: 700; white-space: nowrap; }
         .wl-neg{ color: #ff7a6b; font-weight: 700; white-space: nowrap; }
         .wl-badge{
@@ -273,7 +288,8 @@ let selectedChannel = 'VIETQR';
 let pendingAmount = 200000;
 
 function renderWallet(w) {
-    $('#wl-balance').textContent = money(w.balance || 0);
+    if (window.UI) window.UI.animateCounter($('#wl-balance'), w.balance || 0, money);
+    else $('#wl-balance').textContent = money(w.balance || 0);
     $('#wl-email').textContent = (w.email || '') + ' · Instant 1-click balance checkout enabled';
 
     // Update navbar wallet chip and user popover balance if rendered
@@ -370,6 +386,7 @@ $('#wl-modal-confirm').addEventListener('click', async () => {
         renderWallet(updated);
         modal.close();
         $('#wl-ok').textContent = `Successfully topped up +${money(pendingAmount)} via ${selectedChannel}!`;
+        if (window.UI) window.UI.toast(`Wallet topped up +${money(pendingAmount)}`, 'success');
     } catch (err) {
         $('#wl-err').textContent = err.message;
         modal.close();

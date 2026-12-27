@@ -14,7 +14,7 @@
     <div class="container">
         <div class="navbar">
             <div class="logo">
-                <img src="header_images/logo.png" alt="GiftCards">
+                <a href="site.html"><img src="header_images/logo.png" alt="GiftCards"></a>
             </div>
             <nav>
                 <ul>
@@ -99,7 +99,7 @@
 </div>
 
 <!-- Trust & Instant Delivery Bar -->
-<section class="trust-bar" aria-label="Store guarantees">
+<section class="trust-bar reveal" aria-label="Store guarantees">
     <div class="container">
         <div class="trust-grid">
             <div class="trust-item">
@@ -135,7 +135,7 @@
 </section>
 
 <!-- Quick Category Hub -->
-<section class="quick-cats" aria-label="Browse by category">
+<section class="quick-cats reveal" aria-label="Browse by category">
     <div class="container">
         <div class="section-head">
             <h2>Browse by Category</h2>
@@ -178,7 +178,7 @@
 
 <!--Product categories display-->
 <!--Deal of the week-->
-<section class="deals" id="deals">
+<section class="deals reveal" id="deals">
     <div class="small-container">
         <span class="deal-label">&#128293; Deal of the Week</span>
         <h2 class="deals-title">Limited-Time Offers</h2>
@@ -192,13 +192,15 @@
         </div>
 
         <div class="deal-grid">
-            <p class="no-results">Loading limited-time offers...</p>
+            <div class="skel-deal"><div class="skel-box skel-shimmer"></div><div class="skel-line w80 skel-shimmer" style="margin:0 auto 10px;"></div><div class="skel-line w40 skel-shimmer" style="margin:0 auto;"></div></div>
+            <div class="skel-deal"><div class="skel-box skel-shimmer"></div><div class="skel-line w80 skel-shimmer" style="margin:0 auto 10px;"></div><div class="skel-line w40 skel-shimmer" style="margin:0 auto;"></div></div>
+            <div class="skel-deal"><div class="skel-box skel-shimmer"></div><div class="skel-line w80 skel-shimmer" style="margin:0 auto 10px;"></div><div class="skel-line w40 skel-shimmer" style="margin:0 auto;"></div></div>
         </div>
     </div>
 </section>
 
 <!--The actual product-->
-<section class="products" id="featured">
+<section class="products reveal" id="featured">
     <div class="small-container">
         <div class="section-head">
             <h2 class="section-title">Featured Gaming Cards</h2>
@@ -217,7 +219,7 @@
     </div>
 </section>
 
-<section class="other services" id="services">
+<section class="other services reveal" id="services">
     <div class="small-container">
         <div class="services-head">
             <h2>Digital Services &amp; Subscriptions</h2>
@@ -233,7 +235,7 @@
 </section>
 
 <!--Voucher-->
-<section class="voucher-section" id="vouchers">
+<section class="voucher-section reveal" id="vouchers">
     <div class="section-head">
         <h2>Vietnam E-Vouchers</h2>
         <a href="Catalog.html?category=Vouchers" class="view-all">View all &#10095;</a>
@@ -406,7 +408,6 @@
 </footer>
 <script src="config.js"></script>
 <script src="api.js"></script>
-<script src="data.js"></script>
 <script src="site.js"></script>
 </body>
 </html>

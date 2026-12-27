@@ -2,27 +2,19 @@ package com.it3180hust.model;
 
 import jakarta.persistence.Embeddable;
 
-@Embeddable 
+@Embeddable
 public class PaymentDetails {
     private String paymentMethod;
     private String status;
     private String paymentId;
-    private String razorpayPaymentLinkId;
-    private String razorpayPaymentLinkStatus;
-    private String razorpayPaymentId;
 
-    public PaymentDetails(){
-
+    public PaymentDetails() {
     }
 
-    public PaymentDetails(String paymentMethod, String status, String paymentId, String razorpayPaymentLinkId,
-            String razorpayPaymentLinkStatus, String razorpayPaymentId) {
+    public PaymentDetails(String paymentMethod, String status, String paymentId) {
         this.paymentMethod = paymentMethod;
         this.status = status;
         this.paymentId = paymentId;
-        this.razorpayPaymentLinkId = razorpayPaymentLinkId;
-        this.razorpayPaymentLinkStatus = razorpayPaymentLinkStatus;
-        this.razorpayPaymentId = razorpayPaymentId;
     }
 
     public String getPaymentMethod() {
@@ -47,29 +39,5 @@ public class PaymentDetails {
 
     public void setPaymentId(String paymentId) {
         this.paymentId = paymentId;
-    }
-
-    public String getRazorpayPaymentLinkId() {
-        return razorpayPaymentLinkId;
-    }
-
-    public void setRazorpayPaymentLinkId(String razorpayPaymentLinkId) {
-        this.razorpayPaymentLinkId = razorpayPaymentLinkId;
-    }
-
-    public String getRazorpayPaymentLinkStatus() {
-        return razorpayPaymentLinkStatus;
-    }
-
-    public void setRazorpayPaymentLinkStatus(String razorpayPaymentLinkStatus) {
-        this.razorpayPaymentLinkStatus = razorpayPaymentLinkStatus;
-    }
-
-    public String getRazorpayPaymentId() {
-        return razorpayPaymentId;
-    }
-
-    public void setRazorpayPaymentId(String razorpayPaymentId) {
-        this.razorpayPaymentId = razorpayPaymentId;
     }
 }

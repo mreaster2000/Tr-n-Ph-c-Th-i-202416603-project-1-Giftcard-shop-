@@ -1,7 +1,5 @@
 /*
- * products.js - renders a product detail page.
- * Numeric IDs are loaded from the real backend. Non-numeric IDs are
- * intentional static/sample cards from data.js.
+ * products.js - renders a product detail page loaded from the backend API.
  */
 const $ = selector => document.querySelector(selector);
 const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value) || 0);
@@ -51,7 +49,11 @@ function avatarColor(name) {
     return `hsl(${hash} 55% 45%)`;
 }
 
-function toast(message) {
+function toast(message, type) {
+    if (window.UI && typeof window.UI.toast === 'function') {
+        window.UI.toast(message, type || 'info');
+        return;
+    }
     const element = $('#pp-toast');
     if (!element) return;
     element.textContent = message;
@@ -171,22 +173,14 @@ function toProduct(product) {
    PICK THE PRODUCT FROM THE URL
    ========================================================= */
 const params = new URLSearchParams(window.location.search);
-const staticProducts = typeof PRODUCTS !== 'undefined' ? PRODUCTS : {};
 const wantedId = params.get('id') || '';
 
 async function loadProduct() {
-    if (!wantedId) throw new Error('No product was selected. Return to the store and choose a product.');
-
-    if (/^\d+$/.test(wantedId)) {
-        const response = await apiFetch('/api/products/id/' + encodeURIComponent(wantedId));
-        return toProduct(response);
+    if (!wantedId || !/^\d+$/.test(wantedId)) {
+        throw new Error('No valid product was selected. Return to the store and choose a product.');
     }
-
-    if (!Object.prototype.hasOwnProperty.call(staticProducts, wantedId)) {
-        throw new Error('This product is not in the catalog. Return to the store and choose an available item.');
-    }
-    const data = staticProducts[wantedId];
-    return { id: wantedId, ...data, isSample: true };
+    const response = await apiFetch('/api/products/id/' + encodeURIComponent(wantedId));
+    return toProduct(response);
 }
 
 async function loadRelated(product) {
@@ -268,21 +262,26 @@ function initPage(product) {
         : 'No ratings yet';
 
     const favorite = $('#pp-fav');
-    function setFavUI(active) {
+    function setFavUI(active, animate) {
         favorite.classList.toggle('on', active);
         favorite.setAttribute('aria-pressed', String(active));
         favorite.textContent = active ? '♥ Favorited' : '♡ Favorite';
+        if (animate) {
+            favorite.classList.remove('pop');
+            void favorite.offsetWidth;
+            favorite.classList.add('pop');
+        }
     }
     if (product.productId && Auth.isLoggedIn()) {
         apiFetch('/api/wishlist').then(list => {
             if (Array.isArray(list) && list.some(item => String(item.id) === String(product.productId))) {
-                setFavUI(true);
+                setFavUI(true, false);
             }
         }).catch(() => {});
     }
     favorite.addEventListener('click', async () => {
         if (!product.productId) {
-            setFavUI(!favorite.classList.contains('on'));
+            setFavUI(!favorite.classList.contains('on'), true);
             return;
         }
         if (!Auth.isLoggedIn()) {
@@ -295,20 +294,15 @@ function initPage(product) {
             await apiFetch('/api/wishlist/' + encodeURIComponent(product.productId), {
                 method: currentlyOn ? 'DELETE' : 'POST'
             });
-            setFavUI(!currentlyOn);
-            toast(!currentlyOn ? 'Saved to your Wishlist ♥' : 'Removed from Wishlist');
+            setFavUI(!currentlyOn, true);
+            toast(!currentlyOn ? 'Saved to your Wishlist ♥' : 'Removed from Wishlist', !currentlyOn ? 'success' : 'info');
         } catch (err) {
-            toast(err.message);
+            toast(err.message, 'error');
         }
         favorite.disabled = false;
     });
 
-    if (product.isSample) {
-        const extraNotice = product.notice ? ` ${product.notice.title}: ${product.notice.text}` : '';
-        $('#pp-notice-title').textContent = 'Sample product';
-        $('#pp-notice-text').textContent = 'This is static sample data for display only. It is not stored in the live catalog and cannot be purchased.' + extraNotice;
-        $('#pp-notice').hidden = false;
-    } else if (product.notice) {
+    if (product.notice) {
         $('#pp-notice-title').textContent = '⚠️ ' + product.notice.title;
         $('#pp-notice-text').textContent = product.notice.text;
         $('#pp-notice').hidden = false;
@@ -338,7 +332,7 @@ function initPage(product) {
                         <span class="pp-v-name">${esc(variant.label)}</span>
                         <span class="pp-v-price">${money(variant.price)}${variant.old ? `<s>${money(variant.old)}</s>` : ''}</span>
                         <span class="pp-v-meta">
-                            ${product.isSample ? '<em class="out">Sample only</em>' : (outOfStock ? '<em class="out">Out of stock</em>' : '<em class="in">In stock</em>')}
+                            ${outOfStock ? '<em class="out">Out of stock</em>' : '<em class="in">In stock</em>'}
                             ${discount ? `<b class="pp-disc">-${discount}%</b>` : ''}
                         </span>
                     </span>
@@ -357,9 +351,7 @@ function initPage(product) {
 
     function updateTotals() {
         const variant = product.variants[state.i];
-        const available = product.isSample
-            ? 0
-            : Math.max(0, Number(variant.stockQuantity ?? (variant.stock === false ? 0 : 10)) || 0);
+        const available = Math.max(0, Number(variant.stockQuantity ?? (variant.stock === false ? 0 : 10)) || 0);
         const maxQuantity = Math.min(10, available);
         if (maxQuantity > 0) state.qty = Math.min(state.qty, maxQuantity);
         const original = (variant.old || variant.price) * state.qty;
@@ -370,8 +362,8 @@ function initPage(product) {
         $('#pp-orig').textContent = money(original);
         $('#pp-save').textContent = money(original - total);
         $('#pp-total').textContent = money(total);
-        $('#pp-minus').disabled = Boolean(product.isSample) || state.qty <= 1;
-        $('#pp-plus').disabled = Boolean(product.isSample) || outOfStock || state.qty >= maxQuantity;
+        $('#pp-minus').disabled = state.qty <= 1;
+        $('#pp-plus').disabled = outOfStock || state.qty >= maxQuantity;
         $('#pp-add').disabled = outOfStock;
         $('#pp-buy').disabled = outOfStock;
     }
@@ -382,7 +374,7 @@ function initPage(product) {
     /* Add to cart: the backend calculates the price from its product record. */
     async function addToCart(goToCart) {
         if (!product.productId) {
-            toast('This is a sample card and is not stored in the database yet.');
+            toast('This product is unavailable.', 'error');
             return;
         }
         if (!Auth.isLoggedIn()) {
@@ -442,14 +434,16 @@ function initPage(product) {
                 window.location.href = ROOT + 'Cart.html';
                 return;
             }
-            toast('Added ' + addedQuantity + (addedQuantity === 1 ? ' item' : ' items') + ' to cart ✓');
+            if (window.UI) window.UI.refreshCartBadge(true);
+            toast('Added ' + addedQuantity + (addedQuantity === 1 ? ' item' : ' items') + ' to cart ✓', 'success');
         } catch (error) {
             if (addedQuantity > 0) {
-                toast(`Added ${addedQuantity} of ${requestedQuantity}. Opening cart to review.`);
+                if (window.UI) window.UI.refreshCartBadge(true);
+                toast(`Added ${addedQuantity} of ${requestedQuantity}. Opening cart to review.`, 'info');
                 window.setTimeout(() => { window.location.href = ROOT + 'Cart.html'; }, 900);
                 return;
             }
-            toast(error.message);
+            toast(error.message, 'error');
         }
         updateTotals();
     }
@@ -631,10 +625,18 @@ function renderReviewForm(product) {
     const stars = form.querySelectorAll('.rf-stars button');
     let picked = 0;
 
-    stars.forEach(button => button.addEventListener('click', () => {
-        picked = Number(button.dataset.v);
-        stars.forEach(star => star.classList.toggle('on', Number(star.dataset.v) <= picked));
-    }));
+    function paintStars(value) {
+        stars.forEach(star => star.classList.toggle('on', Number(star.dataset.v) <= value));
+    }
+    stars.forEach(button => {
+        button.addEventListener('mouseenter', () => paintStars(Number(button.dataset.v)));
+        button.addEventListener('click', () => {
+            picked = Number(button.dataset.v);
+            paintStars(picked);
+        });
+    });
+    const starGroup = form.querySelector('.rf-stars');
+    if (starGroup) starGroup.addEventListener('mouseleave', () => paintStars(picked));
 
     form.addEventListener('submit', async event => {
         event.preventDefault();
@@ -661,7 +663,7 @@ function renderReviewForm(product) {
                 method: 'POST', body: { productId: product.productId, review: reviewText }
             });
             await refreshFeedback(product);
-            toast('Thanks for your feedback ✓');
+            toast('Thanks for your feedback ✓', 'success');
         } catch (error) {
             message.textContent = error.message;
             button.disabled = false;

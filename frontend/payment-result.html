@@ -61,6 +61,14 @@
 </div>
 
 <main class="ct-wrap">
+    <div class="ct-funnel" id="pr-funnel" style="margin-top:32px;" aria-label="Checkout progress">
+        <div class="ct-fstep done"><span class="ct-fnum">&#10003;</span><span>Review Cart</span></div>
+        <div class="ct-fline done"></div>
+        <div class="ct-fstep done"><span class="ct-fnum">&#10003;</span><span>Digital Checkout</span></div>
+        <div class="ct-fline done"></div>
+        <div class="ct-fstep" id="pr-step3"><span class="ct-fnum">3</span><span>QR Payment &amp; Keys</span></div>
+    </div>
+
     <div class="pr-card" id="pr-card">
         <div class="pr-icon" id="pr-icon" aria-hidden="true"></div>
         <h1 id="pr-title">Checking payment...</h1>
@@ -91,10 +99,34 @@ const success = (params.get('status') || '').toLowerCase() === 'success';
 const orderId = params.get('orderId');
 const message = params.get('message');
 
-document.getElementById('pr-card').classList.add(success ? 'success' : 'failed');
+const card = document.getElementById('pr-card');
+card.classList.add(success ? 'success' : 'failed');
+const step3 = document.getElementById('pr-step3');
+if (step3) {
+    step3.classList.add(success ? 'done' : 'active');
+    if (success) step3.querySelector('.ct-fnum').textContent = '✓';
+}
 document.getElementById('pr-icon').textContent = success ? '✓' : '✕';
 document.getElementById('pr-title').textContent = success ? 'Payment Successful!' : 'Transaction Failed';
 document.title = (success ? 'Payment Successful' : 'Transaction Failed') + ' | GiftCard';
+
+// Lightweight celebratory confetti burst on successful payment
+if (success && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    const colors = ['#2dd4a7', '#ffc107', '#ff523b', '#6f93ff', '#f472b6'];
+    for (let i = 0; i < 26; i++) {
+        const p = document.createElement('span');
+        p.className = 'pr-confetti';
+        const angle = (Math.PI * 2 * i) / 26 + (Math.random() - 0.5) * 0.3;
+        const dist = 90 + Math.random() * 140;
+        p.style.background = colors[i % colors.length];
+        p.style.setProperty('--dx', Math.round(Math.cos(angle) * dist) + 'px');
+        p.style.setProperty('--dy', Math.round(Math.sin(angle) * dist + 110) + 'px');
+        p.style.setProperty('--rot', Math.round((Math.random() - 0.5) * 720) + 'deg');
+        p.style.animationDelay = (i * 18) + 'ms';
+        card.appendChild(p);
+        setTimeout(() => p.remove(), 2200);
+    }
+}
 
 // textContent only: the message comes from the URL, so never insert it as HTML
 document.getElementById('pr-message').textContent = message

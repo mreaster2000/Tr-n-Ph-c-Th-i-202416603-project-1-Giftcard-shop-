@@ -68,6 +68,14 @@
         <a href="Cart.html" class="view-all">&#10094; Back to cart</a>
     </div>
 
+    <div class="ct-funnel" aria-label="Checkout progress">
+        <div class="ct-fstep done"><span class="ct-fnum">&#10003;</span><span>Review Cart</span></div>
+        <div class="ct-fline done"></div>
+        <div class="ct-fstep active"><span class="ct-fnum">2</span><span>Digital Checkout</span></div>
+        <div class="ct-fline"></div>
+        <div class="ct-fstep"><span class="ct-fnum">3</span><span>QR Payment &amp; Keys</span></div>
+    </div>
+
     <div class="ct-state" id="ct-state"><p>Loading your order...</p></div>
 
     <div class="ct-layout" id="ct-layout" hidden>
@@ -245,6 +253,7 @@ async function applyCoupon(codeOverride) {
         };
         msg.className = 'ct-promo-msg ok';
         msg.textContent = `Applied ${res.code} — you save ${money(appliedCoupon.discountAmount)}!`;
+        if (window.UI) window.UI.toast(`Promo ${res.code} applied (-${money(appliedCoupon.discountAmount)})`, 'success');
         $('#ct-promo-apply').textContent = 'Remove';
         $('#ct-promo-apply').classList.add('clear');
         updateSummaryUI();

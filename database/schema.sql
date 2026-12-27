@@ -8,7 +8,7 @@ CREATE DATABASE IF NOT EXISTS giftcard_shop
 USE giftcard_shop;
 
 -- ----------------------------------------------------------------------------
--- Users, addresses, and saved payment info
+-- Users, addresses, and password reset tokens
 -- ----------------------------------------------------------------------------
 
 CREATE TABLE IF NOT EXISTS users (
@@ -53,16 +53,19 @@ CREATE TABLE IF NOT EXISTS address_seq (
 INSERT INTO address_seq (next_val)
 SELECT 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM address_seq);
 
-CREATE TABLE IF NOT EXISTS payment_information (
-    user_id         BIGINT NOT NULL,
-    cardholder_name VARCHAR(255),
-    cvv             VARCHAR(255),
-    expiration_date DATE,
-    CONSTRAINT fk_payment_info_user FOREIGN KEY (user_id) REFERENCES users (id)
+CREATE TABLE IF NOT EXISTS password_reset_token (
+    id         BIGINT       NOT NULL AUTO_INCREMENT,
+    email      VARCHAR(160) NOT NULL,
+    otp_code   VARCHAR(12)  NOT NULL,
+    expires_at DATETIME(6)  NOT NULL,
+    used       BOOLEAN      NOT NULL DEFAULT FALSE,
+    created_at DATETIME(6)  NOT NULL,
+    PRIMARY KEY (id),
+    INDEX idx_pwd_reset_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- Catalog: categories, gift card products, denominations (sizes), and SKUs
+-- Catalog: categories, gift card products, and delivery options (sizes)
 -- ----------------------------------------------------------------------------
 
 CREATE TABLE IF NOT EXISTS category (
@@ -120,20 +123,6 @@ CREATE TABLE IF NOT EXISTS product_sizes (
     CONSTRAINT fk_product_sizes_product FOREIGN KEY (product_id) REFERENCES product (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS product_sku (
-    id               BIGINT       NOT NULL AUTO_INCREMENT,
-    version          BIGINT       NOT NULL DEFAULT 0,
-    spu_id           BIGINT,
-    sku_code         VARCHAR(255) NOT NULL,
-    tier_name        VARCHAR(255) NOT NULL,
-    price            INTEGER      NOT NULL,
-    discounted_price INTEGER      NOT NULL,
-    quantity         INTEGER      NOT NULL,
-    PRIMARY KEY (id),
-    CONSTRAINT idx_sku_code UNIQUE (sku_code),
-    CONSTRAINT fk_product_sku_product FOREIGN KEY (spu_id) REFERENCES product (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 -- ----------------------------------------------------------------------------
 -- Shopping cart
 -- ----------------------------------------------------------------------------
@@ -154,7 +143,6 @@ CREATE TABLE IF NOT EXISTS cart_item (
     id               BIGINT  NOT NULL AUTO_INCREMENT,
     cart_id          BIGINT,
     product_id       BIGINT,
-    sku_id           BIGINT,
     user_id          BIGINT,
     size             VARCHAR(255),
     quantity         INTEGER NOT NULL,
@@ -164,8 +152,7 @@ CREATE TABLE IF NOT EXISTS cart_item (
     INDEX idx_cart_item_cart_id (cart_id),
     INDEX idx_cart_item_user_id (user_id),
     CONSTRAINT fk_cart_item_cart FOREIGN KEY (cart_id) REFERENCES cart (id),
-    CONSTRAINT fk_cart_item_product FOREIGN KEY (product_id) REFERENCES product (id),
-    CONSTRAINT fk_cart_item_sku FOREIGN KEY (sku_id) REFERENCES product_sku (id)
+    CONSTRAINT fk_cart_item_product FOREIGN KEY (product_id) REFERENCES product (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
@@ -195,9 +182,6 @@ CREATE TABLE IF NOT EXISTS orders (
     payment_method               VARCHAR(255),
     status                       VARCHAR(255),
     payment_id                   VARCHAR(255),
-    razorpay_payment_id          VARCHAR(255),
-    razorpay_payment_link_id     VARCHAR(255),
-    razorpay_payment_link_status VARCHAR(255),
     PRIMARY KEY (id),
     CONSTRAINT uq_orders_shipping_address UNIQUE (shipping_address_id),
     INDEX idx_orders_user_id (user_id),

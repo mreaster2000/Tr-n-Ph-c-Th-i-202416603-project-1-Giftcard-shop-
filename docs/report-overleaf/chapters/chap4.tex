@@ -60,9 +60,9 @@ Sinh mã QR thanh toán & Dựng EMVCo TLV + CRC-16 ở Backend~\cite{emvco} và
 
 \section{Thiết kế cơ sở dữ liệu chi tiết (Data Dictionary)}
 
-Cơ sở dữ liệu MySQL (\texttt{giftcard\_\allowbreak shop}) trong tập lệnh \texttt{database/\allowbreak schema.sql} gồm 16 bảng nghiệp vụ chính (cùng 7 bảng \texttt{*\_\allowbreak seq} phục vụ sinh khóa tự động của Hibernate). Toàn bộ các bảng đều sử dụng bộ mã \texttt{utf8mb4\_\allowbreak unicode\_\allowbreak ci} và công cụ lưu trữ \texttt{InnoDB} để hỗ trợ giao dịch ACID và ràng buộc khóa ngoại.
+Cơ sở dữ liệu MySQL (\texttt{giftcard\_\allowbreak shop}) trong tập lệnh \texttt{database/\allowbreak schema.sql} gồm 15 bảng nghiệp vụ chính (cùng 7 bảng \texttt{*\_\allowbreak seq} phục vụ sinh khóa tự động của Hibernate). Toàn bộ các bảng đều sử dụng bộ mã \texttt{utf8mb4\_\allowbreak unicode\_\allowbreak ci} và công cụ lưu trữ \texttt{InnoDB} để hỗ trợ giao dịch ACID và ràng buộc khóa ngoại.
 
-\subsection{Nhóm bảng người dùng: \texttt{users}, \texttt{address} và \texttt{payment\_\allowbreak information}}
+\subsection{Nhóm bảng người dùng: \texttt{users}, \texttt{address} và \texttt{password\_\allowbreak reset\_\allowbreak token}}
 
 Bảng~\ref{tab:dd-users} mô tả chi tiết cấu trúc bảng \texttt{users}, đóng vai trò gốc cho xác thực tài khoản và quản lý số dư ví nội bộ.
 
@@ -96,13 +96,13 @@ Bảng~\ref{tab:dd-users} mô tả chi tiết cấu trúc bảng \texttt{users},
 \end{tabular}
 \end{table}
 
-Hai bảng phụ trợ gắn với \texttt{users} là:
+Hai bảng phụ trợ gắn với nhóm tài khoản là:
 \begin{itemize}[leftmargin=1.2cm]
     \item \texttt{address} (\texttt{id} PK, \texttt{user\_\allowbreak id} FK $\rightarrow$ \texttt{users.id}, \texttt{first\_\allowbreak name}, \texttt{last\_\allowbreak name}, \texttt{street\_\allowbreak address}, \texttt{city}, \texttt{province}, \texttt{zip\_\allowbreak code}, \texttt{mobile}): lưu thông tin người nhận tham chiếu khi cần.
-    \item \texttt{payment\_\allowbreak information} (\texttt{user\_\allowbreak id} FK $\rightarrow$ \texttt{users.id}, \texttt{cardholder\_\allowbreak name}, \texttt{cvv}, \texttt{expiration\_\allowbreak date}): bảng \texttt{@ElementCollection} lưu thông tin phương thức thanh toán gắn với tài khoản.
+    \item \texttt{password\_\allowbreak reset\_\allowbreak token} (\texttt{id} PK AutoInc, \texttt{email} \texttt{VARCHAR(160)} NN Index, \texttt{otp\_\allowbreak code} \texttt{VARCHAR(12)} NN, \texttt{expires\_\allowbreak at} \texttt{DATETIME(6)} NN, \texttt{used} \texttt{BOOLEAN} Default \texttt{FALSE}, \texttt{created\_\allowbreak at} \texttt{DATETIME(6)} NN): lưu mã OTP 6 chữ số có hạn 15 phút dùng một lần cho chức năng quên mật khẩu.
 \end{itemize}
 
-\subsection{Nhóm bảng danh mục và sản phẩm: \texttt{category}, \texttt{product}, \texttt{product\_\allowbreak sizes}, \texttt{product\_\allowbreak sku}}
+\subsection{Nhóm bảng danh mục và sản phẩm: \texttt{category}, \texttt{product}, \texttt{product\_\allowbreak sizes}}
 
 Bảng \texttt{category} (Bảng~\ref{tab:dd-category}) tổ chức phân cấp tối đa 3 tầng nhờ khóa ngoại tự tham chiếu \texttt{parent\_\allowbreak category\_\allowbreak id}.
 
@@ -126,7 +126,7 @@ Bảng \texttt{category} (Bảng~\ref{tab:dd-category}) tổ chức phân cấp 
 \end{tabular}
 \end{table}
 
-Bảng \texttt{product} (Bảng~\ref{tab:dd-product}) lưu thông tin sản phẩm gốc (SPU), các trường siêu dữ liệu thẻ số (\texttt{platform}, \texttt{region}), tồn kho 3 trạng thái và trường \texttt{version} phục vụ khóa lạc quan.
+Bảng \texttt{product} (Bảng~\ref{tab:dd-product}) lưu thông tin sản phẩm thẻ số, các trường siêu dữ liệu (\texttt{platform}, \texttt{region}), tồn kho 3 trạng thái và trường \texttt{version} phục vụ khóa lạc quan.
 
 {\small
 \begin{longtable}{|p{0.8cm}|p{3.4cm}|p{2.7cm}|p{2.3cm}|p{5.0cm}|}
@@ -170,28 +170,22 @@ Bảng \texttt{product} (Bảng~\ref{tab:dd-product}) lưu thông tin sản ph�
 \end{longtable}
 }
 
-Mỗi sản phẩm có các mệnh giá và biến thể SKU lưu tại hai bảng \texttt{product\_\allowbreak sizes} và \texttt{product\_\allowbreak sku} (Bảng~\ref{tab:dd-sku}).
+Mỗi sản phẩm có các tùy chọn giao mã (như \texttt{Standard Digital Key}, \texttt{Gift Edition (+ Note)} hoặc \texttt{Standard E-Voucher}) lưu tại bảng \texttt{product\_\allowbreak sizes} (Bảng~\ref{tab:dd-sku}).
 
 \begin{table}[H]
 \centering
-\caption{Cấu trúc bảng \texttt{product\_\allowbreak sizes} và \texttt{product\_\allowbreak sku}}
+\caption{Cấu trúc bảng \texttt{product\_\allowbreak sizes}}
 \label{tab:dd-sku}
 \small
 \begin{tabular}{|p{2.6cm}|p{3.1cm}|p{2.4cm}|p{2.1cm}|p{4.0cm}|}
 \hline
 \textbf{Bảng} & \textbf{Tên cột} & \textbf{Kiểu dữ liệu} & \textbf{Ràng buộc} & \textbf{Mô tả} \\
 \hline
-\texttt{product\_\allowbreak sizes} & \texttt{product\_\allowbreak id}, \texttt{name}, \texttt{quantity} & \texttt{BIGINT}, \texttt{VARCHAR}, \texttt{INT} & FK $\rightarrow$ \texttt{product}, UQ & Bảng \texttt{@ElementCollection} lưu tên mệnh giá và số lượng. \\
+\texttt{product\_\allowbreak sizes} & \texttt{product\_\allowbreak id} & \texttt{BIGINT} & FK $\rightarrow$ \texttt{product}, NN & Tham chiếu sản phẩm cha. \\
 \hline
-\texttt{product\_\allowbreak sku} & \texttt{id} & \texttt{BIGINT} & PK, AutoInc & Mã định danh biến thể SKU. \\
+\texttt{product\_\allowbreak sizes} & \texttt{name} & \texttt{VARCHAR(255)} & UQ & Tên tùy chọn giao mã nhất quán với đơn giá sản phẩm. \\
 \hline
-\texttt{product\_\allowbreak sku} & \texttt{spu\_\allowbreak id} & \texttt{BIGINT} & FK $\rightarrow$ \texttt{product} & Tham chiếu sản phẩm cha (SPU). \\
-\hline
-\texttt{product\_\allowbreak sku} & \texttt{sku\_\allowbreak code} & \texttt{VARCHAR(255)} & UQ, NN & Mã SKU duy nhất (vd: \texttt{STEAM-...-200K}). \\
-\hline
-\texttt{product\_\allowbreak sku} & \texttt{tier\_\allowbreak name} & \texttt{VARCHAR(255)} & NN & Tên gói mệnh giá (200K, 500K, 1M VND). \\
-\hline
-\texttt{product\_\allowbreak sku} & \texttt{price}, \texttt{discounted\_\allowbreak price}, \texttt{quantity}, \texttt{version} & \texttt{INT} / \texttt{BIGINT} & NN & Giá bán, tồn kho và khóa lạc quan \texttt{@Version} cấp SKU. \\
+\texttt{product\_\allowbreak sizes} & \texttt{quantity} & \texttt{INTEGER} & UQ & Số lượng tồn kho phân bổ cho tùy chọn đó. \\
 \hline
 \end{tabular}
 \end{table}
@@ -213,9 +207,9 @@ Bảng~\ref{tab:dd-cart} và Bảng~\ref{tab:dd-orders} đặc tả cấu trúc 
 \hline
 \texttt{cart} & \texttt{total\_\allowbreak price}, \texttt{total\_\allowbreak item}, \texttt{total\_\allowbreak discounted\_\allowbreak price}, \texttt{discount} & \texttt{DOUBLE} / \texttt{INT} & NN & Tổng tiền gốc, số món, tổng sau giảm và tiền tiết kiệm. \\
 \hline
-\texttt{cart\_\allowbreak item} & \texttt{id}, \texttt{cart\_\allowbreak id}, \texttt{product\_\allowbreak id}, \texttt{sku\_\allowbreak id}, \texttt{user\_\allowbreak id} & \texttt{BIGINT} & PK / FK & Tham chiếu giỏ hàng, sản phẩm và biến thể SKU. \\
+\texttt{cart\_\allowbreak item} & \texttt{id}, \texttt{cart\_\allowbreak id}, \texttt{product\_\allowbreak id}, \texttt{user\_\allowbreak id} & \texttt{BIGINT} & PK / FK & Tham chiếu giỏ hàng, sản phẩm và chủ sở hữu. \\
 \hline
-\texttt{cart\_\allowbreak item} & \texttt{size}, \texttt{quantity}, \texttt{price}, \texttt{discounted\_\allowbreak price} & \texttt{VARCHAR} / \texttt{INT} & NN ($\ge 1$) & Mệnh giá đã chọn, số lượng và đơn giá tạm tính. \\
+\texttt{cart\_\allowbreak item} & \texttt{size}, \texttt{quantity}, \texttt{price}, \texttt{discounted\_\allowbreak price} & \texttt{VARCHAR} / \texttt{INT} & NN ($\ge 1$) & Tùy chọn giao mã, số lượng và đơn giá tạm tính. \\
 \hline
 \end{tabular}
 \end{table}
@@ -256,8 +250,6 @@ Bảng~\ref{tab:dd-cart} và Bảng~\ref{tab:dd-orders} đặc tả cấu trúc 
 \end{longtable}
 }
 
-\noindent \textit{Ghi chú:} Do kế thừa lớp nhúng \texttt{PaymentDetails} từ mã nguồn gốc, bảng \texttt{orders} còn giữ ba cột phụ \texttt{razorpay\_\allowbreak payment\_\allowbreak id}, \texttt{razorpay\_\allowbreak payment\_\allowbreak link\_\allowbreak id} và \texttt{razorpay\_\allowbreak payment\_\allowbreak link\_\allowbreak status} ở trạng thái \texttt{Null} (không sử dụng trong luồng VietQR/MoMo/Ví hiện tại).
-
 \subsection{Nhóm bảng mở rộng: \texttt{coupon}, \texttt{wallet\_\allowbreak transaction}, \texttt{wishlist\_\allowbreak item}, \texttt{rating}, \texttt{review}}
 
 Bảng~\ref{tab:dd-v2} tổng hợp cấu trúc 5 bảng nghiệp vụ khuyến mãi, ví nội bộ và tương tác khách hàng khớp đúng với \texttt{database/\allowbreak schema.sql}.
@@ -286,7 +278,7 @@ Bảng~\ref{tab:dd-v2} tổng hợp cấu trúc 5 bảng nghiệp vụ khuyến 
 
 \section{Thiết kế cấu trúc gói (Package Diagram)}
 
-Mã nguồn Backend gồm 97 tệp Java phân bổ vào 10 package (package gốc \texttt{com.it3180hust} và 9 package con), tách bạch hoàn toàn với 25 tệp mã nguồn giao diện trong thư mục \texttt{frontend/\allowbreak } (Hình~\ref{fig:packages}).
+Mã nguồn Backend gồm 101 tệp Java phân bổ vào 10 package (package gốc \texttt{com.it3180hust} và 9 package con), tách bạch hoàn toàn với 24 tệp mã nguồn giao diện trong thư mục \texttt{frontend/\allowbreak } (Hình~\ref{fig:packages}).
 
 \begin{figure}[H]
     \centering
@@ -306,7 +298,7 @@ Hình~\ref{fig:class-diagram} trình bày sơ đồ lớp UML (Class Diagram) m�
     \label{fig:class-diagram}
 \end{figure}
 
-Bảng~\ref{tab:class-design} tóm tắt trách nhiệm và các phương thức trọng tâm (khớp tên trong mã nguồn) của những lớp điều khiển và nghiệp vụ chính. Danh mục đầy đủ 51 điểm cuối REST API trên toàn bộ 15 Controller được liệt kê chi tiết tại Phụ lục A.
+Bảng~\ref{tab:class-design} tóm tắt trách nhiệm và các phương thức trọng tâm (khớp tên trong mã nguồn) của những lớp điều khiển và nghiệp vụ chính. Danh mục đầy đủ 60 điểm cuối REST API trên toàn bộ 17 Controller được liệt kê chi tiết tại Phụ lục A.
 
 {\small
 \begin{longtable}{|p{3.9cm}|p{5.5cm}|p{5.1cm}|}
@@ -319,17 +311,19 @@ Bảng~\ref{tab:class-design} tóm tắt trách nhiệm và các phương thức
 \textbf{Tên lớp (Package)} & \textbf{Phương thức chính} & \textbf{Vai trò và xử lý đặc thù} \\
 \hline
 \endhead
-\texttt{AuthController} (\texttt{controller}) & \texttt{createUserHandler}, \texttt{loginUserHandler} & Chuẩn hóa email, kiểm tra trùng, băm mật khẩu BCrypt, ép cứng \texttt{ROLE\_\allowbreak USER} khi đăng ký và sinh JWT. \\
+\texttt{AuthController} (\texttt{controller}) & \texttt{createUserHandler}, \texttt{loginUserHandler}, \texttt{forgotPassword}, \texttt{resetPassword} & Chuẩn hóa email, băm BCrypt, ép cứng \texttt{ROLE\_\allowbreak USER}, sinh JWT và khôi phục mật khẩu bằng mã OTP 6 chữ số (hạn 15 phút). \\
 \hline
 \texttt{JwtValidator} \& \texttt{JwtProvider} (\texttt{config}) & \texttt{doFilterInternal}, \texttt{generateToken}, \texttt{getEmailFromToken} & Lọc mọi request có header \texttt{Authorization}, xác thực chữ ký HMAC-SHA (tối thiểu 256-bit, mặc định HS384) và nạp quyền vào \texttt{SecurityContextHolder}. \\
 \hline
-\texttt{ProductService\-Implementation} (\texttt{service}) & \texttt{searchAndFilterProducts}, \texttt{createProduct}, \texttt{updateProduct}, \texttt{deleteProduct} & Lọc đa tiêu chí theo cây danh mục 3 cấp, tự tính \texttt{discountPercent}, bảo vệ \texttt{skus} khi cập nhật và chặn xóa sản phẩm đã có đơn hàng. \\
+\texttt{ProductService\-Implementation} (\texttt{service}) & \texttt{searchAndFilterProducts}, \texttt{createProduct}, \texttt{updateProduct}, \texttt{deleteProduct} & Lọc đa tiêu chí theo cây danh mục 3 cấp, tự tính \texttt{discountPercent}, bảo toàn bộ đếm \texttt{reservedQuantity} khi cập nhật và chặn xóa sản phẩm đã có đơn hàng. \\
 \hline
 \texttt{OrderService\-Implementation} (\texttt{service}) & \texttt{createDigitalOrder}, \texttt{completePayment}, \texttt{shippedOrder}, \texttt{canceledOrder}, \texttt{confirmedOrder} & Kiểm soát tồn kho 3 trạng thái, áp Coupon, giao dịch nguyên tử cấp mã thẻ qua \texttt{GiftCardCode\-Generator}, chốt trừ kho thực ở \texttt{shippedOrder} và hoàn kho khi hủy. \\
 \hline
 \texttt{PaymentService\-Implementation} (\texttt{service}) & \texttt{createQrSession}, \texttt{buildEmvPayload}, \texttt{crc16Ccitt}, \texttt{isValidMockSignature}, \texttt{isValidVnpaySignature} & Sinh chuỗi EMVCo QR kèm checksum CRC-16, ký/xác thực HMAC-SHA512 bằng so sánh hằng thời gian \texttt{MessageDigest.isEqual}. \\
 \hline
 \texttt{WalletService} \& \texttt{CouponService} (\texttt{service}) & \texttt{getWalletSummary}, \texttt{topUp}, \texttt{payOrderWithWallet}, \texttt{previewCoupon}, \texttt{consumeCoupon}, \texttt{calculateDiscount} & Quản lý nạp/trừ số dư ví (ghi sổ cái \texttt{wallet\_\allowbreak transaction}) và kiểm tra, áp dụng điều kiện mã khuyến mãi. \\
+\hline
+\texttt{AdminUser\-Controller} \& \texttt{AdminExport\-Controller} (\texttt{controller}) & \texttt{listUsers}, \texttt{updateUserRole}, \texttt{adjustUserBalance}, \texttt{exportOrdersCsv}, \texttt{exportUsersCsv} & Quản lý tài khoản/phân quyền (chặn tự hạ quyền Admin), điều chỉnh ví có lưu sổ cái và xuất báo cáo CSV chuẩn UTF-8 BOM chống CSV injection. \\
 \hline
 \texttt{OrderScheduler} (\texttt{scheduler}) & \texttt{cancelExpiredOrders} & Tác vụ \texttt{@Scheduled(fixedRate = 60000)} (tắt ở profile \texttt{test}) tự hủy đơn \texttt{PENDING} quá 15 phút. \\
 \hline
@@ -364,19 +358,19 @@ Bảng~\ref{tab:screens} tóm tắt mục đích sử dụng và các thành ph�
 \hline
 \texttt{Catalog.html} & Công khai & Ô tìm kiếm, thanh lọc bên trái theo danh mục, nền tảng, khu vực, khoảng giá, công tắc lọc giảm giá, sắp xếp và phân trang. \\
 \hline
-\texttt{products/\allowbreak products.html} & Công khai & Thông tin chi tiết thẻ, bộ chọn mệnh giá SKU, nút thêm giỏ/mua ngay, nút lưu Wishlist, hướng dẫn nạp và danh sách đánh giá. \\
+\texttt{products/\allowbreak products.html} & Công khai & Thông tin chi tiết thẻ, bộ chọn tùy chọn giao mã, nút thêm giỏ/mua ngay (đồng bộ huy hiệu giỏ hàng), nút lưu Wishlist, hướng dẫn nạp và đánh giá. \\
 \hline
-\texttt{Auth.html} & Công khai & Biểu mẫu đăng nhập/đăng ký\\
+\texttt{Auth.html} & Công khai & Biểu mẫu đăng nhập, đăng ký tài khoản mới và hộp thoại quên/đặt lại mật khẩu 2 bước bằng mã OTP 6 chữ số. \\
 \hline
-\texttt{Cart.html}, \texttt{Checkout.html} & Khách hàng & Điều chỉnh số lượng giỏ hàng; biểu mẫu nhận mã điện tử (tên, email, SĐT, lời nhắn), ô áp mã Coupon và chọn kênh thanh toán. \\
+\texttt{Cart.html}, \texttt{Checkout.html} & Khách hàng & Thanh tiến trình mua hàng 3 bước, điều chỉnh số lượng giỏ hàng; biểu mẫu nhận mã điện tử (tên, email, SĐT, lời nhắn), ô áp mã Coupon và chọn kênh thanh toán. \\
 \hline
-\texttt{Payment.html}, \texttt{payment-\allowbreak result.html} & Khách hàng & Tab chuyển đổi VietQR / MoMo QR, mã QR SVG vẽ offline bởi \texttt{qr.js}, đồng hồ đếm ngược 15 phút, nút sao chép nội dung chuyển khoản và nút xác nhận demo. \\
+\texttt{Payment.html}, \texttt{payment-\allowbreak result.html} & Khách hàng & Tab chuyển đổi VietQR / MoMo QR, mã QR SVG vẽ offline bởi \texttt{qr.js}, đồng hồ đếm ngược 15 phút, nút sao chép nội dung chuyển khoản và xác nhận giao dịch. \\
 \hline
-\texttt{Orders.html}, \texttt{Profile.html}, \texttt{Wallet.html} & Khách hàng & Theo dõi trạng thái đơn, nút thanh toán tiếp/hủy đơn \texttt{PENDING}, sao chép mã thẻ trong Orders và Key Vault, quản lý Wishlist, nạp ví QR và lịch sử giao dịch ví. \\
+\texttt{Orders.html}, \texttt{Profile.html}, \texttt{Wallet.html} & Khách hàng & Theo dõi trạng thái đơn, nút thanh toán tiếp/hủy đơn \texttt{PENDING}, sao chép mã thẻ trong Orders và Key Vault, quản lý Wishlist, đổi mật khẩu, nạp ví QR và lịch sử giao dịch ví. \\
 \hline
 \texttt{Guide.html} & Công khai & Hướng dẫn nạp mã cho từng nền tảng (Steam, Riot, PSN, Netflix, E-Voucher) và câu hỏi thường gặp. \\
 \hline
-\texttt{Admin.html} & Quản trị viên & 4 tab quản trị: Dashboard (KPI, Top 5, biểu đồ doanh thu 12 tháng), Orders (lọc \& chuyển trạng thái), Products (CRUD + cảnh báo tồn thấp \texttt{LOW\_\allowbreak STOCK}), Coupons (CRUD mã giảm giá). \\
+\texttt{Admin.html} & Quản trị viên & 5 tab quản trị: Dashboard (KPI, Top 5, biểu đồ doanh thu 12 tháng), Orders (lọc, chuyển trạng thái \& Xuất CSV), Products (CRUD + cảnh báo tồn thấp), Coupons (CRUD mã giảm giá) và Users (tìm kiếm, phân quyền, chỉnh ví \& Xuất CSV). \\
 \hline
 \end{tabular}
 \end{table}

@@ -29,8 +29,69 @@
 
 .ct-card{
     background: #27235f;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 28px;
     padding: 24px;
+    animation: fadeUpIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ---------- 3-step purchase funnel progress ---------- */
+.ct-funnel{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    padding: 14px 20px;
+    border-radius: 20px;
+    background: rgba(39, 35, 95, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.ct-fstep{
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #8f8bb8;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.ct-fnum{
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #9e9ac7;
+    flex-shrink: 0;
+}
+.ct-fstep.active{ color: #fff; }
+.ct-fstep.active .ct-fnum{
+    background: #ff523b;
+    border-color: #ff523b;
+    color: #fff;
+    box-shadow: 0 0 0 4px rgba(255, 82, 59, 0.25);
+}
+.ct-fstep.done{ color: #2dd4a7; }
+.ct-fstep.done .ct-fnum{
+    background: rgba(45, 212, 167, 0.2);
+    border-color: #2dd4a7;
+    color: #2dd4a7;
+}
+.ct-fline{
+    flex: 1;
+    height: 2px;
+    min-width: 18px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.12);
+}
+.ct-fline.done{ background: linear-gradient(90deg, #2dd4a7, rgba(45, 212, 167, 0.55)); }
+@media (max-width: 680px){
+    .ct-funnel{ padding: 12px 14px; gap: 6px; overflow-x: auto; }
+    .ct-fstep span:last-child{ font-size: 12px; }
 }
 .ct-card h3{
     color: #fff;
@@ -48,8 +109,18 @@
     margin-bottom: 14px;
     padding-right: 18px;
     background: #1e1b4b;
+    border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 14px;
     overflow: hidden;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.ct-item:hover{
+    border-color: rgba(255, 255, 255, 0.16);
+    background: #24205b;
+}
+.ct-item.removing{
+    opacity: 0;
+    transform: translateX(28px) scale(0.97);
 }
 .ct-item:last-child{ margin-bottom: 0; }
 .ct-item img{
@@ -313,12 +384,16 @@
 
 /* ---------- payment result page ---------- */
 .pr-card{
+    position: relative;
+    overflow: hidden;
     max-width: 520px;
     margin: 60px auto;
     padding: 44px 32px;
     text-align: center;
     background: #27235f;
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 28px;
+    animation: fadeUpIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .pr-icon{
     display: grid;
@@ -330,8 +405,43 @@
     font-size: 42px;
     font-weight: 700;
 }
-.pr-card.success .pr-icon{ background: rgba(45, 212, 167, 0.2); color: #2dd4a7; }
-.pr-card.failed .pr-icon{ background: rgba(255, 82, 59, 0.2); color: #ff7a6b; }
+@keyframes resultPop{
+    0%  { opacity: 0; transform: scale(0.45); }
+    65% { opacity: 1; transform: scale(1.12); }
+    100%{ opacity: 1; transform: scale(1); }
+}
+@keyframes resultShake{
+    0%, 100%{ transform: translateX(0); }
+    20%     { transform: translateX(-8px); }
+    40%     { transform: translateX(7px); }
+    60%     { transform: translateX(-5px); }
+    80%     { transform: translateX(3px); }
+}
+.pr-card.success .pr-icon{
+    background: rgba(45, 212, 167, 0.2);
+    color: #2dd4a7;
+    box-shadow: 0 0 0 10px rgba(45, 212, 167, 0.08);
+    animation: resultPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+.pr-card.failed .pr-icon{
+    background: rgba(255, 82, 59, 0.2);
+    color: #ff7a6b;
+    animation: resultShake 0.45s ease 0.12s both;
+}
+@keyframes confettiFall{
+    0%  { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+    100%{ opacity: 0; transform: translate3d(var(--dx, 0px), var(--dy, 180px), 0) rotate(var(--rot, 340deg)); }
+}
+.pr-confetti{
+    position: absolute;
+    top: 64px;
+    left: 50%;
+    width: 8px;
+    height: 12px;
+    border-radius: 2px;
+    pointer-events: none;
+    animation: confettiFall 1.35s cubic-bezier(0.16, 0.84, 0.44, 1) forwards;
+}
 .pr-card h1{ color: #fff; font-size: 26px; margin-bottom: 10px; }
 .pr-card p{ color: #c9c6ee; font-size: 15px; line-height: 1.6; }
 .pr-order{ margin-top: 14px; color: #ffc107 !important; font-weight: 600; }

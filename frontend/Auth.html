@@ -49,7 +49,7 @@
                     <button type="submit" class="au-go" aria-label="Log in">&#10140;</button>
                 </div>
                 <p class="au-error" id="login-error" role="alert"></p>
-                <span class="au-link" aria-disabled="true" title="Contact support@giftcardshop.vn to reset your password">Need help? Contact support@giftcardshop.vn</span>
+                <button type="button" class="au-link au-link-btn" id="open-forgot">Forgot password?</button>
             </form>
 
             <!-- SIGN UP -->
@@ -77,6 +77,41 @@
 
     <a href="site.html" class="au-back">&#10094; Back to store</a>
 </main>
+
+<dialog class="au-modal" id="forgot-modal">
+    <div class="au-modal-head">
+        <h3>Reset password</h3>
+        <button type="button" class="au-modal-close" id="fp-close" aria-label="Close">&times;</button>
+    </div>
+
+    <form id="fp-step1" novalidate>
+        <p class="au-sub">Enter your account email to generate a 6-digit verification code.</p>
+        <div class="au-field">
+            <input type="email" id="fp-email" placeholder="Account email" autocomplete="email" required>
+        </div>
+        <p class="au-error" id="fp-err1" role="alert"></p>
+        <div class="au-modal-actions">
+            <button type="button" class="au-btn-muted" id="fp-cancel1">Cancel</button>
+            <button type="submit" class="au-switch" id="fp-send">Send Reset Code</button>
+        </div>
+    </form>
+
+    <form id="fp-step2" novalidate hidden>
+        <div class="au-code-box" id="fp-code-box" hidden></div>
+        <p class="au-sub">Enter the 6-digit code and choose a new password (min 6 characters).</p>
+        <div class="au-field">
+            <input type="text" id="fp-code" placeholder="6-digit reset code" inputmode="numeric" maxlength="12" required>
+        </div>
+        <div class="au-field">
+            <input type="password" id="fp-newpwd" placeholder="New password (min 6 chars)" autocomplete="new-password" required>
+        </div>
+        <p class="au-error" id="fp-err2" role="alert"></p>
+        <div class="au-modal-actions">
+            <button type="button" class="au-btn-muted" id="fp-back">Back</button>
+            <button type="submit" class="au-switch" id="fp-confirm">Reset Password</button>
+        </div>
+    </form>
+</dialog>
 
 <script src="config.js"></script>
 <script src="api.js"></script>
@@ -125,6 +160,9 @@ async function submitAuth(form, path, payload, errorBox) {
 
     if (Object.values(payload).some(v => !v.trim())) {
         errorBox.textContent = "Please fill in every field.";
+        form.classList.remove("au-shake");
+        void form.offsetWidth;
+        form.classList.add("au-shake");
         return;
     }
 
@@ -136,6 +174,9 @@ async function submitAuth(form, path, payload, errorBox) {
         afterAuth();
     } catch (err) {
         errorBox.textContent = err.message;
+        form.classList.remove("au-shake");
+        void form.offsetWidth;
+        form.classList.add("au-shake");
         button.disabled = false;
     }
 }
@@ -160,6 +201,97 @@ document.getElementById("signup-form").addEventListener("submit", e => {
 
 // already logged in? no reason to be here
 if (Auth.isLoggedIn()) afterAuth();
+
+/* ---------- forgot / reset password modal ---------- */
+(function initForgotPassword() {
+    const modal = document.getElementById("forgot-modal");
+    const openBtn = document.getElementById("open-forgot");
+    const step1 = document.getElementById("fp-step1");
+    const step2 = document.getElementById("fp-step2");
+    const emailInput = document.getElementById("fp-email");
+    const codeInput = document.getElementById("fp-code");
+    const pwdInput = document.getElementById("fp-newpwd");
+    const codeBox = document.getElementById("fp-code-box");
+    const err1 = document.getElementById("fp-err1");
+    const err2 = document.getElementById("fp-err2");
+    let resetEmail = "";
+
+    function showStep(n) {
+        step1.hidden = n !== 1;
+        step2.hidden = n !== 2;
+        err1.textContent = "";
+        err2.textContent = "";
+    }
+
+    openBtn.addEventListener("click", () => {
+        const currentLoginEmail = document.getElementById("login-email").value.trim();
+        emailInput.value = currentLoginEmail;
+        codeInput.value = "";
+        pwdInput.value = "";
+        codeBox.hidden = true;
+        codeBox.textContent = "";
+        showStep(1);
+        modal.showModal();
+    });
+
+    document.getElementById("fp-close").addEventListener("click", () => modal.close());
+    document.getElementById("fp-cancel1").addEventListener("click", () => modal.close());
+    document.getElementById("fp-back").addEventListener("click", () => showStep(1));
+
+    step1.addEventListener("submit", async e => {
+        e.preventDefault();
+        err1.textContent = "";
+        const email = emailInput.value.trim();
+        if (!email) { err1.textContent = "Please enter your email."; return; }
+        const btn = document.getElementById("fp-send");
+        btn.disabled = true;
+        btn.textContent = "Sending...";
+        try {
+            const data = await apiFetch("/auth/forgot-password", { method: "POST", body: { email } });
+            resetEmail = email;
+            if (data && data.resetCode) {
+                codeBox.innerHTML = `Your 6-digit reset code: <code>${String(data.resetCode).replace(/[<>&]/g, "")}</code> <span>(valid ${data.expiresInMinutes || 15} min)</span>`;
+                codeBox.hidden = false;
+            } else {
+                codeBox.hidden = true;
+            }
+            showStep(2);
+            codeInput.focus();
+        } catch (err) {
+            err1.textContent = err.message;
+        }
+        btn.disabled = false;
+        btn.textContent = "Send Reset Code";
+    });
+
+    step2.addEventListener("submit", async e => {
+        e.preventDefault();
+        err2.textContent = "";
+        const code = codeInput.value.trim();
+        const newPassword = pwdInput.value;
+        if (!code || newPassword.length < 6) {
+            err2.textContent = "Enter the 6-digit code and a password of at least 6 characters.";
+            return;
+        }
+        const btn = document.getElementById("fp-confirm");
+        btn.disabled = true;
+        btn.textContent = "Updating...";
+        try {
+            await apiFetch("/auth/reset-password", {
+                method: "POST",
+                body: { email: resetEmail, code, newPassword }
+            });
+            modal.close();
+            document.getElementById("login-email").value = resetEmail;
+            document.getElementById("login-password").value = "";
+            if (window.UI) window.UI.toast("Password updated! You can now log in.", "success");
+        } catch (err) {
+            err2.textContent = err.message;
+        }
+        btn.disabled = false;
+        btn.textContent = "Reset Password";
+    });
+})();
 </script>
 </body>
 </html>

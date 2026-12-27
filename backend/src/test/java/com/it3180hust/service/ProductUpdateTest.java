@@ -1,7 +1,7 @@
 package com.it3180hust.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -33,11 +33,11 @@ class ProductUpdateTest {
 
     @Test
     @Transactional
-    void updatingProductWithExistingSkusDoesNotBreakOrphanRemoval() throws Exception {
+    void updatingProductPreservesReservedStockAndUpdatesSizes() throws Exception {
         Product existing = productRepository.findAll().stream()
                 .findFirst()
                 .orElseThrow();
-        int originalSkuCount = existing.getSkus().size();
+        int originalReserved = existing.getReservedQuantity();
 
         Product patch = new Product();
         patch.setTitle(existing.getTitle());
@@ -49,8 +49,9 @@ class ProductUpdateTest {
         patch.setPrice(existing.getPrice());
         patch.setDiscountedPrice(existing.getDiscountedPrice());
         patch.setQuantity(existing.getQuantity());
+
         Size updatedSize = new Size();
-        updatedSize.setName("200.000 VND");
+        updatedSize.setName("Standard Digital Key");
         updatedSize.setQuantity(50);
         Set<Size> sizes = new HashSet<>();
         sizes.add(updatedSize);
@@ -62,7 +63,8 @@ class ProductUpdateTest {
         assertEquals("Updated description from admin", saved.getDescription());
         assertEquals("PC / Updated", saved.getPlatform());
         assertEquals("Vietnam", saved.getRegion());
-        assertFalse(saved.getSkus().isEmpty());
-        assertEquals(originalSkuCount, saved.getSkus().size());
+        assertEquals(originalReserved, saved.getReservedQuantity());
+        assertEquals(saved.getQuantity() + originalReserved, saved.getPhysicalQuantity());
+        assertTrue(saved.getSizes().stream().anyMatch(s -> "Standard Digital Key".equals(s.getName())));
     }
 }

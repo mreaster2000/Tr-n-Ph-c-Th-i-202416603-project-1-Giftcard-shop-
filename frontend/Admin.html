@@ -100,7 +100,10 @@
 
         <!-- ===== orders tab ===== -->
         <section class="ct-card ad-panel" id="panel-orders" hidden>
-            <div class="ad-toolbar"><div class="ad-chips" id="ad-chips"></div></div>
+            <div class="ad-toolbar">
+                <div class="ad-chips" id="ad-chips"></div>
+                <button type="button" class="ad-btn ok" id="ad-export-orders">Export Orders CSV</button>
+            </div>
             <div class="ad-table-wrap">
                 <table class="ad-table">
                     <thead><tr><th>Order</th><th>Customer / Delivery</th><th>Date</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Actions</th></tr></thead>
@@ -145,8 +148,11 @@
                     <button type="button" class="ad-chip" data-role="ROLE_USER">Customers</button>
                     <button type="button" class="ad-chip" data-role="ROLE_ADMIN">Admins</button>
                 </div>
-                <input type="text" id="ad-user-search" placeholder="Search name, email, or phone..."
-                       style="height:38px;min-width:240px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:#1e1b4b;color:#fff;font-family:inherit;font-size:13px;outline:none;">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <input type="text" id="ad-user-search" placeholder="Search name, email, or phone..."
+                           style="height:38px;min-width:240px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:#1e1b4b;color:#fff;font-family:inherit;font-size:13px;outline:none;">
+                    <button type="button" class="ad-btn ok" id="ad-export-users">Export Users CSV</button>
+                </div>
             </div>
             <div class="ad-table-wrap">
                 <table class="ad-table">
@@ -172,7 +178,7 @@
         <label>Price after discount <input name="discountedPrice" type="number" min="0" step="1"></label>
         <label>Discount % <input name="discountedPercent" type="number" min="0" max="100" step="1"></label>
         <label>Stock quantity <input name="quantity" type="number" min="0" step="1"></label>
-        <label class="full">Denominations / options <input name="sizes" placeholder="200.000 VND:50, 500.000 VND:50">
+        <label class="full">Denominations / options <input name="sizes" placeholder="Standard Digital Key:50, Gift Edition (+ Note):25">
             <span class="ad-hint">Format name:stock, separated by commas. Leave empty if the product has no options.</span></label>
         <label data-create-only>Category (top level) <input name="topLevelCategory" placeholder="Gaming"></label>
         <label data-create-only>Category (second level) <input name="secondLevelCategory" placeholder="Steam"></label>
@@ -875,6 +881,38 @@ document.querySelectorAll('.ad-tab').forEach(tab => tab.addEventListener('click'
     $('#ad-app').hidden = false;
     loadDashboard().catch(handleError);
 })();
+
+async function downloadAdminCsv(path, filename, btn) {
+    say('');
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Exporting...';
+    try {
+        const res = await fetch(API_BASE + path, {
+            headers: { Authorization: 'Bearer ' + Auth.getToken() }
+        });
+        if (!res.ok) throw new Error('Export failed (' + res.status + ')');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        if (window.UI) window.UI.toast('Exported ' + filename, 'success');
+    } catch (err) {
+        say(err.message);
+    }
+    btn.disabled = false;
+    btn.textContent = orig;
+}
+
+$('#ad-export-orders').addEventListener('click', e =>
+    downloadAdminCsv('/api/admin/export/orders', 'giftcard-orders.csv', e.currentTarget));
+$('#ad-export-users').addEventListener('click', e =>
+    downloadAdminCsv('/api/admin/export/users', 'giftcard-users.csv', e.currentTarget));
 </script>
 </body>
 </html>

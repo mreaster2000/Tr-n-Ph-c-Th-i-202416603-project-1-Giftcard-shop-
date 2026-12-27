@@ -6,7 +6,7 @@
 
 Để bài toán bám sát thực tế và phù hợp với thời lượng của học phần Project I, phạm vi hệ thống được phân định rõ như sau:
 \begin{itemize}[leftmargin=1.2cm]
-    \item \textbf{Phạm vi đã thực hiện trong đồ án:} Hỗ trợ đầy đủ 2 nhóm vai trò người dùng là Khách hàng (\texttt{ROLE\_\allowbreak USER}) và Quản trị viên (\texttt{ROLE\_\allowbreak ADMIN}), cùng tác nhân Khách vãng lai chưa đăng nhập. Hệ thống triển khai đầy đủ quy trình mua hàng số (\texttt{INSTANT\_\allowbreak DIGITAL}), danh mục 36 sản phẩm theo mô hình SPU--SKU, giỏ hàng, danh sách yêu thích (Wishlist), mã giảm giá (Coupon), ví nội bộ (Store Wallet), sinh mã thanh toán VietQR/MoMo theo chuẩn EMVCo (chế độ thanh toán mô phỏng có ký HMAC-SHA512), tự động cấp mã thẻ vào kho cá nhân (Key Vault), tự động hủy đơn quá hạn 15 phút và bảng điều khiển thống kê cho quản trị viên.
+    \item \textbf{Phạm vi đã thực hiện trong đồ án:} Hỗ trợ đầy đủ 2 nhóm vai trò người dùng là Khách hàng (\texttt{ROLE\_\allowbreak USER}) và Quản trị viên (\texttt{ROLE\_\allowbreak ADMIN}), cùng tác nhân Khách vãng lai chưa đăng nhập. Hệ thống triển khai đầy đủ quy trình mua hàng số (\texttt{INSTANT\_\allowbreak DIGITAL}), danh mục 36 sản phẩm với ảnh thẻ thương hiệu chính thức và tùy chọn giao mã nhất quán (\texttt{product\_\allowbreak sizes}), khôi phục mật khẩu bằng mã OTP 6 chữ số (hạn 15 phút), giỏ hàng, danh sách yêu thích (Wishlist), mã giảm giá (Coupon), ví nội bộ (Store Wallet), sinh mã thanh toán VietQR/MoMo theo chuẩn EMVCo (xác thực callback ký HMAC-SHA512), tự động cấp mã thẻ vào kho cá nhân (Key Vault), tự động hủy đơn quá hạn 15 phút, quản lý người dùng, xuất báo cáo CSV chuẩn Excel và bảng điều khiển thống kê cho quản trị viên.
     \item \textbf{Phạm vi chưa triển khai (dành cho hướng mở rộng):} Kết nối đối soát biến động số dư ngân hàng thật qua cổng thương mại (PayOS, Sepay hoặc VNPay Production), gửi email SMTP tự động chứa mã thẻ tới hộp thư bên ngoài, tách riêng vai trò Nhân viên kho (\texttt{ROLE\_\allowbreak WAREHOUSE}) và lập phiếu nhập kho theo lô từ nhà cung cấp.
 \end{itemize}
 
@@ -20,7 +20,7 @@ Thứ hai, nhiều cửa hàng quy mô nhỏ vẫn quản lý danh sách thẻ v
 
 Thứ ba, về phương thức thanh toán, người mua tại Việt Nam quen sử dụng chuyển khoản nhanh qua mã QR theo chuẩn EMVCo/VietQR~\cite{emvco} (Napas 24/7, ví MoMo) hoặc thanh toán nhanh bằng số dư nạp sẵn trong ví cửa hàng. Tuy nhiên, nếu tích hợp trực tiếp cổng ngoài trong môi trường thuyết trình offline hoặc mạng hạn chế, luồng thuyết trình rất dễ bị gián đoạn. Vì vậy, hệ thống cần tự dựng mã QR chuẩn EMVCo ngay phía trình duyệt để chạy ổn định, đồng thời bảo vệ đường dẫn xác nhận giao dịch bằng chữ ký HMAC-SHA512.
 
-Thứ tư, qua kiểm tra mã nguồn nền tảng ban đầu, một số lỗ hổng kỹ thuật cần được xử lý trước khi hoàn thiện sản phẩm: API đăng ký công khai cho phép client tự gửi trường \texttt{role} để tạo tài khoản quản trị, thao tác cập nhật sản phẩm gây lỗi \texttt{orphanRemoval} trên danh sách SKU của Hibernate, và việc xóa sản phẩm đã xuất hiện trong đơn hàng gây lỗi ràng buộc khóa ngoại.
+Thứ tư, qua kiểm tra mã nguồn nền tảng ban đầu, một số lỗ hổng kỹ thuật cần được xử lý trước khi hoàn thiện sản phẩm: API đăng ký công khai cho phép client tự gửi trường \texttt{role} để tạo tài khoản quản trị, thao tác cập nhật sản phẩm có nguy cơ ghi đè bộ đếm tồn kho đang giữ chỗ (\texttt{reserved\_\allowbreak quantity}), các bảng thừa không dùng từ dự án mẫu cần loại bỏ để lược đồ gọn sạch, và việc xóa sản phẩm đã xuất hiện trong đơn hàng gây lỗi ràng buộc khóa ngoại.
 
 \subsection{So sánh với các nền tảng phân phối thẻ số hiện có}
 
@@ -65,15 +65,15 @@ Quản trị \& Kiểm soát kho & Hệ thống thương mại đóng & Hệ th�
 \textbf{STT} & \textbf{Nhóm nghiệp vụ} & \textbf{Đầu vào (Input)} & \textbf{Xử lý (Process)} & \textbf{Đầu ra (Output)} \\
 \hline
 \endhead
-1 & Xác thực và Hồ sơ tài khoản & Email, mật khẩu, họ tên, số điện thoại, token JWT & Chuẩn hóa email chữ thường, kiểm tra trùng, băm mật khẩu bằng BCrypt, ép cứng vai trò \texttt{ROLE\_\allowbreak USER} khi đăng ký, sinh/xác thực JWT (HMAC-SHA). & Tài khoản mới + giỏ hàng mặc định, chuỗi Bearer JWT, thông tin hồ sơ đã cập nhật. \\
+1 & Xác thực, Hồ sơ và Khôi phục mật khẩu & Email, mật khẩu, họ tên, SĐT, mã OTP 6 số, token JWT & Chuẩn hóa email chữ thường, băm mật khẩu BCrypt, ép cứng \texttt{ROLE\_\allowbreak USER} khi đăng ký, sinh/xác thực JWT (HMAC-SHA), cấp và đối chiếu mã OTP 15 phút dùng một lần để đặt lại mật khẩu. & Tài khoản mới + giỏ hàng mặc định, chuỗi Bearer JWT, thông tin hồ sơ và mật khẩu đã cập nhật. \\
 \hline
-2 & Danh mục, Tìm kiếm và Đánh giá & Từ khóa \texttt{q}, danh mục, nền tảng, khu vực, khoảng giá, sắp xếp, số trang, điểm sao (1--5), nhận xét & Lọc theo cây danh mục 3 cấp và điều kiện giá/nền tảng/khu vực, phân trang \texttt{Page<Product>}, kiểm tra ràng buộc duy nhất cặp \texttt{(user, product)} khi chấm điểm. & Danh sách thẻ khớp bộ lọc, trang chi tiết kèm tùy chọn mệnh giá, điểm trung bình và danh sách bình luận. \\
+2 & Danh mục, Tìm kiếm và Đánh giá & Từ khóa \texttt{q}, danh mục, nền tảng, khu vực, khoảng giá, sắp xếp, số trang, điểm sao (1--5), nhận xét & Lọc theo cây danh mục 3 cấp và điều kiện giá/nền tảng/khu vực, phân trang chuẩn DTO (\texttt{VIA\_\allowbreak DTO}), kiểm tra ràng buộc duy nhất cặp \texttt{(user, product)} khi chấm điểm. & Danh sách thẻ khớp bộ lọc, trang chi tiết kèm tùy chọn giao mã, điểm sao chính xác và nhận xét. \\
 \hline
-3 & Giỏ hàng và Danh sách yêu thích & Bearer JWT, \texttt{productId}, \texttt{size} (mệnh giá), \texttt{quantity} ($\ge 1$) & Kiểm tra sản phẩm và số lượng hợp lệ, tính lại tổng tiền gốc, tổng tiền sau giảm và mức tiết kiệm của giỏ hàng; khử trùng lặp khi lưu Wishlist. & Đối tượng \texttt{Cart} cập nhật tổng tiền, danh sách \texttt{WishlistItem} của người dùng. \\
+3 & Giỏ hàng và Danh sách yêu thích & Bearer JWT, \texttt{productId}, \texttt{size} (tùy chọn giao), \texttt{quantity} ($\ge 1$) & Kiểm tra sản phẩm và số lượng hợp lệ, tính lại tổng tiền gốc, tổng tiền sau giảm và mức tiết kiệm của giỏ hàng; khử trùng lặp khi lưu Wishlist. & Đối tượng \texttt{Cart} cập nhật tổng tiền, danh sách \texttt{WishlistItem} của người dùng. \\
 \hline
 4 & Đặt hàng, Thanh toán QR/Ví và Cấp mã & Thông tin người nhận (tên, email, SĐT), mã Coupon, kênh thanh toán (VietQR, MoMo, Ví, VNPay), chữ ký callback & Kiểm tra điều kiện Coupon, giữ chỗ tồn kho bằng khóa lạc quan \texttt{@Version}, tạo đơn \texttt{PENDING} (TTL 15 phút), sinh chuỗi EMVCo QR hoặc trừ số dư Ví, xác thực HMAC-SHA512, cập nhật thanh toán \texttt{COMPLETED} và sinh mã thẻ. & Đơn hàng trạng thái \texttt{CONFIRMED}, bản ghi \texttt{wallet\_\allowbreak transaction}, mã thẻ lưu tại \texttt{delivered\_\allowbreak codes} và hiển thị ở Key Vault. \\
 \hline
-5 & Quản trị OMS và Thống kê & Bearer JWT (\texttt{ROLE\_\allowbreak ADMIN}), thông tin sản phẩm/SKU, mã đơn hàng, cấu hình Coupon & Kiểm tra quyền quản trị qua Spring Security, cập nhật/tạo/xóa sản phẩm (chặn xóa nếu đã có đơn), chuyển trạng thái đơn hàng (chốt trừ tồn kho thực tại bước \texttt{SHIPPED}), tổng hợp doanh thu 12 tháng và Top 5 bán chạy. & Dữ liệu KPI Dashboard, danh sách đơn hàng/sản phẩm/Coupon đã cập nhật. \\
+5 & Quản trị OMS, Người dùng và Báo cáo & Bearer JWT (\texttt{ROLE\_\allowbreak ADMIN}), thông tin sản phẩm, đơn hàng, Coupon, tài khoản người dùng & Kiểm tra quyền quản trị qua Spring Security, CRUD sản phẩm/Coupon, chuyển trạng thái đơn hàng, phân quyền \& điều chỉnh số dư ví người dùng (chặn tự hạ quyền), tổng hợp doanh thu 12 tháng, Top 5 và xuất báo cáo CSV (UTF-8 BOM). & KPI Dashboard, bảng quản trị 5 tab đã cập nhật và tệp xuất \texttt{giftcard-\allowbreak orders.csv}, \texttt{giftcard-\allowbreak users.csv}. \\
 \hline
 \end{longtable}
 }
@@ -132,9 +132,9 @@ Giai đoạn 2 & Tuần 3--5 & Dựng giao diện cửa hàng cơ bản (HTML/CS
 \hline
 Giai đoạn 3 & Tuần 6--8 & Kế thừa và cấu hình lại Backend Spring Boot 4.1.3, cấu hình MySQL cho môi trường phát triển, bổ sung dữ liệu thẻ game và cấp mã thẻ tự động. & Backend REST API chạy ổn định, file \texttt{schema.sql}. \\
 \hline
-Giai đoạn 4 & Tuần 9--11 & Nâng cấp bản V2: bỏ giao hàng vật lý, thêm \texttt{Catalog}, \texttt{Payment} (VietQR/MoMo SVG offline), \texttt{Wallet}, \texttt{Profile} (Key Vault), Coupon, Wishlist và vá lỗ hổng bảo mật. & 13 trang HTML, 15 REST Controller, bộ dữ liệu 36 sản phẩm. \\
+Giai đoạn 4 & Tuần 9--11 & Hoàn thiện đầy đủ luồng mua hàng số: bỏ giao hàng vật lý, thêm \texttt{Catalog}, \texttt{Payment} (VietQR/MoMo SVG offline), \texttt{Wallet}, \texttt{Profile} (Key Vault), Coupon, Wishlist, Quên mật khẩu OTP, Quản lý người dùng và Xuất CSV. & 13 trang HTML, 17 REST Controller (60 endpoint), 15 bảng CSDL, 36 sản phẩm. \\
 \hline
-Giai đoạn 5 & Tuần 12--13 & Viết 24 kiểm thử JUnit 5, bộ 42 request Postman/Newman, kịch bản smoke test, đóng gói Docker/Render và hoàn thiện báo cáo, slide bảo vệ. & Báo cáo LaTeX, slide thuyết trình, mã nguồn hoàn chỉnh. \\
+Giai đoạn 5 & Tuần 12--13 & Viết 32 kiểm thử tích hợp JUnit 5, bộ 58 request Postman, tinh chỉnh giao diện/hiệu ứng, làm sạch lược đồ MySQL, đóng gói Docker và hoàn thiện báo cáo, slide bảo vệ. & Báo cáo LaTeX, slide thuyết trình, mã nguồn hoàn chỉnh. \\
 \hline
 \end{tabular}
 \end{table}
@@ -152,7 +152,7 @@ Bảng~\ref{tab:risks} liệt kê các rủi ro kỹ thuật trọng yếu gặp
 \hline
 \textbf{Rủi ro} & \textbf{Mức độ} & \textbf{Tác động} & \textbf{Biện pháp xử lý đã áp dụng} \\
 \hline
-Bán vượt tồn kho khi nhiều người đặt cùng lúc & Cao & Số lượng khả dụng bị âm, phát hành thiếu hoặc trùng mã thẻ. & Gắn \texttt{@Version} trên \texttt{Product} và \texttt{Sku}; bắt \texttt{Optimistic\-Locking\-Failure\-Exception} trả HTTP \texttt{409 Conflict}. \\
+Bán vượt tồn kho khi nhiều người đặt cùng lúc & Cao & Số lượng khả dụng bị âm, phát hành thiếu hoặc trùng mã thẻ. & Gắn \texttt{@Version} trên \texttt{Product}; bắt \texttt{Optimistic\-Locking\-Failure\-Exception} trả HTTP \texttt{409 Conflict}. \\
 \hline
 Giữ chỗ kho vô thời hạn do khách không trả tiền & Trung bình & Sản phẩm bị khóa ở trạng thái \texttt{reserved\_\allowbreak quantity}, khách khác không mua được. & Cài đặt \texttt{OrderScheduler} chạy mỗi 60 giây tự hủy đơn \texttt{PENDING} quá 15 phút và hoàn kho. \\
 \hline

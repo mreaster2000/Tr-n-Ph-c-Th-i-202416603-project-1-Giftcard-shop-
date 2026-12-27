@@ -21,9 +21,13 @@
 /* ---------- progress bar (4 segments) ---------- */
 .od-steps{ display: flex; gap: 6px; }
 .od-step{ flex: 1; min-width: 0; }
-.od-step i{ display: block; height: 6px; border-radius: 4px; background: #4a4670; }
+.od-step i{ display: block; height: 6px; border-radius: 4px; background: #4a4670; transition: background 0.3s ease; }
 .od-step.done i{ background: #2dd4a7; }
-.od-step.current i{ background: #3b6cff; }
+@keyframes stepPulse{
+    0%, 100%{ opacity: 1; box-shadow: 0 0 0 0 rgba(59, 108, 255, 0.55); }
+    50%     { opacity: 0.78; box-shadow: 0 0 10px 1px rgba(59, 108, 255, 0.55); }
+}
+.od-step.current i{ background: #3b6cff; animation: stepPulse 2s ease-in-out infinite; }
 .od-step span{
     display: none;
     margin-top: 6px;
@@ -71,16 +75,17 @@
     padding: 18px 20px;
     text-align: left;
     background: #1e1b4b;
-    border: 1px solid transparent;
+    border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 14px;
     color: #fff;
     font-family: inherit;
     cursor: pointer;
-    transition: background 0.2s, border-color 0.2s;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 .od-card:last-child{ margin-bottom: 0; }
-.od-card:hover{ background: #2c2870; }
-.od-card.active{ border-color: #3b6cff; background: #2c2870; }
+.od-card:hover{ background: #2c2870; transform: translateX(4px); }
+.od-card.active{ border-color: #3b6cff; background: #2c2870; box-shadow: 0 8px 22px rgba(10, 8, 35, 0.35); }
+.od-detail-in{ animation: fadeUpIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .od-card-top{ display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .od-card-top b{ font-size: 16px; font-weight: 500; }
 .od-meta{ margin: 6px 0 14px; color: #8f8bb8; font-size: 13px; }

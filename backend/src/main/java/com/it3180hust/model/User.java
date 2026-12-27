@@ -8,14 +8,11 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.persistence.CascadeType;
-import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
@@ -43,10 +40,6 @@ public class User{
     @OneToMany(mappedBy = "user", cascade=CascadeType.ALL)
     private List<Address> address = new ArrayList<>();
 
-    @ElementCollection 
-    @CollectionTable(name="payment_information", joinColumns = @JoinColumn (name="user_id"))
-    private List<PaymentInformation> paymentInformation = new ArrayList<>();
-    
     @OneToMany(mappedBy="user", cascade=CascadeType.ALL)
     @JsonIgnore 
     private List<Rating> ratings = new ArrayList<>();
@@ -62,7 +55,7 @@ public class User{
     }
 
     public User(Long id, String firstName, String lastName, String password, String email, String role, String mobile,
-            List<Address> address, List<PaymentInformation> paymentInformation, List<Rating> ratings,
+            List<Address> address, List<Rating> ratings,
             List<Review> review, LocalDateTime createdAt) {
         this.id = id;
         this.firstName = firstName;
@@ -72,7 +65,6 @@ public class User{
         this.role = role;
         this.mobile = mobile;
         this.address = address;
-        this.paymentInformation = paymentInformation;
         this.ratings = ratings;
         this.review = review;
         this.createdAt = createdAt;
@@ -140,14 +132,6 @@ public class User{
 
     public void setAddress(List<Address> address) {
         this.address = address;
-    }
-
-    public List<PaymentInformation> getPaymentInformation() {
-        return paymentInformation;
-    }
-
-    public void setPaymentInformation(List<PaymentInformation> paymentInformation) {
-        this.paymentInformation = paymentInformation;
     }
 
     public List<Rating> getRatings() {

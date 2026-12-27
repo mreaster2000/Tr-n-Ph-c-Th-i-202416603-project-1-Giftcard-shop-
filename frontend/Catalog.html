@@ -389,7 +389,15 @@ function syncControlsFromState() {
 
 async function fetchCatalog() {
     const grid = $('#cat-grid');
-    grid.innerHTML = '<p class="no-results" style="grid-column:1/-1;">Searching catalog...</p>';
+    grid.innerHTML = Array.from({ length: 6 }, () => `
+        <div class="skel-cat" aria-hidden="true">
+            <div class="skel-box skel-shimmer"></div>
+            <div class="skel-pad">
+                <div class="skel-line w55 skel-shimmer"></div>
+                <div class="skel-line w80 skel-shimmer"></div>
+                <div class="skel-line w40 skel-shimmer"></div>
+            </div>
+        </div>`).join('');
 
     const params = new URLSearchParams({
         pageNumber: String(state.pageNumber),
@@ -407,8 +415,9 @@ async function fetchCatalog() {
     try {
         const page = await apiFetch('/api/products?' + params.toString());
         const items = (page && Array.isArray(page.content)) ? page.content : [];
-        const totalElements = Number(page && page.totalElements) || items.length;
-        const totalPages = Math.max(1, Number(page && page.totalPages) || 1);
+        const meta = (page && page.page) ? page.page : page;
+        const totalElements = Number(meta && meta.totalElements) || items.length;
+        const totalPages = Math.max(1, Number(meta && meta.totalPages) || 1);
 
         $('#cat-count').textContent = `${totalElements} digital product${totalElements === 1 ? '' : 's'} found`;
 
@@ -450,6 +459,7 @@ async function fetchCatalog() {
                     </div>
                 </a>`;
         }).join('');
+        if (window.UI) UI.stagger(grid, '.cat-card');
 
         $('#cat-pager').hidden = totalPages <= 1;
         $('#pg-info').textContent = `Page ${state.pageNumber + 1} of ${totalPages}`;

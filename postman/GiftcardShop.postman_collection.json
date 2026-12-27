@@ -52,6 +52,14 @@
     {
       "key": "sec_jwt",
       "value": ""
+    },
+    {
+      "key": "reset_code",
+      "value": ""
+    },
+    {
+      "key": "reset_email",
+      "value": ""
     }
   ],
   "item": [
@@ -182,6 +190,130 @@
               }
             }
           ]
+        },
+        {
+          "name": "Sign up temp user (for reset password test)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('reset_email', 'reset.' + Date.now() + '@giftcard.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Reset\",\n  \"lastName\": \"Demo\",\n  \"email\": \"{{reset_email}}\",\n  \"password\": \"oldpassword123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/signup",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "signup"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Forgot password (generate 6-digit OTP)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "if (body.resetCode) pm.collectionVariables.set('reset_code', body.resetCode);",
+                  "pm.test('returns reset code in dev mode', () => pm.expect(body.resetCode).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{reset_email}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/forgot-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "forgot-password"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reset password (with OTP)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('confirms update', () => pm.expect(pm.response.json().message).to.include('updated'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{reset_email}}\",\n  \"code\": \"{{reset_code}}\",\n  \"newPassword\": \"newpassword456\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/reset-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "reset-password"
+              ]
+            }
+          }
         }
       ]
     },
@@ -418,7 +550,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('2xx status', () => pm.expect(pm.response.code).to.be.within(200, 299));",
-                  "pm.test('returns vouchers', () => pm.expect(pm.response.json().totalElements).to.be.at.least(9));"
+                  "pm.test('returns vouchers', () => pm.expect((pm.response.json().page ? pm.response.json().page.totalElements : pm.response.json().totalElements)).to.be.at.least(9));"
                 ]
               }
             }
@@ -540,7 +672,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"productId\": \"{{product_id}}\",\n  \"size\": \"200.000 VND\",\n  \"quantity\": 1\n}"
+              "raw": "{\n  \"productId\": \"{{product_id}}\",\n  \"size\": \"Standard Digital Key\",\n  \"quantity\": 1\n}"
             }
           },
           "event": [
@@ -631,7 +763,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"quantity\": 2,\n  \"size\": \"200.000 VND\"\n}"
+              "raw": "{\n  \"quantity\": 2,\n  \"size\": \"Standard Digital Key\"\n}"
             }
           },
           "event": [
@@ -1318,7 +1450,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"productId\": \"{{product_id}}\",\n  \"size\": \"200.000 VND\",\n  \"quantity\": 1\n}"
+              "raw": "{\n  \"productId\": \"{{product_id}}\",\n  \"size\": \"Standard Digital Key\",\n  \"quantity\": 1\n}"
             }
           },
           "event": [
@@ -1841,7 +1973,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Postman Test Gift Card {{$timestamp}}\",\n  \"description\": \"Temporary card created during API verification.\",\n  \"brand\": \"Steam\",\n  \"platform\": \"PC / Steam\",\n  \"region\": \"Global\",\n  \"imageUrl\": \"product_images/Steam.webp\",\n  \"topLevelCategory\": \"Gaming\",\n  \"secondLevelCategory\": \"Gift Cards\",\n  \"thirdLevelCategory\": \"Steam\",\n  \"price\": 250000,\n  \"discountedPrice\": 225000,\n  \"quantity\": 20,\n  \"size\": [\n    {\n      \"name\": \"200.000 VND\",\n      \"quantity\": 20\n    }\n  ]\n}"
+              "raw": "{\n  \"title\": \"Postman Test Gift Card {{$timestamp}}\",\n  \"description\": \"Temporary card created during API verification.\",\n  \"brand\": \"Steam\",\n  \"platform\": \"PC / Steam\",\n  \"region\": \"Global\",\n  \"imageUrl\": \"product_images/Steam.webp\",\n  \"topLevelCategory\": \"Gaming\",\n  \"secondLevelCategory\": \"Gift Cards\",\n  \"thirdLevelCategory\": \"Steam\",\n  \"price\": 250000,\n  \"discountedPrice\": 225000,\n  \"quantity\": 20,\n  \"size\": [\n    {\n      \"name\": \"Standard Digital Key\",\n      \"quantity\": 20\n    }\n  ]\n}"
             }
           },
           "event": [
@@ -2172,6 +2304,80 @@
               }
             }
           ]
+        },
+        {
+          "name": "Export orders CSV (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('returns text/csv', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv'));",
+                  "pm.test('contains CSV header', () => pm.expect(pm.response.text()).to.include('Order ID,Order Date,Customer'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_jwt}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/export/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "export",
+                "orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Export users CSV (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('returns text/csv', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv'));",
+                  "pm.test('no password hash leaked', () => pm.expect(pm.response.text()).to.not.include('$2a$'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_jwt}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/export/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "export",
+                "users"
+              ]
+            }
+          }
         }
       ]
     },

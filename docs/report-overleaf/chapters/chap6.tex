@@ -2,7 +2,7 @@
 
 \section{Kiểm thử chức năng hộp đen}
 
-Để kiểm chứng các chức năng chính và các điều kiện biên trước khi hoàn thiện đồ án theo phương pháp kiểm thử hộp đen~\cite{sommerville}, em xây dựng bộ 18 kịch bản kiểm thử trải rộng trên cả giao diện web và REST API (Bảng~\ref{tab:blackbox-tests}). Đối với các ca kiểm thử dữ liệu không hợp lệ hoặc truy cập trái phép (test âm), kết quả được đánh giá là \textbf{Đạt} khi hệ thống chặn đúng yêu cầu và trả về đúng mã trạng thái HTTP cùng thông báo lỗi mong đợi.
+Để kiểm chứng các chức năng chính và các điều kiện biên trước khi hoàn thiện đồ án theo phương pháp kiểm thử hộp đen~\cite{sommerville}, em xây dựng bộ 20 kịch bản kiểm thử trải rộng trên cả giao diện web và REST API (Bảng~\ref{tab:blackbox-tests}). Đối với các ca kiểm thử dữ liệu không hợp lệ hoặc truy cập trái phép (test âm), kết quả được đánh giá là \textbf{Đạt} khi hệ thống chặn đúng yêu cầu và trả về đúng mã trạng thái HTTP cùng thông báo lỗi mong đợi.
 
 {\small
 \begin{longtable}{|p{1.0cm}|p{2.9cm}|p{4.4cm}|p{4.6cm}|p{1.2cm}|}
@@ -49,16 +49,20 @@ TC16 & Hủy đơn \& xác nhận lại & Khách tự hủy đơn \texttt{PENDIN
 \hline
 TC17 & Bảo vệ xóa sản phẩm & Admin thử xóa sản phẩm đã từng nằm trong \texttt{order\_\allowbreak item} & Trả \texttt{400 Bad Request} giữ toàn vẹn khóa ngoại; cho phép xóa sản phẩm chưa có đơn. & Đạt \\
 \hline
-TC18 & Admin Analytics \& CRUD & Đăng nhập \texttt{admin@giftcard.com}, xem Dashboard và sửa giá sản phẩm & Hiển thị đúng tổng doanh thu, biểu đồ tháng, Top 5; sửa sản phẩm không lỗi \texttt{skus}. & Đạt \\
+TC18 & Admin Analytics \& CRUD & Đăng nhập \texttt{admin@giftcard.com}, xem Dashboard và sửa giá/tồn kho sản phẩm & Hiển thị đúng tổng doanh thu, biểu đồ tháng, Top 5; sửa sản phẩm giữ nguyên tồn giữ chỗ và tùy chọn giao mã. & Đạt \\
+\hline
+TC19 & Quên mật khẩu (OTP) & Gửi \texttt{POST /\allowbreak auth/\allowbreak forgot-\allowbreak password} lấy mã OTP 6 chữ số, gọi \texttt{reset-\allowbreak password}, rồi thử dùng lại mã cũ & Đổi mật khẩu thành công và đăng nhập bằng mật khẩu mới; dùng lại mã OTP đã tiêu thụ bị chặn (\texttt{400}). & Đạt \\
+\hline
+TC20 & Admin Users \& Xuất CSV & Admin nâng/hạ quyền tài khoản, điều chỉnh số dư ví, xuất \texttt{GET /\allowbreak api/\allowbreak admin/\allowbreak export/\allowbreak orders}; khách hàng gọi cùng API & Admin chặn tự hạ quyền, lưu giao dịch ví, tải tệp CSV UTF-8 BOM (không lộ mật khẩu); khách hàng bị chặn \texttt{403}. & Đạt \\
 \hline
 \end{longtable}
 }
 
-\section{Kết quả kiểm thử tự động JUnit 5, Postman/Newman và Smoke Test}
+\section{Kết quả kiểm thử tự động JUnit 5, Postman và Smoke Test}
 
 \subsection{Bộ kiểm thử đơn vị và tích hợp JUnit 5}
 
-Mã nguồn Backend đi kèm 7 lớp kiểm thử tự động trong \texttt{backend/\allowbreak src/\allowbreak test/\allowbreak java}, chạy qua lệnh \texttt{./\allowbreak mvnw test} (hoặc \texttt{mvn test}) trên profile \texttt{test} (H2 In-Memory với rollback giao dịch). Kết quả thực thi đạt \textbf{24/24 ca kiểm thử thành công (0 Failed, 0 Errors, 0 Skipped)}, chi tiết ở Bảng~\ref{tab:junit-results}.
+Mã nguồn Backend đi kèm 9 lớp kiểm thử tự động trong \texttt{backend/\allowbreak src/\allowbreak test/\allowbreak java}, chạy qua lệnh \texttt{./\allowbreak mvnw test} (hoặc \texttt{mvnw.cmd test}) trên profile \texttt{test} (H2 In-Memory với rollback giao dịch). Kết quả thực thi đạt \textbf{32/32 ca kiểm thử thành công (0 Failed, 0 Errors, 0 Skipped)}, chi tiết ở Bảng~\ref{tab:junit-results}.
 
 \begin{table}[H]
 \centering
@@ -71,7 +75,7 @@ Mã nguồn Backend đi kèm 7 lớp kiểm thử tự động trong \texttt{bac
 \hline
 \texttt{Ecommerce\-ApplicationTests} & 2 & Khởi động ngữ cảnh Spring Boot và kiểm chứng tranh chấp đồng thời ném \texttt{Optimistic\-Locking\-Failure\-Exception} nhờ \texttt{@Version}. \\
 \hline
-\texttt{SecurityAnd\-EdgeCaseTest} & 6 & Ép \texttt{ROLE\_\allowbreak USER} khi đăng ký; mã lỗi \texttt{400} cho \texttt{UserException}; cấm xác nhận đơn \texttt{CANCELLED}; chặn giỏ hàng số lượng $\le 0$; tự tính \texttt{discountPercent} \& chặn xóa sản phẩm đã bán; xử lý đơn 0 VND. \\
+\texttt{SecurityAnd\-EdgeCaseTest} & 7 & Ép \texttt{ROLE\_\allowbreak USER} khi đăng ký; mã lỗi \texttt{400} cho trùng email; cấm xác nhận đơn \texttt{CANCELLED}; chặn giỏ hàng số lượng $\le 0$; tự tính \texttt{discountPercent} \& chặn xóa sản phẩm đã bán; xử lý đơn 0 VND; đổi mật khẩu kiểm tra mật khẩu hiện tại. \\
 \hline
 \texttt{V2FeaturesTest} & 5 & Kiểm tra Coupon đơn tối thiểu, sinh phiên QR EMVCo, nạp \& chi tiêu Ví Store, Wishlist không trùng, tìm kiếm \& lọc danh mục cha/con. \\
 \hline
@@ -79,20 +83,24 @@ Mã nguồn Backend đi kèm 7 lớp kiểm thử tự động trong \texttt{bac
 \hline
 \texttt{OrderInventory\-ReservationTest} & 4 & Giữ chỗ \texttt{reservedQuantity} khi đặt đơn, chốt trừ \texttt{physicalQuantity} và \texttt{reservedQuantity} khi giao (\texttt{shippedOrder}), và hoàn kho giữ chỗ khi hủy đơn chưa giao. \\
 \hline
-\texttt{ProductUpdateTest} & 1 & Kiểm thử hồi quy lỗi \texttt{orphanRemoval} trên \texttt{Product.skus} khi Admin cập nhật thông tin sản phẩm. \\
+\texttt{ProductUpdateTest} & 1 & Kiểm thử cập nhật thông tin, giá và tùy chọn giao mã \texttt{product\_\allowbreak sizes} mà vẫn bảo toàn tồn kho giữ chỗ \texttt{reservedQuantity}. \\
 \hline
 \texttt{AdminAnalytics\-RepositoryTest} & 1 & Kiểm chứng các câu truy vấn tổng doanh thu, đếm đơn thành công/hủy và danh sách Top sản phẩm bán chạy. \\
 \hline
-\textbf{Tổng cộng} & \textbf{24} & \textbf{24 Passed, 0 Failed, 0 Errors, 0 Skipped.} \\
+\texttt{AdminUser\-ManagementTest} & 4 & Liệt kê người dùng không lộ mật khẩu, chặn \texttt{ROLE\_\allowbreak USER} (\texttt{403}), đổi vai trò có chặn tự hạ quyền Admin, điều chỉnh số dư ví ghi nhật ký \texttt{wallet\_\allowbreak transaction}. \\
+\hline
+\texttt{PasswordReset\-AndExportTest} & 3 & Luồng quên/đặt lại mật khẩu bằng mã OTP 6 chữ số (chống dùng lại mã cũ), trả \texttt{404} cho email không tồn tại, xuất báo cáo CSV đơn hàng/người dùng và chặn khách hàng (\texttt{403}). \\
+\hline
+\textbf{Tổng cộng} & \textbf{32} & \textbf{32 Passed, 0 Failed, 0 Errors, 0 Skipped.} \\
 \hline
 \end{tabular}
 \end{table}
 
-\subsection{Kiểm thử API tự động bằng Newman / Postman và kịch bản Smoke Test}
+\subsection{Kiểm thử API bằng Postman và kịch bản Smoke Test}
 
 Song song với kiểm thử tầng Java, em xây dựng hai bộ kiểm thử hộp đen chạy trực tiếp vào máy chủ đang hoạt động trên cổng \texttt{5432}:
 \begin{itemize}[leftmargin=1.2cm]
-    \item \textbf{Bộ sưu tập Postman (\texttt{postman/\allowbreak GiftcardShop.postman\_\allowbreak collection.json}):} Thực thi tự động bằng Newman CLI gồm \textbf{42 yêu cầu HTTP} và \textbf{57 câu lệnh kiểm tra (assertions)} bao phủ 6 nhóm API (Auth, Catalog, Cart \& Checkout, Wallet \& Wishlist, Admin, Security). Kết quả đạt \textbf{42/42 request và 57/57 assertions PASS}, không có lỗi, thời gian phản hồi trung bình 43 ms.
+    \item \textbf{Bộ sưu tập Postman (\texttt{postman/\allowbreak GiftcardShop.postman\_\allowbreak collection.json}):} Gồm \textbf{58 yêu cầu HTTP} và \textbf{85 câu lệnh kiểm tra (\texttt{pm.test})} chia thành 6 thư mục (Auth \& OTP, Catalog, Cart \& Checkout, Wallet \& Wishlist, Admin Users/CRUD/Export CSV, Security \& RBAC), tự động lưu biến token JWT, \texttt{orderId}, \texttt{resetCode} để chạy chuỗi kiểm thử đầy đủ ngay trên Postman Desktop hoặc Newman CLI.
     \item \textbf{Kịch bản kiểm thử luồng đầy đủ (\texttt{scripts/\allowbreak smoke-\allowbreak test.sh}):} Chạy tuần tự 28 bước bằng \texttt{curl} từ gọi trang chủ, đăng nhập khách hàng/quản trị, thao tác Wishlist, nạp ví, đặt đơn áp mã \texttt{WELCOME10}, lấy phiên QR, kích hoạt callback ký HMAC, xác nhận mã thẻ đã cấp, kiểm tra Admin Analytics và xác nhận tài liệu \texttt{/v3/\allowbreak api-\allowbreak docs}. Toàn bộ 28/28 bước đều trả về trạng thái \texttt{[OK]}.
 \end{itemize}
 
@@ -115,7 +123,7 @@ Kiểm soát đồng thời & Chạy 2 luồng cập nhật cùng bản ghi sả
 \hline
 Chống giả mạo thanh toán & Thay đổi \texttt{orderId} hoặc cắt bớt chuỗi \texttt{signature} trên \texttt{/api/\allowbreak payment/\allowbreak mock-\allowbreak callback} & \texttt{isValidMockSignature} trả \texttt{false}, từ chối xác nhận đơn và không cấp mã. & Đạt \\
 \hline
-Hiệu năng phản hồi API & Đo thời gian phản hồi trung bình trên 42 request qua Newman CLI (môi trường cục bộ) & Thời gian phản hồi trung bình 43 ms; các truy vấn danh mục có phân trang và chỉ mục DB. & Đạt \\
+Hiệu năng phản hồi API & Kiểm tra phản hồi các API danh mục, chi tiết, đơn hàng và thống kê trên máy chủ cục bộ (MySQL 8) & Phản hồi nhanh trong vài chục mili-giây; truy vấn danh mục có phân trang chuẩn \texttt{VIA\_\allowbreak DTO} và chỉ mục CSDL. & Đạt \\
 \hline
 Tương thích trình duyệt & Kiểm tra hiển thị 13 trang HTML trên Chrome/Edge (màn hình desktop và thu nhỏ mobile) & Toàn bộ ảnh sản phẩm tải sạch (0 lỗi 404, 0 lỗi Console JS), bố cục co giãn ổn định. & Đạt \\
 \hline

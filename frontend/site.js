@@ -29,7 +29,7 @@ if (slider && track && dotsBox && total > 0) {
         if (dots[index % total]) dots[index % total].classList.add('active');
     }
     function goTo(nextIndex) {
-        track.style.transition = 'transform 2.0s ease';
+        track.style.transition = 'transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)';
         index = nextIndex;
         track.style.transform = `translateX(-${index * 100}%)`;
         updateDots();
@@ -54,7 +54,7 @@ if (slider && track && dotsBox && total > 0) {
             updateDots();
         }
     });
-    function startAuto() { stopAuto(); timer = setInterval(next, 10000); }
+    function startAuto() { stopAuto(); timer = setInterval(next, 6000); }
     function stopAuto() { clearInterval(timer); }
     function restartAuto() { startAuto(); }
 
@@ -72,14 +72,8 @@ if (slider && track && dotsBox && total > 0) {
 const slug = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
 function productUrl(item) {
-    const id = String(item.id || slug(item.name));
-    const isBackendProduct = /^\d+$/.test(id);
-    const isKnownSampleProduct = typeof PRODUCTS !== 'undefined' &&
-        Object.prototype.hasOwnProperty.call(PRODUCTS, id);
-
-    // Do not route promotional placeholders to a made-up product page.
-    // Unknown static names lead to the actual backend-powered catalog instead.
-    if (!isBackendProduct && !isKnownSampleProduct) return 'site.html#featured';
+    const id = String(item.id || '');
+    if (!/^\d+$/.test(id)) return 'site.html#featured';
 
     const query = new URLSearchParams({ id, name: item.name || 'Product' });
     ['price', 'rating', 'img'].forEach(key => {
@@ -156,6 +150,7 @@ document.querySelectorAll('.promo-pill[data-code]').forEach(pill => {
         const orig = badge ? badge.textContent : '';
         pill.classList.add('copied');
         if (badge) badge.textContent = 'Copied!';
+        if (window.UI) UI.toast(`Promo code ${code} copied!`, 'success');
         setTimeout(() => {
             pill.classList.remove('copied');
             if (badge) badge.textContent = orig;
@@ -194,6 +189,7 @@ if (productGrid) {
                 </div>
             </a>
         `).join('');
+        if (window.UI) UI.stagger(productGrid, '.product-card');
     }
 
     function buildQuery() {
@@ -205,7 +201,15 @@ if (productGrid) {
     }
 
     async function loadProducts() {
-        productGrid.innerHTML = '<p class="no-results">Loading products...</p>';
+        productGrid.innerHTML = Array.from({ length: 8 }, () => `
+            <div class="skel-card" aria-hidden="true">
+                <div class="skel-img skel-shimmer"></div>
+                <div class="skel-body">
+                    <div class="skel-line w80 skel-shimmer"></div>
+                    <div class="skel-line w55 skel-shimmer"></div>
+                    <div class="skel-line w40 skel-shimmer"></div>
+                </div>
+            </div>`).join('');
         notice.textContent = '';
 
         try {
@@ -274,10 +278,16 @@ function tickCountdown() {
 
     const diff = Math.max(0, endOfWeek() - new Date());
     const pad = value => String(value).padStart(2, '0');
+    const nextSec = pad(Math.floor(diff / 1000) % 60);
     days.textContent = pad(Math.floor(diff / 86400000));
     hours.textContent = pad(Math.floor(diff / 3600000) % 24);
     minutes.textContent = pad(Math.floor(diff / 60000) % 60);
-    seconds.textContent = pad(Math.floor(diff / 1000) % 60);
+    if (seconds.textContent !== nextSec) {
+        seconds.textContent = nextSec;
+        seconds.classList.remove('cd-tick');
+        void seconds.offsetWidth;
+        seconds.classList.add('cd-tick');
+    }
 }
 tickCountdown();
 setInterval(tickCountdown, 1000);
@@ -326,6 +336,7 @@ async function loadLimitedTimeOffers() {
                 </div>
             </a>
         `).join('');
+        if (window.UI) UI.stagger(grid, '.deal-card');
     } catch (error) {
         console.warn('Could not load limited-time offers:', error.message);
     }
@@ -392,6 +403,7 @@ async function loadVoucherProducts() {
                 </div>
             `;
         }).join('');
+        if (window.UI) UI.stagger(voucherGrid, '.voucher-panel');
     } catch (error) {
         console.warn('Could not load vouchers:', error.message);
     }
@@ -447,6 +459,7 @@ loadVoucherProducts();
                     `).join('')}
                 </div>
             `).join('');
+            if (window.UI) UI.stagger(servicesTrack, '.svc-panel');
         } catch (error) {
             console.warn('Could not load other services:', error.message);
         }

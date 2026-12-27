@@ -64,12 +64,36 @@
             color: #ff85c8;
         }
         .qr-frame{
+            position: relative;
+            overflow: hidden;
             display: inline-flex;
             padding: 14px;
             border-radius: 20px;
             background: #ffffff;
             box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38);
             margin-bottom: 14px;
+        }
+        .qr-frame::after{
+            content: '';
+            position: absolute;
+            left: 10px;
+            right: 10px;
+            top: 12px;
+            height: 3px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, transparent, #2dd4a7, transparent);
+            box-shadow: 0 0 12px rgba(45, 212, 167, 0.85);
+            pointer-events: none;
+            animation: qrLaser 2.8s ease-in-out infinite alternate;
+        }
+        .qr-frame.momo::after{
+            background: linear-gradient(90deg, transparent, #d82d8b, transparent);
+            box-shadow: 0 0 12px rgba(216, 45, 139, 0.85);
+        }
+        @keyframes qrLaser{
+            0%  { transform: translateY(0); opacity: 0.7; }
+            50% { opacity: 1; }
+            100%{ transform: translateY(232px); opacity: 0.7; }
         }
         .qr-frame svg{ display: block; width: 236px; height: 236px; }
         .qr-timer{
@@ -83,7 +107,26 @@
             color: #ffd54f;
             font-size: 14px;
             font-weight: 700;
+            font-variant-numeric: tabular-nums;
             margin: 6px 0 12px;
+        }
+        .qr-timer::before{
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #2dd4a7;
+            box-shadow: 0 0 0 0 rgba(45, 212, 167, 0.7);
+            animation: livePulse 1.8s ease-out infinite;
+        }
+        .qr-timer.expired::before{
+            background: #ff523b;
+            animation: none;
+        }
+        @keyframes livePulse{
+            0%  { box-shadow: 0 0 0 0 rgba(45, 212, 167, 0.7); }
+            70% { box-shadow: 0 0 0 8px rgba(45, 212, 167, 0); }
+            100%{ box-shadow: 0 0 0 0 rgba(45, 212, 167, 0); }
         }
         .qr-timer.expired{
             background: rgba(255, 82, 59, 0.18);
@@ -221,6 +264,14 @@
         <a href="Orders.html" class="view-all">&#10094; My Orders</a>
     </div>
 
+    <div class="ct-funnel" aria-label="Checkout progress">
+        <div class="ct-fstep done"><span class="ct-fnum">&#10003;</span><span>Review Cart</span></div>
+        <div class="ct-fline done"></div>
+        <div class="ct-fstep done"><span class="ct-fnum">&#10003;</span><span>Digital Checkout</span></div>
+        <div class="ct-fline done"></div>
+        <div class="ct-fstep active"><span class="ct-fnum">3</span><span>QR Payment &amp; Keys</span></div>
+    </div>
+
     <div class="ct-state" id="qr-state"><p>Preparing your QR payment session...</p></div>
 
     <div class="qr-layout" id="qr-layout" hidden>
@@ -281,7 +332,7 @@
             </div>
 
             <div class="qr-sandbox-note">
-                <strong>Sandbox payment:</strong> This QR encodes a real EMVCo/VietQR payload with CRC-16 checksum (works offline). Click <b>"I've Paid — Confirm &amp; Deliver Codes"</b> below to trigger the backend's HMAC-SHA512 signed callback, confirm the order, and generate your gift card code(s) immediately.
+                <strong>Instant QR verification:</strong> This QR encodes a standard EMVCo/VietQR payload with CRC-16 checksum. After scanning, click <b>"I've Paid — Confirm &amp; Deliver Codes"</b> below to run our HMAC-SHA512 signed verification callback and unlock your gift card code(s) immediately.
             </div>
 
             <div class="qr-actions">
@@ -363,7 +414,9 @@ async function loadSession(channel) {
         strip.textContent = isMomo ? 'MoMo E-Wallet · Instant QR' : 'VietQR · Napas 24/7 Instant Transfer';
 
         // Render offline scannable QR code SVG
-        $('#qr-svg-holder').innerHTML = window.QRCodeSVG(session.qrPayload, {
+        const holder = $('#qr-svg-holder');
+        holder.classList.toggle('momo', isMomo);
+        holder.innerHTML = window.QRCodeSVG(session.qrPayload, {
             size: 236,
             fg: isMomo ? '#880e4f' : '#121036',
             bg: '#ffffff'
@@ -405,6 +458,7 @@ async function copyText(val, btn) {
     }
     btn.textContent = 'Copied!';
     btn.classList.add('copied');
+    if (window.UI) window.UI.toast('Copied to clipboard', 'success');
     setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
 }
 

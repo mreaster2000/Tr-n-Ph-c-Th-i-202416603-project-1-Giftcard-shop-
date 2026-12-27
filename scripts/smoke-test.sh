@@ -14,7 +14,7 @@ code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/products?pageNumber=0&p
 PID=$(curl -s "$BASE/api/products?pageNumber=0&pageSize=5" | jq -r '.content[0].id')
 [ "$PID" != null ] && pass "catalog has products (first id=$PID)" || fail "no products"
 
-VOUCHER_COUNT=$(curl -s "$BASE/api/products?category=Vouchers&pageNumber=0&pageSize=20" | jq -r '.totalElements')
+VOUCHER_COUNT=$(curl -s "$BASE/api/products?category=Vouchers&pageNumber=0&pageSize=20" | jq -r '(.page.totalElements // .totalElements)')
 [ "$VOUCHER_COUNT" -ge 9 ] && pass "V2 catalog filter category=Vouchers -> $VOUCHER_COUNT vouchers" || fail "expected >=9 vouchers, got $VOUCHER_COUNT"
 
 COUPONS=$(curl -s "$BASE/api/coupons/active" | jq 'length')
@@ -54,7 +54,7 @@ BAL_AFTER=$(curl -s -X POST "$BASE/api/wallet/topup" -H "Authorization: Bearer $
 
 # Digital order + coupon + QR session + signed callback
 PROD_JSON=$(curl -s "$BASE/api/products/id/$PID")
-SIZE=$(echo "$PROD_JSON" | jq -r '(.skus[0].tierName // .sizes[0].name // "200.000 VND")')
+SIZE=$(echo "$PROD_JSON" | jq -r '(.sizes[0].name // "Standard Digital Key")')
 PLATFORM=$(echo "$PROD_JSON" | jq -r '.platform // ""')
 REGION=$(echo "$PROD_JSON" | jq -r '.region // ""')
 [ -n "$PLATFORM" ] && [ -n "$REGION" ] && pass "gift card metadata present ($PLATFORM / $REGION)" || fail "missing platform/region on product $PID"

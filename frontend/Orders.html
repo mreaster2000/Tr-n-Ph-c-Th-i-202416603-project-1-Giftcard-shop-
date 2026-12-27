@@ -182,6 +182,7 @@ function renderList() {
             ${progress(o.orderStatus, false)}
             <div class="od-card-total">${money(orderTotal(o))}</div>
         </button>`).join('');
+    if (window.UI) window.UI.stagger($('#od-list'), '.od-card');
 }
 
 /* ---------- details: GET /api/orders/{id} ---------- */
@@ -213,6 +214,9 @@ async function selectOrder(id) {
                    <a class="ct-btn" href="Profile.html">Open Key Vault &rarr;</a>
                </div>`;
 
+        box.classList.remove('od-detail-in');
+        void box.offsetWidth;
+        box.classList.add('od-detail-in');
         box.innerHTML = `
             <div class="od-detail-head"><h3>Order #${o.id}</h3>${badge(o.orderStatus)}</div>
             ${progress(o.orderStatus, true)}
@@ -271,6 +275,9 @@ async function selectOrder(id) {
                 <div class="ct-row ct-total"><span>Total</span><span>${money(total)}</span></div>
             </div>`;
     } catch (err) {
+        box.classList.remove('od-detail-in');
+        void box.offsetWidth;
+        box.classList.add('od-detail-in');
         box.innerHTML = `<p class="ct-error">${esc(err.message)}</p>`;
     }
 }
@@ -317,6 +324,7 @@ $('#od-detail').addEventListener('click', async e => {
     }
     btn.textContent = 'Copied!';
     btn.classList.add('copied');
+    if (window.UI) window.UI.toast('Redemption code copied!', 'success');
     setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1600);
 });
 

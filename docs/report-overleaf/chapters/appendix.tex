@@ -6,13 +6,13 @@
 \chapter*{Phụ lục}
 \addcontentsline{toc}{chapter}{Phụ lục}
 
-\section*{Phụ lục A: Danh mục đầy đủ 51 điểm cuối REST API (15 Controllers)}
+\section*{Phụ lục A: Danh mục đầy đủ 60 điểm cuối REST API (17 Controllers)}
 
-Bảng~\ref{tab:full-api} liệt kê đầy đủ 51 điểm cuối RESTful API hiện có trong gói \texttt{com.it3180hust.controller}.
+Bảng~\ref{tab:full-api} liệt kê đầy đủ 60 điểm cuối RESTful API hiện có trong gói \texttt{com.it3180hust.controller}.
 
 {\small
 \begin{longtable}{|>{\RaggedRight\arraybackslash}p{3.4cm}|>{\RaggedRight\arraybackslash}p{1.6cm}|>{\RaggedRight\arraybackslash}p{6.2cm}|>{\RaggedRight\arraybackslash}p{3.1cm}|}
-\caption{Danh mục 51 RESTful API theo từng Controller} \label{tab:full-api} \\
+\caption{Danh mục 60 RESTful API theo từng Controller} \label{tab:full-api} \\
 \hline
 \textbf{Controller (SL)} & \textbf{Method} & \textbf{Đường dẫn Endpoint} & \textbf{Phân quyền} \\
 \hline
@@ -21,9 +21,9 @@ Bảng~\ref{tab:full-api} liệt kê đầy đủ 51 điểm cuối RESTful API 
 \textbf{Controller (SL)} & \textbf{Method} & \textbf{Đường dẫn Endpoint} & \textbf{Phân quyền} \\
 \hline
 \endhead
-\texttt{AuthController} (2) & POST & \texttt{/auth/\allowbreak signup}, \texttt{/auth/\allowbreak login} & Public \\
+\texttt{AuthController} (4) & POST & \texttt{/auth/\allowbreak signup}, \texttt{/auth/\allowbreak login}, \texttt{/auth/\allowbreak forgot-\allowbreak password}, \texttt{/auth/\allowbreak reset-\allowbreak password} & Public \\
 \hline
-\texttt{UserController} (2) & GET, PUT & \texttt{/api/\allowbreak users/\allowbreak profile} & \texttt{ROLE\_\allowbreak USER} \\
+\texttt{UserController} (3) & GET, PUT & \texttt{/api/\allowbreak users/\allowbreak profile} (GET, PUT), \texttt{/api/\allowbreak users/\allowbreak password} (PUT) & \texttt{ROLE\_\allowbreak USER} \\
 \hline
 \texttt{Product\-Controller} (4) & GET & \texttt{/api/\allowbreak products}, \texttt{/api/\allowbreak products/\allowbreak id/\allowbreak \{productId\}}, \texttt{/api/\allowbreak products/\allowbreak category/\allowbreak \{categoryName\}}, \texttt{/api/\allowbreak products/\allowbreak search} & Public \\
 \hline
@@ -50,6 +50,10 @@ Bảng~\ref{tab:full-api} liệt kê đầy đủ 51 điểm cuối RESTful API 
 \texttt{AdminOrder\-Controller} (6) & GET, PUT, DEL & \texttt{/api/\allowbreak admin/\allowbreak orders}, \texttt{/\{orderId\}/\allowbreak confirmed}, \texttt{/ship}, \texttt{/deliver}, \texttt{/cancel}, \texttt{/delete} & \texttt{ROLE\_\allowbreak ADMIN} \\
 \hline
 \texttt{AdminAnalytics\-Controller} (3) & GET & \texttt{/api/\allowbreak admin/\allowbreak analytics/\allowbreak summary}, \texttt{/top-\allowbreak selling}, \texttt{/revenue-\allowbreak by-\allowbreak month} & \texttt{ROLE\_\allowbreak ADMIN} \\
+\hline
+\texttt{AdminUser\-Controller} (4) & GET, PUT & \texttt{/api/\allowbreak admin/\allowbreak users}, \texttt{/\{userId\}}, \texttt{/\{userId\}/\allowbreak role}, \texttt{/\{userId\}/\allowbreak balance} & \texttt{ROLE\_\allowbreak ADMIN} \\
+\hline
+\texttt{AdminExport\-Controller} (2) & GET & \texttt{/api/\allowbreak admin/\allowbreak export/\allowbreak orders}, \texttt{/api/\allowbreak admin/\allowbreak export/\allowbreak users} & \texttt{ROLE\_\allowbreak ADMIN} \\
 \hline
 \end{longtable}
 }
@@ -94,5 +98,5 @@ services:
 Khi khởi chạy, lớp \texttt{DataInitializer} tự động nạp bộ dữ liệu mẫu gồm:
 \begin{itemize}[leftmargin=1.2cm]
     \item \textbf{36 sản phẩm số} chia thành 3 nhóm lớn: 15 gói thẻ/nạp game (Steam Wallet, PUBG Mobile, Valorant, Genshin Impact, Minecraft, Roblox, PlayStation, Xbox, Nintendo, Free Fire, Mobile Legends), 12 thẻ dịch vụ số (Netflix, Spotify, Disney+, Amazon, Google Play, Apple, Discord Nitro, Telegram Premium, Twitch, Microsoft 365, Adobe Creative Cloud, NordVPN) và 9 e-voucher Việt Nam (Starbucks, KFC, Highlands Coffee, Grab, Agoda, Traveloka, CGV, Lotte Cinema, Karaoke).
-    \item \textbf{3 biến thể SKU mặc định mỗi sản phẩm} (200.000 VND, 500.000 VND, 1.000.000 VND), 3 mã khuyến mãi (\texttt{WELCOME10}, \texttt{GAMER50K}, \texttt{FLASH15}), 4 tài khoản mẫu và 16 đánh giá/nhận xét mẫu trên 8 sản phẩm nổi bật.
+    \item \textbf{2 tùy chọn hình thức giao mã đồng nhất đơn giá cho mỗi sản phẩm} (\textit{Standard Digital Key} / \textit{Gift Edition (+ Note)} hoặc \textit{Standard E-Voucher} / \textit{Gift E-Voucher (+ Note)}), 3 mã khuyến mãi (\texttt{WELCOME10}, \texttt{GAMER50K}, \texttt{FLASH15}), 4 tài khoản mẫu và 16 đánh giá/nhận xét mẫu trên 8 sản phẩm nổi bật.
 \end{itemize}

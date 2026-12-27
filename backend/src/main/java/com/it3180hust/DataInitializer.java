@@ -1,8 +1,6 @@
 package com.it3180hust;
 
-import java.lang.reflect.Constructor;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -23,7 +21,6 @@ import com.it3180hust.model.Product;
 import com.it3180hust.model.Rating;
 import com.it3180hust.model.Review;
 import com.it3180hust.model.Size;
-import com.it3180hust.model.Sku;
 import com.it3180hust.model.User;
 import com.it3180hust.model.WalletTransaction;
 import com.it3180hust.repository.CartRepository;
@@ -78,8 +75,8 @@ public class DataInitializer implements CommandLineRunner {
         // Ensure all existing users have carts
         ensureAllUsersHaveCarts();
 
-        // If products exist, ensure their SKUs, metadata, and real service/voucher artworks are updated
-        fixOrInitSkusForExistingProducts();
+        // Update existing product metadata, options, and brand artworks
+        fixExistingProductsMetadata();
 
         // If some products exist, still ensure extras, coupons, starter wallet, and sample reviews are seeded
         if (productRepository.count() > 0) {
@@ -516,8 +513,7 @@ public class DataInitializer implements CommandLineRunner {
         product.setReservedQuantity(0);
         product.setCategory(category);
         product.setCreatedAt(LocalDateTime.now());
-        product.setSizes(buildSizes(quantity));
-        product.setSkus(buildSkus(product, quantity));
+        product.setSizes(buildSizes(product.getRegion(), category, quantity));
         product.setNumRatings(0);
 
         return productRepository.save(product);
@@ -592,30 +588,36 @@ public class DataInitializer implements CommandLineRunner {
         return (target != null && !target.equals(currentUrl)) ? target : null;
     }
 
-    private Set<Size> buildSizes(int totalQuantity) {
-        Set<Size> tiers = new HashSet<>();
+    private Set<Size> buildSizes(String region, Category category, int totalQuantity) {
+        Set<Size> options = new HashSet<>();
+        int safeTotal = Math.max(2, totalQuantity);
+        int standardQty = Math.max(1, (safeTotal * 2) / 3);
+        int giftQty = Math.max(1, safeTotal - standardQty);
 
-        tiers.add(createSize("200.000 VND", Math.max(1, totalQuantity / 4)));
-        tiers.add(createSize("500.000 VND", Math.max(1, totalQuantity / 4)));
-        tiers.add(createSize("1.000.000 VND", Math.max(1, totalQuantity / 4)));
-
-        return tiers;
+        boolean isVoucher = category != null && "Vouchers".equalsIgnoreCase(category.getName());
+        options.add(createSize(isVoucher ? "Standard E-Voucher" : "Standard Digital Key", standardQty));
+        options.add(createSize(isVoucher ? "Gift E-Voucher (+ Note)" : "Gift Edition (+ Note)", giftQty));
+        return options;
     }
 
     private Size createSize(String name, int quantity) {
-        try {
-            Constructor<Size> constructor = Size.class.getDeclaredConstructor();
-            constructor.setAccessible(true);
-            Size size = constructor.newInstance();
-            size.setName(name);
-            size.setQuantity(quantity);
-            return size;
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to create sample size: " + name, e);
-        }
+        Size size = new Size();
+        size.setName(name);
+        size.setQuantity(quantity);
+        return size;
     }
 
-    private void fixOrInitSkusForExistingProducts() {
+    private boolean hasLegacyPriceLabel(Set<Size> sizes) {
+        if (sizes == null || sizes.isEmpty()) {
+            return true;
+        }
+        return sizes.stream().anyMatch(s -> {
+            String n = s != null && s.getName() != null ? s.getName().trim() : "";
+            return "200.000 VND".equals(n) || "500.000 VND".equals(n) || "1.000.000 VND".equals(n);
+        });
+    }
+
+    private void fixExistingProductsMetadata() {
         List<Product> products = productRepository.findAll();
         Map<Product, Integer> legacyReservations = new IdentityHashMap<>();
         for (Order order : orderRepository.findAll()) {
@@ -650,16 +652,9 @@ public class DataInitializer implements CommandLineRunner {
                 product.setPhysicalQuantity(product.getQuantity() + reservedQuantity);
                 changed = true;
             }
-
-            List<Sku> skus = product.getSkus();
-            if (skus == null || skus.isEmpty() || skus.stream().anyMatch(s -> s.getQuantity() <= 0 || s.getProduct() == null)) {
-                if (skus != null) {
-                    skus.clear();
-                } else {
-                    skus = new ArrayList<>();
-                    product.setSkus(skus);
-                }
-                skus.addAll(buildSkus(product, product.getQuantity()));
+            if (hasLegacyPriceLabel(product.getSizes())) {
+                product.getSizes().clear();
+                product.getSizes().addAll(buildSizes(product.getRegion(), product.getCategory(), Math.max(1, product.getQuantity())));
                 changed = true;
             }
             if (changed) {
@@ -673,50 +668,5 @@ public class DataInitializer implements CommandLineRunner {
                 || "PLACED".equalsIgnoreCase(status)
                 || "CONFIRMED".equalsIgnoreCase(status)
                 || "CREATED".equalsIgnoreCase(status);
-    }
-
-    private List<Sku> buildSkus(Product product, int totalQuantity){
-        List<Sku> skus = new ArrayList<>();
-        int tierQuantity = Math.max(1, totalQuantity / 4);
-
-        String titleSlug = (product.getTitle() != null ? product.getTitle() : "DEFAULT")
-                .toUpperCase()
-                .replaceAll("[^A-Z0-9]+", "-")
-                .replaceAll("(^-|-$)", "");
-        if (titleSlug.isEmpty()) {
-            titleSlug = "ITEM";
-        }
-
-        // Tier 1: 200.000 VND
-        Sku sku1 = new Sku();
-        sku1.setProduct(product);
-        sku1.setSkuCode(titleSlug + "-200K");
-        sku1.setTierName("200.000 VND");
-        sku1.setPrice(500000);
-        sku1.setDiscountedPrice(480000);
-        sku1.setQuantity(tierQuantity);
-        skus.add(sku1);
-
-        // Tier 2: 500.000 VND
-        Sku sku2 = new Sku();
-        sku2.setProduct(product);
-        sku2.setSkuCode(titleSlug + "-500K");
-        sku2.setTierName("500.000 VND");
-        sku2.setPrice(1250000);
-        sku2.setDiscountedPrice(1200000);
-        sku2.setQuantity(tierQuantity);
-        skus.add(sku2);
-
-        // Tier 3: 1.000.000 VND
-        Sku sku3 = new Sku();
-        sku3.setProduct(product);
-        sku3.setSkuCode(titleSlug + "-1M");
-        sku3.setTierName("1.000.000 VND");
-        sku3.setPrice(2500000);
-        sku3.setDiscountedPrice(2400000);
-        sku3.setQuantity(tierQuantity);
-        skus.add(sku3);
-
-        return skus;
     }
 }

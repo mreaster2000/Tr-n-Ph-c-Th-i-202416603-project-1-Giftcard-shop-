@@ -150,6 +150,9 @@
         .ac-nav-btn.danger:hover{ background: rgba(255, 82, 59, 0.16); color: #ffb8ae; }
 
         .ac-main{ min-width: 0; }
+        .ac-main > section:not([hidden]){
+            animation: fadeUpIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
         .pf-stats{
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -161,6 +164,12 @@
             border-radius: 18px;
             padding: 16px 18px;
             border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.24s ease;
+        }
+        .pf-stat:hover{
+            transform: translateY(-4px);
+            border-color: rgba(255, 255, 255, 0.24);
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28);
         }
         .pf-stat span{ color: #8f8bb8; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.7px; }
         .pf-stat strong{ display: block; margin-top: 6px; color: #fff; font-size: 21px; }
@@ -215,6 +224,12 @@
             border-radius: 18px;
             background: #27235f;
             border: 1px solid rgba(45, 212, 167, 0.28);
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.22s ease;
+        }
+        .vault-card:hover{
+            transform: translateY(-4px);
+            border-color: #2dd4a7;
+            box-shadow: 0 14px 28px rgba(0, 0, 0, 0.32);
         }
         .vault-card.redeemed{ opacity: 0.65; border-color: rgba(255, 255, 255, 0.12); }
         .vault-card img{
@@ -313,6 +328,12 @@
             overflow: hidden;
             background: #27235f;
             border: 1px solid rgba(255, 193, 7, 0.28);
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.22s ease;
+        }
+        .vc-card:hover{
+            transform: translateY(-4px);
+            border-color: #ffc107;
+            box-shadow: 0 14px 28px rgba(0, 0, 0, 0.32);
         }
         .vc-stub{
             width: 112px;
@@ -373,6 +394,12 @@
             border: 1px solid rgba(255, 255, 255, 0.1);
             display: flex;
             flex-direction: column;
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.24s ease;
+        }
+        .wish-card:hover{
+            transform: translateY(-5px);
+            border-color: rgba(255, 82, 59, 0.55);
+            box-shadow: 0 14px 28px rgba(0, 0, 0, 0.32);
         }
         .wish-card img{ width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
         .wish-body{ padding: 14px 15px 15px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
@@ -487,7 +514,7 @@
     <div class="ct-state" id="pf-state"><p>Loading your account center...</p></div>
 
     <div class="ac-shell" id="pf-app" hidden>
-        <!-- Left MuaKey-style Account Sidebar -->
+        <!-- Left Account Sidebar -->
         <aside class="ac-sidebar">
             <div class="ac-user-box">
                 <div class="ac-avatar" id="sb-avatar">U</div>

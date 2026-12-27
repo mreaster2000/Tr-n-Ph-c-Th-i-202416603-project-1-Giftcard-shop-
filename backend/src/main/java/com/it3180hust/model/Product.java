@@ -83,9 +83,6 @@ public class Product {
     @OneToMany(mappedBy="product",cascade=CascadeType.ALL,orphanRemoval = true)
     private List<Review> reviews = new ArrayList<>();
 
-    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Sku> skus = new ArrayList<>();
-
     @Column(name = "num_ratings")
     private int numRatings;
 
@@ -293,13 +290,5 @@ public class Product {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
-    }
-
-    public List<Sku> getSkus() {
-        return skus;
-    }
-
-    public void setSkus(List<Sku> skus) {
-        this.skus = skus;
     }
 }
